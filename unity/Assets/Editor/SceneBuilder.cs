@@ -16,13 +16,13 @@ namespace FrcRl.EditorTools
     public static class SceneBuilder
     {
         public const string Generated = "Assets/Generated";
-        public const string ScenePath = Generated + "/Milestone1.unity";
+        public const string ScenePath = Generated + "/Match.unity";
         const string SpecPath = "Assets/Config/RobotSpec.asset";
 
         static Material carpet, darkMetal, metal, truss, clear, white, blue, red, blueTape, redTape, black, yellow, orange, green;
         static PhysicsMaterial carpetPhysics, wallPhysics, bumperPhysics, cargoPhysics;
 
-        [MenuItem("FRC/Rebuild Milestone 1 Scene")]
+        [MenuItem("FRC/Rebuild Match Scene")]
         static void Rebuild()
         {
             if (EditorUtility.DisplayDialog("Rebuild scene?", $"This replaces everything in {Generated}, including changes you made to the scene.", "Rebuild", "Cancel"))
@@ -136,6 +136,7 @@ namespace FrcRl.EditorTools
         static GameObject BuildField(GameObject blueCargo, GameObject redCargo)
         {
             var root = new GameObject("Field");
+            root.AddComponent<Match>();
             root.AddComponent<Field>();
 
             var p = new PartBuilder("Field");
@@ -147,7 +148,8 @@ namespace FrcRl.EditorTools
             foreach (Alliance side in new[] { Alliance.Blue, Alliance.Red })
             {
                 p.Frame = Matrix4x4.Rotate(Quaternion.Euler(0f, side == Alliance.Blue ? 0f : 180f, 0f));
-                BuildAllianceEnd(p, side == Alliance.Blue ? blue : red, side == Alliance.Blue ? blueTape : redTape);
+                BuildAllianceEnd(p, side, side == Alliance.Blue ? blue : red, side == Alliance.Blue ? blueTape : redTape);
+                BuildEndWalls(root.transform, p.Frame, side, side == Alliance.Blue ? blue : red);
             }
             p.Frame = Matrix4x4.identity;
             p.Build(root.transform);
@@ -183,10 +185,36 @@ namespace FrcRl.EditorTools
         // The terminal face cuts the corner between these two points (blue end).
         const float TerminalX = 6.33f, TerminalZ = 2.0f;
 
-        /// <summary>Alliance wall, terminal, hangar and tarmacs, drawn for blue. Red is the same turned 180 degrees.</summary>
-        static void BuildAllianceEnd(PartBuilder p, Material color, Material tape)
+        /// <summary>Alliance wall and terminal, as separate objects so the follow camera can hide either one.</summary>
+        static void BuildEndWalls(Transform root, Matrix4x4 frame, Alliance side, Material color)
         {
-            // Alliance wall: three driver stations, then the hangar wall in the hangar corner.
+            var wall = new PartBuilder($"{side} alliance wall") { Frame = frame };
+            BuildAllianceWall(wall, color);
+            wall.Build(root, $"{side} alliance wall").AddComponent<CutawayWall>().Configure(
+                frame.MultiplyPoint3x4(new Vector3(-F.HalfLength, 0f, 0f)), frame.MultiplyVector(Vector3.right));
+
+            var terminal = new PartBuilder($"{side} terminal") { Frame = frame };
+            BuildTerminal(terminal);
+            Vector3 along = new Vector3(F.HalfLength - TerminalX, 0f, TerminalZ - F.HalfWidth).normalized;
+            terminal.Build(root, $"{side} terminal").AddComponent<CutawayWall>().Configure(
+                frame.MultiplyPoint3x4(new Vector3(-TerminalX, 0f, -F.HalfWidth)), frame.MultiplyVector(Vector3.Cross(along, Vector3.up)));
+        }
+
+        /// <summary>Hangar and tarmacs, drawn for blue. Red is the same turned 180 degrees.</summary>
+        static void BuildAllianceEnd(PartBuilder p, Alliance side, Material color, Material tape)
+        {
+            BuildHangar(p, side, color, tape);
+
+            // Cargo line, where three opposing cargo wait against the wall.
+            float x = -F.HalfLength;
+            Tape(p, black, new Vector3(x + 0.30f, 0f, -TerminalZ + 0.05f), new Vector3(x + 0.30f, 0f, -TerminalZ + 0.96f));
+
+            foreach (float angle in new[] { 159f, 249f }) BuildTarmac(p, tape, angle);
+        }
+
+        /// <summary>Three driver stations, then the hangar wall in the hangar corner.</summary>
+        static void BuildAllianceWall(PartBuilder p, Material color)
+        {
             float x = -F.HalfLength;
             p.BoxCollider("Alliance wall", new Vector3(x - 0.5f, WallHeight / 2f, 0f), new Vector3(1f, WallHeight, 10f), wallPhysics);
             float station = (F.HalfWidth - 0.85f + TerminalZ) / 3f;
@@ -198,14 +226,6 @@ namespace FrcRl.EditorTools
                 p.Box(clear, new Vector3(x - 0.03f, 1.50f, z), new Vector3(0.02f, 1.05f, station - 0.03f));
             }
             p.Box(clear, new Vector3(x - 0.03f, 0.985f, F.HalfWidth - 0.425f), new Vector3(0.02f, 1.97f, 0.82f));
-
-            BuildTerminal(p);
-            BuildHangar(p, color, tape);
-
-            // Cargo line, where three opposing cargo wait against the wall.
-            Tape(p, black, new Vector3(x + 0.30f, 0f, -TerminalZ + 0.05f), new Vector3(x + 0.30f, 0f, -TerminalZ + 0.96f));
-
-            foreach (float angle in new[] { 159f, 249f }) BuildTarmac(p, tape, angle);
         }
 
         static void BuildTarmac(PartBuilder p, Material tape, float angle)
@@ -250,9 +270,9 @@ namespace FrcRl.EditorTools
             p.Frame = outer;
         }
 
-        static void BuildHangar(PartBuilder p, Material color, Material tape)
+        static void BuildHangar(PartBuilder p, Alliance side, Material color, Material tape)
         {
-            const float size = 0.305f, half = size / 2f, depth = 3.07f, width = 2.75f, top = 1.88f;
+            const float size = F.TrussSize, half = size / 2f, depth = F.HangarDepth, width = F.HangarWidth, top = F.TrussTop;
             float wall = -F.HalfLength, rail = F.HalfWidth;
 
             Tape(p, tape, new Vector3(wall, 0f, rail - 2.925f), new Vector3(wall + 3.245f, 0f, rail - 2.925f));
@@ -271,12 +291,14 @@ namespace FrcRl.EditorTools
                 p.MeshCollider("Hangar beam", BeamWithSlopedTop(wall, wall + depth, z, half, top, z > rail - 1f), wallPhysics);
 
                 // Launch pad on the leg nearest the hub.
-                p.Box(color, new Vector3(wall + depth + 0.005f, 0.23f, z), new Vector3(0.012f, 0.44f, 0.254f));
+                Vector3 pad = new Vector3(wall + depth + 0.005f, 0.23f, z), padSize = new Vector3(0.012f, 0.44f, 0.254f);
+                p.Box(color, pad, padSize);
+                p.BoxCollider("Launch pad", pad, padSize, wallPhysics, null, go => go.AddComponent<LaunchPad>().alliance = side);
             }
 
-            (float fromWall, float height)[] rungs = { (3.28f, 1.22f), (2.21f, 1.51f), (1.60f, 1.90f), (0.99f, 2.29f) };
-            foreach (var (fromWall, height) in rungs)
+            foreach (Rung rung in new[] { Rung.Low, Rung.Mid, Rung.High, Rung.Traversal })
             {
+                float fromWall = F.RungFromWall(rung), height = F.RungHeight(rung);
                 float x = wall + fromWall, near = rail - width + half, far = rail - half;
                 p.Rod(color, new Vector3(x, height, near), new Vector3(x, height, far), 0.021f);
                 p.RodCollider("Rung", new Vector3(x, height, near), new Vector3(x, height, far), 0.021f, wallPhysics);
@@ -360,7 +382,7 @@ namespace FrcRl.EditorTools
             p.Build(hub.transform);
         }
 
-        /// <summary>Closed off in Milestone 1 so cargo cannot roll in where robots cannot reach it.</summary>
+        /// <summary>Solid, so cargo cannot roll in where robots cannot reach it. The hub releases cargo at the mouth.</summary>
         static void BuildLowerExit(PartBuilder p, Quaternion corner)
         {
             const float half = 0.195f, reach = 1.36f;
@@ -393,7 +415,11 @@ namespace FrcRl.EditorTools
             p.Box(metal, corner * middle, new Vector3(0.34f, 0.04f, length), tilt);
             p.Box(metal, corner * tip, new Vector3(0.62f, 0.04f, length * 0.16f), tilt);
             foreach (float s in new[] { -0.17f, 0.17f })
-                p.Box(clear, corner * (Vector3.Lerp(inner, outer, 0.42f) + new Vector3(s, 0.09f, 0f)), new Vector3(0.01f, 0.16f, length * 0.6f), tilt);
+            {
+                Vector3 guide = corner * (Vector3.Lerp(inner, outer, 0.42f) + new Vector3(s, 0.09f, 0f)), guideSize = new Vector3(0.01f, 0.16f, length * 0.6f);
+                p.Box(clear, guide, guideSize, tilt);
+                p.BoxCollider("Upper exit guide", guide, guideSize, wallPhysics, tilt);
+            }
             p.BoxCollider("Upper exit", corner * middle, new Vector3(0.34f, 0.04f, length), wallPhysics, tilt);
             p.BoxCollider("Upper exit tip", corner * tip, new Vector3(0.62f, 0.04f, length * 0.16f), wallPhysics, tilt);
 
@@ -447,6 +473,7 @@ namespace FrcRl.EditorTools
             body.constraints = RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.Continuous;
+            body.sleepThreshold = 0f; // a sleeping robot would stop reporting contacts to the referee
 
             Material side = alliance == Alliance.Blue ? blue : red;
             float f = spec.frameSize / 2f, o = spec.HalfWidthWithBumpers, t = spec.bumperThickness;
@@ -501,7 +528,19 @@ namespace FrcRl.EditorTools
                 slots[i].SetParent(root.transform, false);
                 slots[i].localPosition = new Vector3(0f, 0.60f - 0.26f * i, 0.06f * i);
             }
+            var climber = root.AddComponent<Climber>();
             root.AddComponent<Robot>().Configure(alliance, spec, slots, arm);
+            var arms = new Transform[4];
+            for (int i = 0; i < arms.Length; i++)
+            {
+                var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.DestroyImmediate(part.GetComponent<BoxCollider>());
+                part.name = $"Climber arm {i + 1}";
+                part.GetComponent<Renderer>().sharedMaterial = truss;
+                part.transform.SetParent(root.transform, false);
+                arms[i] = part.transform;
+            }
+            root.AddComponent<ClimberArms>().Configure(climber, arms);
             return SavePrefab(root);
         }
 
@@ -529,13 +568,12 @@ namespace FrcRl.EditorTools
             cam.tag = "MainCamera";
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.09f, 0.10f, 0.12f);
-            cam.fieldOfView = 47f;
+            cam.fieldOfView = ViewCamera.FieldView;
             cam.transform.SetPositionAndRotation(ViewCamera.AngledPosition, ViewCamera.AngledRotation);
-            cam.gameObject.AddComponent<ViewCamera>();
-
             var controls = new GameObject("Controls");
             var keyboard = controls.AddComponent<KeyboardDriver>();
             keyboard.Configure(driven, field.GetComponent<Field>());
+            cam.gameObject.AddComponent<ViewCamera>().Configure(keyboard, field.GetComponentsInChildren<CutawayWall>());
             controls.AddComponent<Hud>().Configure(field.GetComponent<Field>(), keyboard);
 
             EditorSceneManager.SaveScene(scene, ScenePath);

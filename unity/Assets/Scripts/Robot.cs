@@ -12,13 +12,14 @@ namespace FrcRl
         public float yawRate;      // rad/s, positive is clockwise seen from above
         public bool intake;
         public ShooterAction shooter;
+        public ClimbCommand climb; // endgame only, in the robot's own hangar
     }
 
     /// <summary>
     /// A swerve robot: one rigidbody held upright, driven by grip-limited force at four wheels.
     /// The origin is on the floor under the robot's centre and +Z is the front (intake and shooter).
     /// </summary>
-    [RequireComponent(typeof(Rigidbody))]
+    [RequireComponent(typeof(Rigidbody), typeof(Climber))]
     public class Robot : MonoBehaviour
     {
         [SerializeField] Alliance alliance;
@@ -31,6 +32,7 @@ namespace FrcRl
         const float RegrabDelay = 0.6f;
 
         readonly List<Cargo> held = new List<Cargo>();
+        readonly List<Robot> touching = new List<Robot>();
         Rigidbody body;
         Field field;
         Vector3 startPosition;
@@ -47,6 +49,17 @@ namespace FrcRl
         public IReadOnlyList<Cargo> Held => held;
         public bool ShooterReady => Time.fixedTime >= nextShot;
         public RobotCommand Command { get; set; }
+        public Climber Climber { get; private set; }
+        /// <summary>Position in the field's robot list.</summary>
+        public int Index { get; private set; }
+
+        // Contacts from the latest physics step, for the referee.
+        public List<Robot> Touching => touching;
+        /// <summary>Points away from any wall or field element the robot is against. Zero if none.</summary>
+        public Vector3 FieldContactNormal { get; private set; }
+        public bool OnOwnLaunchPad { get; private set; }
+        /// <summary>Velocity the robot is trying to drive at, including while lining up to climb.</summary>
+        public Vector3 DriveRequest { get; private set; }
 
         public void Configure(Alliance side, RobotSpec robotSpec, Transform[] storage, Transform arm)
         {
@@ -69,17 +82,22 @@ namespace FrcRl
             body.maxDepenetrationVelocity = 2f;
         }
 
-        public void JoinField(Field owner)
+        public void JoinField(Field owner, int index)
         {
             field = owner;
+            Index = index;
+            Climber = GetComponent<Climber>();
+            Climber.JoinField(this, owner);
             startPosition = owner.transform.InverseTransformPoint(transform.position);
             startRotation = transform.localRotation;
         }
 
         public void ResetRobot()
         {
+            Climber.ResetClimber();
             held.Clear();
             Command = default;
+            ForgetContacts();
             nextIntake = nextShot = 0f;
             Teleport(field.transform.TransformPoint(startPosition), startRotation);
         }
@@ -98,19 +116,61 @@ namespace FrcRl
         /// <summary>Called by the field once per physics step.</summary>
         public void Step(float dt)
         {
-            Drive(dt);
-            if (Command.intake) TryIntake();
-            if (Command.shooter != ShooterAction.Hold) TryRelease(Command.shooter);
-            if (intakeArm) intakeArm.localRotation = Quaternion.Euler(Command.intake ? 0f : -75f, 0f, 0f);
+            ForgetContacts();
+            RobotCommand command = field.Match.RobotsEnabled ? Command : default;
+            bool offFloor = Climber.Step(ref command, dt);
+            Vector2 drive = offFloor ? Vector2.zero : Vector2.ClampMagnitude(command.velocity, spec.maxSpeed);
+            DriveRequest = new Vector3(drive.x, 0f, drive.y);
+            if (intakeArm) intakeArm.localRotation = Quaternion.Euler(command.intake && !offFloor ? 0f : -75f, 0f, 0f);
+            if (offFloor) return;
+
+            Drive(command.yawRate, dt);
+            if (command.intake) TryIntake();
+            if (command.shooter != ShooterAction.Hold) TryRelease(command.shooter);
+        }
+
+        /// <summary>True if a point is inside the robot's outline or within a distance of it, seen from above.</summary>
+        public bool IsWithin(Vector3 point, float distance)
+        {
+            Vector3 p = Quaternion.Inverse(body.rotation) * (point - body.position);
+            if (p.y > 1f + distance || p.y < -distance) return false;
+            float half = spec.HalfWidthWithBumpers;
+            float dx = Mathf.Max(0f, Mathf.Abs(p.x) - half), dz = Mathf.Max(0f, Mathf.Abs(p.z) - half);
+            return dx * dx + dz * dz < distance * distance;
+        }
+
+        // ---- Contacts ----
+
+        void OnCollisionEnter(Collision collision) => NoteContact(collision);
+
+        void OnCollisionStay(Collision collision) => NoteContact(collision);
+
+        void NoteContact(Collision collision)
+        {
+            if (collision.rigidbody != null)
+            {
+                if (collision.rigidbody.TryGetComponent(out Robot other) && !touching.Contains(other)) touching.Add(other);
+                return;
+            }
+            if (collision.contactCount == 0) return;
+            Vector3 normal = collision.GetContact(0).normal;
+            FieldContactNormal += new Vector3(normal.x, 0f, normal.z);
+            if (collision.collider.TryGetComponent(out LaunchPad pad) && pad.alliance == alliance) OnOwnLaunchPad = true;
+        }
+
+        void ForgetContacts()
+        {
+            touching.Clear();
+            FieldContactNormal = Vector3.zero;
+            OnOwnLaunchPad = false;
         }
 
         // ---- Drive ----
 
-        void Drive(float dt)
+        void Drive(float yawRate, float dt)
         {
-            Vector2 wanted = Vector2.ClampMagnitude(Command.velocity, spec.maxSpeed);
-            Vector3 targetVelocity = new Vector3(wanted.x, 0f, wanted.y);
-            Vector3 targetSpin = Vector3.up * Mathf.Clamp(Command.yawRate, -spec.maxYawRate, spec.maxYawRate);
+            Vector3 targetVelocity = DriveRequest;
+            Vector3 targetSpin = Vector3.up * Mathf.Clamp(yawRate, -spec.maxYawRate, spec.maxYawRate);
             Vector3 velocity = body.linearVelocity;
             velocity.y = 0f;
             Vector3 spin = Vector3.up * body.angularVelocity.y;

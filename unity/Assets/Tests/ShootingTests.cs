@@ -18,13 +18,14 @@ namespace FrcRl.Tests
             Cargo ball = field.Cargo[0];
             for (int i = 0; i < Shots; i++)
             {
+                field.Match.Begin(field); // more shots than fit in one match
                 blue.Teleport(outward * distance, Facing(-outward));
                 blue.Body.linearVelocity = outward * speed;
                 RobotCommand command = Go(outward.x * speed, outward.z * speed);
                 command.shooter = action;
                 blue.Command = command;
                 Assert.That(blue.Load(ball), "robot should have room");
-                int before = field.Score(ball.Alliance);
+                int before = field.Match.CargoPoints(ball.Alliance);
                 for (int s = 0; s < 150; s++)
                 {
                     yield return new WaitForFixedUpdate();
@@ -32,7 +33,7 @@ namespace FrcRl.Tests
                     if (ball.State == CargoState.InHub) break;
                     if (ball.State == CargoState.Free && ball.Body.position.y < 0.3f) break;
                 }
-                if (field.Score(ball.Alliance) - before == (action == ShooterAction.ShootUpper ? 2 : 1)) made++;
+                if (field.Match.CargoPoints(ball.Alliance) - before == (action == ShooterAction.ShootUpper ? 2 : 1)) made++;
                 Assert.That(blue.Held, Is.Empty, "the shot should have left the robot");
             }
             Debug.Log($"RESULT {action} from {distance:0.0} m at {speed:0} m/s: {100f * made / Shots:0}%");
@@ -40,6 +41,7 @@ namespace FrcRl.Tests
 
         void Prepare()
         {
+            field.Match.Begin(field);
             ClearCargo();
             red.Teleport(new Vector3(6f, 0f, 1f), Quaternion.identity);
         }
@@ -82,7 +84,7 @@ namespace FrcRl.Tests
                     {
                         Vector3 p = ball.Body.position;
                         bool inside = p.y > 2.15f && p.y < 2.6f && new Vector2(p.x, p.z).magnitude < 0.33f;
-                        Assert.That(inside || field.Score(ball.Alliance) > 0, Is.False, $"passed through at {speed} m/s, shot {i}");
+                        Assert.That(inside || field.Match.CargoPoints(ball.Alliance) > 0, Is.False, $"passed through at {speed} m/s, shot {i}");
                     });
                     if (ball.State == CargoState.InHub) Assert.Fail("scored through the wall");
                 }

@@ -1,10 +1,24 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FrcRl
 {
-    /// <summary>The shared hub. A ball scores when it drops fully through a goal's opening.</summary>
+    /// <summary>
+    /// The shared hub. A ball scores when it drops fully through a goal's opening, waits inside, then
+    /// comes back out of a random exit: down a chute from the upper goal, along the floor from the lower.
+    /// </summary>
     public class Hub : MonoBehaviour
     {
+        [Tooltip("Seconds a ball spends in the upper hub (manual: about 7)")] [SerializeField] float upperDelay = 7f;
+        [Tooltip("Seconds a ball spends in the lower hub (manual: about 5)")] [SerializeField] float lowerDelay = 5f;
+        [Tooltip("Random variation either way, seconds")] [SerializeField] float delayVariation = 1f;
+
+        struct Waiting { public Cargo cargo; public Goal goal; public float left; }
+
+        readonly List<Waiting> waiting = new List<Waiting>();
+
+        public int Count => waiting.Count;
+
         public bool CheckScored(Vector3 previousWorld, Vector3 currentWorld, out Goal goal)
         {
             Vector3 a = transform.InverseTransformPoint(previousWorld);
@@ -21,6 +35,48 @@ namespace FrcRl
             if (a.y <= plane || b.y > plane) return false;
             Vector3 p = Vector3.Lerp(a, b, (a.y - plane) / (a.y - b.y));
             return p.x * p.x + p.z * p.z < rimRadius * rimRadius;
+        }
+
+        public void Take(Cargo cargo, Goal goal, Field field)
+        {
+            waiting.RemoveAll(w => w.cargo == cargo);
+            cargo.HoldInHub(transform.position);
+            float delay = goal == Goal.Upper ? upperDelay : lowerDelay;
+            waiting.Add(new Waiting { cargo = cargo, goal = goal, left = delay + delayVariation * (2f * field.Random01() - 1f) });
+        }
+
+        public void Clear() => waiting.Clear();
+
+        public void Step(float dt, Field field)
+        {
+            for (int i = waiting.Count - 1; i >= 0; i--)
+            {
+                Waiting w = waiting[i];
+                w.left -= dt;
+                // A ball moved elsewhere by a reset or a test is no longer the hub's to release.
+                if (w.cargo.State != CargoState.InHub || (w.left <= 0f && TryExit(w.cargo, w.goal, field)))
+                {
+                    waiting.RemoveAt(i);
+                    continue;
+                }
+                waiting[i] = w;
+            }
+        }
+
+        /// <summary>Tries the four exits starting from a random one. If all are blocked, the ball waits.</summary>
+        bool TryExit(Cargo cargo, Goal goal, Field field)
+        {
+            int first = Mathf.Min(3, (int)(field.Random01() * 4f));
+            for (int i = 0; i < 4; i++)
+            {
+                Quaternion turn = transform.rotation * Quaternion.Euler(0f, 45f + 90f * (first + i), 0f);
+                Vector3 position = transform.position + turn * (goal == Goal.Upper ? new Vector3(0f, 2.05f, 0.62f) : new Vector3(0f, 0.123f, 1.52f));
+                if (!field.IsClear(position, FieldSpec.CargoRadius)) continue;
+                Vector3 push = goal == Goal.Upper ? new Vector3(0f, -0.15f, 0.8f) : new Vector3(0f, 0f, 1.4f);
+                cargo.Release(position, turn * push);
+                return true;
+            }
+            return false;
         }
     }
 }

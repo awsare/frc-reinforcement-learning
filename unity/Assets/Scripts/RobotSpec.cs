@@ -37,6 +37,15 @@ namespace FrcRl
         [Tooltip("Extra aim error per m/s of robot speed, degrees")] public float yawErrorPerSpeed = 0.5f;
         [Tooltip("Extra launch speed error per m/s of robot speed")] public float speedErrorPerSpeed = 0.005f;
 
+        [Header("Climber")]
+        [Tooltip("Seconds from the floor to the low rung")] public float lowTime = 2.5f;
+        [Tooltip("Seconds from the floor to the mid rung")] public float midTime = 4f;
+        [Tooltip("Seconds from the mid rung to the high rung")] public float highTime = 4f;
+        [Tooltip("Seconds from the high rung to the traversal rung")] public float traversalTime = 5f;
+
+        public float ClimbTime(Rung rung) =>
+            rung == Rung.Low ? lowTime : rung == Rung.Mid ? midTime : rung == Rung.High ? highTime : traversalTime;
+
         public float HalfWidthWithBumpers => frameSize * 0.5f + bumperThickness;
     }
 }

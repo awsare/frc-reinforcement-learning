@@ -87,8 +87,8 @@ namespace FrcRl.Tests
             redBall.Release(new Vector3(0.1f, 3.3f, 0f), Vector3.zero);
             blueBall.Release(FieldSpec.Direction(159f) * 0.5f + Vector3.up * 1.35f, Vector3.zero);
             yield return Seconds(1.5f);
-            Assert.That(field.Score(Alliance.Red), Is.EqualTo(2), "upper goal");
-            Assert.That(field.Score(Alliance.Blue), Is.EqualTo(1), "lower goal");
+            Assert.That(field.Match.CargoPoints(Alliance.Red), Is.EqualTo(2), "upper goal");
+            Assert.That(field.Match.CargoPoints(Alliance.Blue), Is.EqualTo(1), "lower goal");
             Assert.That(redBall.State, Is.EqualTo(CargoState.InHub));
 
             // A near miss outside the upper rim must not count as an upper goal.
@@ -96,7 +96,7 @@ namespace FrcRl.Tests
             ClearCargo();
             redBall.Release(FieldSpec.Direction(180f) * 0.85f + Vector3.up * 3.3f, Vector3.zero);
             yield return Seconds(1f);
-            Assert.That(field.Score(Alliance.Red), Is.Not.EqualTo(2));
+            Assert.That(field.Match.CargoPoints(Alliance.Red), Is.Not.EqualTo(2));
         }
 
         [UnityTest]
@@ -108,11 +108,11 @@ namespace FrcRl.Tests
             field.Cargo[12].Release(new Vector3(0f, 3.3f, 0f), Vector3.zero);
             blue.Command = Go(-3f, 0f);
             yield return Seconds(1.5f);
-            Assert.That(field.Score(Alliance.Blue) + field.Score(Alliance.Red), Is.EqualTo(2));
+            Assert.That(field.Match.CargoPoints(Alliance.Blue) + field.Match.CargoPoints(Alliance.Red), Is.EqualTo(2));
 
             field.ResetField();
             yield return Seconds(0.5f);
-            Assert.That(field.Score(Alliance.Blue) + field.Score(Alliance.Red), Is.Zero);
+            Assert.That(field.Match.CargoPoints(Alliance.Blue) + field.Match.CargoPoints(Alliance.Red), Is.Zero);
             Assert.That(blue.Held, Is.Empty);
             Assert.That(Vector3.Distance(blue.Body.position, blueAt), Is.LessThan(0.01f));
             for (int i = 0; i < cargoAt.Length; i++)

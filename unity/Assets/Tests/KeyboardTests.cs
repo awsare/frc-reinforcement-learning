@@ -65,13 +65,13 @@ namespace FrcRl.Tests
             Hold(Key.Space);
             yield return Seconds(2.2f);
             Assert.That(blue.Held, Is.Empty, "Space should shoot");
-            Assert.That(field.Score(Alliance.Blue), Is.EqualTo(2));
+            Assert.That(field.Match.CargoPoints(Alliance.Blue), Is.EqualTo(2));
 
             Hold(Key.R);
             yield return Seconds(0.1f);
             Hold();
             yield return Seconds(0.1f);
-            Assert.That(field.Score(Alliance.Blue), Is.Zero, "R should reset");
+            Assert.That(field.Match.CargoPoints(Alliance.Blue), Is.Zero, "R should reset");
 
             Vector3 start = blue.Body.position;
             Hold(Key.W);
@@ -82,6 +82,47 @@ namespace FrcRl.Tests
             Hold(Key.E);
             yield return Seconds(0.5f);
             Assert.That(blue.Body.angularVelocity.y, Is.EqualTo(3.5f).Within(0.3f), "E should turn clockwise");
+            Hold();
+        }
+
+        IEnumerator Tap(Key key)
+        {
+            Hold(key);
+            yield return Seconds(0.1f);
+            Hold();
+            yield return Seconds(0.1f);
+        }
+
+        [UnityTest]
+        public IEnumerator FollowViewSwitchingAndHangingFromTheKeyboard()
+        {
+            ClearCargo();
+            var view = Object.FindAnyObjectByType<ViewCamera>();
+            var driver = Object.FindAnyObjectByType<KeyboardDriver>();
+            yield return Tap(Key.C);
+            Assert.That(view.Mode, Is.EqualTo(ViewMode.Top));
+            yield return Tap(Key.C);
+            Assert.That(view.Mode, Is.EqualTo(ViewMode.Follow));
+
+            // From the far side, W still drives away from the camera, toward the centre.
+            blue.Teleport(new Vector3(0f, 0f, 3.5f), Quaternion.identity);
+            yield return Seconds(0.5f);
+            Hold(Key.W);
+            yield return Seconds(0.4f);
+            Assert.That(blue.Body.position.z, Is.LessThan(3.2f), "W should drive toward the centre");
+            Hold();
+
+            yield return Tap(Key.Tab);
+            Assert.That(driver.Robot, Is.EqualTo(red));
+            yield return Tap(Key.Tab);
+            Assert.That(driver.Robot, Is.EqualTo(blue));
+
+            yield return Tap(Key.T);
+            Assert.That(field.Match.IsEndgame, Is.True);
+            blue.Teleport(InHangar(Alliance.Blue, 1.7f, 2.4f), Facing(Vector3.forward));
+            Hold(Key.G);
+            yield return Seconds(7f);
+            Assert.That(blue.Climber.Rung, Is.EqualTo(Rung.Mid));
             Hold();
         }
     }

@@ -1,13 +1,13 @@
 # Rapid React 3v3 RL: Plan
 
-**Goal:** find out which strategies (cycling, defense, ball denial, role-splitting) emerge from 3v3 self-play.
+**Goal:** find out which strategies (cycling, defense, ball denial, role-splitting, when to hang) emerge from 3v3 self-play.
 
 | Decision | Choice | Decided by |
 |---|---|---|
 | Simulator | Unity 6 + ML-Agents | You |
 | Robots | 6 identical swerve robots | You |
 | Observations | Full field state, no cameras | You |
-| Match | 105 s: teleop (2:15) minus the final 30 s | Your scope, manual timing |
+| Match | Full 135 s teleop, with hanging in the final 30 s. No autonomous | You, manual timing |
 | Algorithm | MA-POCA with self-play, one shared policy | Proposed |
 
 Values marked *(assumed)* are starting guesses to tune. Other game numbers come from the 2022 game manual.
@@ -19,7 +19,7 @@ Values marked *(assumed)* are starting guesses to tune. Other game numbers come 
 - Central hub, 2.72 m square footprint, with 4 fenders and 4 lower exits.
   - Upper goal: opening 2.64 m high, 1.22 m diameter, **2 points**.
   - Lower goal: opening 1.04 m high, 1.53 m diameter, **1 point**.
-- Hangar truss legs as obstacles. No climbing.
+- One hangar per alliance, with truss legs as obstacles and four rungs to hang from.
 - Launch pads on the two hangar legs nearest the hub.
 - Terminals as solid corner obstacles in v1. No human players until later.
 
@@ -38,6 +38,21 @@ Values marked *(assumed)* are starting guesses to tune. Other game numbers come 
 - Fixed forward shooter. The simulator computes launch speed for the chosen goal and adds random error that grows with distance and robot speed. The policy still chooses position, aim and timing.
 - Balls in flight are physical, so robots can block shots.
 
+### Hanging
+The climb is automated: the policy only decides whether, when and how high. It works in the final 30 s, inside the robot's own hangar.
+
+| Rung | Points | Time from the floor *(assumed)* |
+|---|---|---|
+| Low | 4 | 2.5 s |
+| Mid | 6 | 4 s |
+| High | 10 | 8 s |
+| Traversal | 15 | 13 s |
+
+- Lining up adds about 1 s. Rungs are climbed in order (mid, high, traversal), and only the last rung fully reached counts. Low is a separate, quick option.
+- Leaving the floor is a commitment: the robot cannot come down or score cargo again.
+- The hangar fits two robots side by side. In each half, a robot on mid, high or traversal blocks the rungs next to it, so climbing order matters.
+- This creates the choices we want to study: one more cycle or hang now, who hangs first, and whether to stop at a lower rung.
+
 ### Fouls
 Points go to the opponent. A foul is 4 and a tech foul is 8.
 
@@ -45,9 +60,12 @@ Points go to the opponent. A foul is 4 and a tech foul is 8.
 |---|---|---|
 | G207 launch pad | Touching an opponent who is on their own pad: foul | v1 |
 | G202 pinning | Pin over 5 s: foul, then a tech foul per further 5 s. Ends at 1.83 m separation; 3 s wait before re-pinning | v1 |
+| G208 hangar | Touching an opponent who is on its mid, high or traversal rung, or in its hangar zone in the final 30 s: that opponent gets a traversal hang (15) | v1 |
 | G403 2-cargo limit | Intake refuses a third ball | v1 |
 | G404 hoarding | Restricting more than 3 opposing cargo | Later |
 | G203 collusion | Two robots shutting down a major part of play | Later, if it emerges |
+
+A robot that rams an opponent just to draw a launch pad or hangar foul gets nothing (our reading of G201). The exception is an opponent inside the rammer's own hangar.
 
 Tipping, damage and entanglement are left out. Robots cannot tip over.
 
@@ -58,12 +76,12 @@ There is no autonomous period, so each match starts from a randomized "just afte
 
 ### Actions (10 decisions per second, 50 Hz physics)
 - Continuous (3): field-relative x velocity, y velocity, rotation.
-- Discrete: intake on/off; shooter {hold, shoot upper, shoot lower, eject}.
-- Impossible actions, such as shooting while empty, are masked.
+- Discrete: intake on/off; shooter {hold, shoot upper, shoot lower, eject}; climb {no, low, up}. "Up" keeps climbing for as long as it is chosen.
+- Impossible actions, such as shooting while empty or climbing outside the hangar, are masked.
 
 ### Observations
-- **Self:** pose, velocity, stored ball colors, shooter readiness, pin timer, on-pad flag.
-- **Match:** time left, score difference, cargo currently in the hub.
+- **Self:** pose, velocity, stored ball colors, shooter readiness, pin timer, on-pad flag, rung and climb progress.
+- **Match:** time left, score difference, cargo currently in the hub, which rungs are free.
 - **Other 5 robots** and **all 22 cargo:** relative position, velocity, and team or color. These go through ML-Agents `BufferSensor`s, which handle variable-length lists.
 - Blue sees the field rotated 180 degrees, so both alliances share one policy.
 
@@ -71,7 +89,7 @@ There is no autonomous period, so each match starts from a randomized "just afte
 
 | Reward | Given to | Purpose |
 |---|---|---|
-| Change in (our score - their score), scaled | Team | Main signal. It also rewards defense and penalizes fouls |
+| Change in (our score - their score), scaled | Team | Main signal. It includes hang points as each rung is reached, rewards defense and penalizes fouls |
 | Win +1, loss -1, draw 0 at the end | Team | True objective. ML-Agents' ELO depends on it |
 | Small bonus for own-color pickups and approach | Robot | Bootstrapping only, faded to zero |
 
@@ -86,7 +104,7 @@ We never reward defense directly. If it appears, it is because it wins matches.
 Each stage starts from the previous stage's weights.
 1. **1 robot, no opponents:** collect and score.
 2. **3v0:** share space and cargo.
-3. **1v1 self-play:** contact, pushing, fouls.
+3. **1v1 self-play:** contact, pushing, fouls, hanging or scoring.
 4. **3v3 against scripted bots.**
 5. **3v3 self-play:** the real experiment.
 
@@ -106,7 +124,7 @@ Checked on this PC: RTX 2070 Super (8 GB), i7-10700K, 16 GB RAM. Unity 6000.7.1f
 
 ```
 frc-rl/
-  unity/Assets/Scripts/   Field, Cargo, Hub, Robot, Referee, MatchController, Agent
+  unity/Assets/Scripts/   Field, Cargo, Hub, Hangar, Robot, Climber, Match, Referee, Agent
   unity/Assets/Tests/     physics and rules tests
   config/                 one training YAML per curriculum stage
   analysis/               match logs to metrics and heatmaps
@@ -117,8 +135,8 @@ frc-rl/
 
 | # | Build | Done when |
 |---|---|---|
-| 1 (built, awaiting your check) | Field, cargo, one robot you can drive | Keyboard driving, pickup and scoring work; bounce and pushing tests pass |
-| 2 | Hub recycling, score, clock, fouls | Tests cover every v1 rule, and cargo count is always 22 |
+| 1 (done) | Field, cargo, one robot you can drive | Keyboard driving, pickup and scoring work; bounce and pushing tests pass |
+| 2 (built, awaiting your check) | Hub recycling, score, clock, fouls, hanging, follow camera | Tests cover every v1 rule, and cargo count is always 22 |
 | 3 | Scripted cycler and defender bots | A full 3v3 scripted match runs without errors |
 | 4 | Agent and **speed benchmark** | Steps per second measured in a headless build with multiple fields |
 | 5 | Stages 1-2 | One trained robot outscores the scripted cycler |
@@ -126,10 +144,10 @@ frc-rl/
 | 7 | Stage 5 | Newest policy beats older snapshots, not just its latest opponent |
 | 8 | Strategy analysis | Heatmaps, cycle times, defense time and replays |
 
-**Milestone 4 is the go/no-go point.** A match is 1,050 decisions per robot, or 3,150 for the learning team. Once we measure speed, we can estimate training time. If it is too slow, in order: simplify colliders, lower the decision rate, shorten training matches, then consider 2v2 or a custom GPU simulator.
+**Milestone 4 is the go/no-go point.** A match is 1,350 decisions per robot, or 4,050 for the learning team. Once we measure speed, we can estimate training time. If it is too slow, in order: simplify colliders, lower the decision rate, shorten training matches, then consider 2v2 or a custom GPU simulator.
 
 ## 5. Finding strategies
-- **Metrics:** points, cycle time, accuracy, opposing cargo held, contact time, fouls drawn and committed.
+- **Metrics:** points, cycle time, hang start time and rung, accuracy, opposing cargo held, contact time, fouls drawn and committed.
 - **Role-splitting:** does one robot consistently defend while two score?
 - **Experiments:** disable defense, change shooter range or top speed, and see how strategy shifts.
 - **Repeats:** use at least 3 random seeds before calling something a strategy instead of a fluke.
@@ -144,8 +162,9 @@ frc-rl/
 | Self-play goes in circles | Evaluate against a fixed set of old snapshots and scripted bots |
 | Robots farm fouls | Track points from fouls separately; check the referee logic |
 
-## 7. Defaults you may want to change
-1. **Human players:** left out of v1. Adding them makes terminals useful for feeding cargo.
-2. **Robot specs:** generic. Send your team's speed, weight and shooter range to use those instead.
-3. **Shooter:** fixed forward. A turret would allow shooting while driving in any direction and make defense harder.
-4. **Intaking opponent cargo:** allowed, so robots can steal or relocate it, as in the real game.
+## 7. Choices so far
+1. **Human players:** left out (your choice).
+2. **Robot specs:** generic, with no real robot to match (your choice).
+3. **Shooter:** fixed forward (your choice).
+4. **Climb times:** our guesses, in `Assets/Config/RobotSpec`. Slower climbs favor scoring; faster ones favor hanging.
+5. **Intaking opponent cargo:** allowed, so robots can steal or relocate it, as in the real game.

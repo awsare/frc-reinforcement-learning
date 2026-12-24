@@ -14,8 +14,8 @@ namespace FrcRl.EditorTools
             EditorSceneManager.OpenScene(SceneBuilder.ScenePath);
             string folder = System.Environment.GetEnvironmentVariable("FRC_SNAPSHOTS");
             if (string.IsNullOrEmpty(folder)) return;
-            Shot(folder, "angled", ViewCamera.AngledPosition, ViewCamera.AngledRotation, 47f);
-            Shot(folder, "top", ViewCamera.TopPosition, ViewCamera.TopRotation, 47f);
+            Shot(folder, "angled", ViewCamera.AngledPosition, ViewCamera.AngledRotation, ViewCamera.FieldView);
+            Shot(folder, "top", ViewCamera.TopPosition, ViewCamera.TopRotation, ViewCamera.FieldView);
             LookAt(folder, "hub", new Vector3(-3.4f, 2.6f, -4.6f), new Vector3(0f, 1.2f, 0f), 42f);
             LookAt(folder, "hangar", new Vector3(-2.2f, 2.6f, -1.2f), new Vector3(-6.8f, 0.8f, 2.6f), 55f);
             LookAt(folder, "robot", new Vector3(-2.2f, 1.3f, -3.6f), new Vector3(-0.7f, 0.4f, -1.8f), 36f);

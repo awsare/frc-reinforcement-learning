@@ -4,6 +4,7 @@ namespace FrcRl
 {
     public enum Alliance { Blue, Red }
     public enum Goal { Upper, Lower }
+    public enum Rung { None, Low, Mid, High, Traversal }
 
     /// <summary>
     /// Field numbers from the 2022 game manual, in metres. The field is centred on the origin:
@@ -29,6 +30,25 @@ namespace FrcRl
         public const float FenderHeight = 0.57f;
         /// <summary>Turns the hub so its fenders face the four tarmacs.</summary>
         public const float HubYaw = 21f;
+
+        // Hangar sizes are measured from the alliance wall (depth) and the guardrail (width).
+        public const float HangarDepth = 3.07f;
+        public const float HangarWidth = 2.75f;
+        public const float HangarZoneDepth = 3.27f;
+        public const float HangarZoneWidth = 2.95f;
+        public const float TrussSize = 0.305f;
+        public const float TrussTop = 1.88f;
+
+        // Indexed by Rung.
+        static readonly float[] rungFromWall = { 0f, 3.28f, 2.21f, 1.60f, 0.99f };
+        static readonly float[] rungHeight = { 0f, 1.22f, 1.51f, 1.90f, 2.29f };
+        static readonly int[] rungPoints = { 0, 4, 6, 10, 15 };
+        public static float RungFromWall(Rung rung) => rungFromWall[(int)rung];
+        public static float RungHeight(Rung rung) => rungHeight[(int)rung];
+        public static int Points(Rung rung) => rungPoints[(int)rung];
+
+        public const int FoulPoints = 4;
+        public const int TechFoulPoints = 8;
 
         public static int Points(Goal goal) => goal == Goal.Upper ? 2 : 1;
 

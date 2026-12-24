@@ -96,7 +96,7 @@ namespace FrcRl.EditorTools
 
         // ---- Colliders ----
 
-        public void BoxCollider(string label, Vector3 centre, Vector3 size, PhysicsMaterial material, Quaternion? rotation = null)
+        public void BoxCollider(string label, Vector3 centre, Vector3 size, PhysicsMaterial material, Quaternion? rotation = null, System.Action<GameObject> also = null)
         {
             Matrix4x4 m = Frame * Matrix4x4.TRS(centre, rotation ?? Quaternion.identity, Vector3.one);
             colliders.Add(parent =>
@@ -104,6 +104,7 @@ namespace FrcRl.EditorTools
                 var c = Child(parent, label, m).AddComponent<BoxCollider>();
                 c.size = size;
                 c.sharedMaterial = material;
+                also?.Invoke(c.gameObject);
             });
         }
 
@@ -153,9 +154,10 @@ namespace FrcRl.EditorTools
 
         // ---- Output ----
 
-        public void Build(Transform parent)
+        /// <summary>Creates the objects and returns the one holding everything visible.</summary>
+        public GameObject Build(Transform parent, string visualsName = "Visuals")
         {
-            var look = new GameObject("Visuals").transform;
+            var look = new GameObject(visualsName).transform;
             look.SetParent(parent, false);
             foreach (var pair in visuals)
             {
@@ -167,10 +169,11 @@ namespace FrcRl.EditorTools
                 go.AddComponent<MeshFilter>().sharedMesh = Save(mesh, pair.Key.name);
                 go.AddComponent<MeshRenderer>().sharedMaterial = pair.Key;
             }
-            if (colliders.Count == 0) return;
+            if (colliders.Count == 0) return look.gameObject;
             var solid = new GameObject("Colliders").transform;
             solid.SetParent(parent, false);
             foreach (var add in colliders) add(solid);
+            return look.gameObject;
         }
 
         Mesh Save(Mesh mesh, string label)

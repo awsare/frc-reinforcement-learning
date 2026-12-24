@@ -33,6 +33,7 @@ namespace FrcRl.Tests
                 Vector3 p = r.Body.position;
                 if (Mathf.Abs(p.x) > FieldSpec.HalfLength || Mathf.Abs(p.z) > FieldSpec.HalfWidth || new Vector2(p.x, p.z).magnitude < 1.2f)
                     Assert.Fail($"{r.name} is somewhere impossible: {p}");
+                if (r.Climber.OffFloor) continue;
                 if (Mathf.Abs(p.y) > 0.01f || Vector3.Angle(r.Body.rotation * Vector3.up, Vector3.up) > 0.5f)
                     Assert.Fail($"{r.name} is not level on the floor: {p}, {r.Body.rotation.eulerAngles}");
             }
@@ -44,28 +45,49 @@ namespace FrcRl.Tests
 
         [UnityTest]
         [Timeout(300000)]
-        public IEnumerator RandomDrivingKeepsEverythingInPlay([Values(1, 2, 3, 4)] int seed)
+        public IEnumerator RandomThreeOnThreeMatchKeepsEverythingInPlay([Values(1, 2, 3, 4)] int seed)
         {
             random = new System.Random(seed);
-            int scored = 0;
-            field.CargoScored += (ball, goal) => scored++;
-            for (int i = 0; i < 240; i++) // two simulated minutes
+            for (int i = 0; i < 2; i++)
             {
-                foreach (Robot r in field.Robots)
+                AddRobot(Alliance.Blue, new Vector3(-6f, 0f, 1f - 2f * i), Vector3.right);
+                AddRobot(Alliance.Red, new Vector3(6f, 0f, 1f - 2f * i), Vector3.left);
+            }
+            int scored = 0, fouls = 0, climbs = 0, balls;
+            field.CargoScored += (ball, goal) => scored++;
+            field.Match.FoulCalled += (to, points, why) => fouls++;
+            var plans = field.Robots.Select(r => (RobotCommand)default).ToArray();
+            while (field.Match.Phase != MatchPhase.Finished)
+            {
+                for (int i = 0; i < plans.Length; i++)
                 {
+                    Robot r = field.Robots[i];
+                    Vector3 here = r.Body.position;
                     RobotCommand c = Go(Range(-5f, 5f), Range(-5f, 5f), Range(-6f, 6f));
                     c.intake = random.NextDouble() < 0.8;
-                    c.shooter = (ShooterAction)(random.NextDouble() < 0.7 ? 0 : random.Next(1, 4));
-                    r.Command = c;
+                    if (r.Held.Count > 0 && random.NextDouble() < 0.5) // some aimed shots, so the hub gets used
+                    {
+                        r.Teleport(here, Facing(-here));
+                        c = new RobotCommand { shooter = random.Next(3) == 0 ? ShooterAction.ShootLower : ShooterAction.ShootUpper };
+                    }
+                    else if (random.NextDouble() < 0.1) c.shooter = ShooterAction.Eject;
+                    if (field.Match.IsEndgame && random.NextDouble() < 0.7)
+                    {
+                        Vector3 toHangar = InHangar(r.Alliance, 1.6f, 2f) - here;
+                        c = Go(toHangar.x * 3f, toHangar.z * 3f);
+                        c.climb = random.Next(4) == 0 ? ClimbCommand.Low : ClimbCommand.Up;
+                    }
+                    if (!r.Climber.OffFloor) r.Command = c;
                 }
                 yield return Seconds(0.5f, CheckBounds);
-                foreach (Cargo c in field.Cargo) // stand-in for the hub exits, which arrive in Milestone 2
-                    if (c.State == CargoState.InHub) c.Release(new Vector3(Range(-1f, 1f), 0.3f, random.Next(2) == 0 ? 3f : -3f), Vector3.zero);
             }
-            foreach (Robot r in field.Robots) r.Command = default;
-            yield return Seconds(20f, CheckBounds);
-            Debug.Log($"RESULT random driving seed {seed}: {scored} lucky goals, deepest wall or floor hit {deepest:0.00} m, cargo perched: '{Perched()}'");
-            Assert.That(field.Cargo.Count, Is.EqualTo(22));
+            climbs = field.Robots.Count(r => r.Climber.Rung != Rung.None);
+            yield return Seconds(25f, CheckBounds);
+            balls = field.Cargo.Count(c => c.State == CargoState.Free) + field.Robots.Sum(r => r.Held.Count);
+            Debug.Log($"RESULT 3v3 seed {seed}: blue {field.Match.Total(Alliance.Blue)} red {field.Match.Total(Alliance.Red)}, {scored} goals, {fouls} fouls, {climbs} hanging, deepest hit {deepest:0.00} m, stuck '{Perched()}'");
+            Assert.That(balls, Is.EqualTo(22), "every ball is loose or held");
+            Assert.That(field.Hub.Count, Is.Zero);
+            Assert.That(scored, Is.GreaterThan(5), "the hub should have been used");
             Assert.That(Perched(), Is.Empty);
         }
 
