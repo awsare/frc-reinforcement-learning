@@ -1,0 +1,88 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+
+namespace FrcRl.Tests
+{
+    /// <summary>Presses virtual keys and checks the whole path from keyboard to scoreboard.</summary>
+    public class KeyboardTests : FieldTest
+    {
+        protected override bool KeepKeyboard => true;
+        Keyboard keyboard;
+        InputSettings.EditorInputBehaviorInPlayMode editorBehavior;
+        InputSettings.BackgroundBehavior background;
+
+        [SetUp]
+        public void Plug()
+        {
+            // The test window never has focus, and Unity normally ignores keys without it.
+            editorBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
+            background = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            keyboard = InputSystem.AddDevice<Keyboard>();
+        }
+
+        [TearDown]
+        public void Unplug()
+        {
+            InputSystem.RemoveDevice(keyboard);
+            InputSystem.settings.editorInputBehaviorInPlayMode = editorBehavior;
+            InputSystem.settings.backgroundBehavior = background;
+        }
+
+        void Hold(params Key[] keys)
+        {
+            keyboard.MakeCurrent();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+        }
+
+        [UnityTest]
+        public IEnumerator DrivesPicksUpAndScoresFromTheKeyboard()
+        {
+            ClearCargo();
+            Vector3 away = FieldSpec.Direction(180f);
+            blue.Teleport(away * 4f, Facing(away));
+            Cargo ball = field.Cargo.First(c => c.Alliance == Alliance.Blue);
+            ball.Release(away * 5.3f + Vector3.up * FieldSpec.CargoRadius, Vector3.zero);
+
+            Hold(Key.A, Key.LeftShift);
+            yield return Seconds(0.7f);
+            Assert.That(blue.Body.position.x, Is.LessThan(-4.3f), "A should drive left");
+            Assert.That(blue.Held, Has.Count.EqualTo(1), "Left Shift should pick up the ball");
+
+            Hold(Key.D);
+            yield return Seconds(0.8f);
+            Hold(Key.H);
+            yield return Seconds(1.2f);
+            Vector3 toHub = -blue.Body.position;
+            Assert.That(Vector3.Angle(blue.Body.rotation * Vector3.forward, toHub), Is.LessThan(2f), "H should face the hub");
+
+            Hold(Key.Space);
+            yield return Seconds(2.2f);
+            Assert.That(blue.Held, Is.Empty, "Space should shoot");
+            Assert.That(field.Score(Alliance.Blue), Is.EqualTo(2));
+
+            Hold(Key.R);
+            yield return Seconds(0.1f);
+            Hold();
+            yield return Seconds(0.1f);
+            Assert.That(field.Score(Alliance.Blue), Is.Zero, "R should reset");
+
+            Vector3 start = blue.Body.position;
+            Hold(Key.W);
+            yield return Seconds(0.1f);
+            Hold(Key.S);
+            yield return Seconds(0.3f);
+            Assert.That(blue.Body.position.z, Is.LessThan(start.z), "S should drive toward the camera");
+            Hold(Key.E);
+            yield return Seconds(0.5f);
+            Assert.That(blue.Body.angularVelocity.y, Is.EqualTo(3.5f).Within(0.3f), "E should turn clockwise");
+            Hold();
+        }
+    }
+}

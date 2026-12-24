@@ -1,0 +1,1 @@
+{ "name": "FrcRl", "rootNamespace": "FrcRl", "references": ["Unity.InputSystem"], "autoReferenced": true }

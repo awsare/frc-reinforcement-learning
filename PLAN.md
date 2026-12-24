@@ -33,7 +33,7 @@ Values marked *(assumed)* are starting guesses to tune. Other game numbers come 
 - 0.76 m square frame (the manual's 120 in perimeter limit), plus bumpers.
 - About 65 kg with battery and bumpers *(assumed)*. The manual's limit is 56 kg without them.
 - One rigidbody, not four simulated wheel modules. The action sets a target velocity, and a controller applies force to reach it, **capped by tire grip**. That cap makes pushing matches realistic: equal robots stall, and a hit from the side moves you.
-- Top speed 4.5 m/s, grip coefficient 1.1 *(assumed)*.
+- Top speed 4.5 m/s, grip coefficient 1.1 *(assumed)*. Motors can push with 90% of grip, while holding and braking use all of it, so a planted robot can hold its ground *(assumed)*.
 - Front intake, 2-ball storage in order. It can pick up either color.
 - Fixed forward shooter. The simulator computes launch speed for the chosen goal and adds random error that grows with distance and robot speed. The policy still chooses position, aim and timing.
 - Balls in flight are physical, so robots can block shots.
@@ -94,7 +94,7 @@ The observation and action layout stays fixed from stage 1, with absent robots l
 
 ## 3. Setup
 
-Checked on this PC: RTX 2070 Super (8 GB), i7-10700K, 16 GB RAM. I found no Unity editor in the default Hub folder. Python 3.14, 3.11 and 3.6 are installed, but not the 3.10 that ML-Agents needs.
+Checked on this PC: RTX 2070 Super (8 GB), i7-10700K, 16 GB RAM. Unity 6000.7.1f1 is installed, and there is a Python 3.10 folder to check at milestone 4.
 
 | Component | Version |
 |---|---|
@@ -117,7 +117,7 @@ frc-rl/
 
 | # | Build | Done when |
 |---|---|---|
-| 1 | Field, cargo, one robot you can drive | Keyboard driving, pickup and scoring work; bounce and pushing tests pass |
+| 1 (built, awaiting your check) | Field, cargo, one robot you can drive | Keyboard driving, pickup and scoring work; bounce and pushing tests pass |
 | 2 | Hub recycling, score, clock, fouls | Tests cover every v1 rule, and cargo count is always 22 |
 | 3 | Scripted cycler and defender bots | A full 3v3 scripted match runs without errors |
 | 4 | Agent and **speed benchmark** | Steps per second measured in a headless build with multiple fields |
