@@ -16,7 +16,7 @@ namespace FrcRl.EditorTools
     static class ArenaBuilder
     {
         const float RigHeight = 10f, RigX = 10.6f, RigZ = 5.9f;
-        const float SideFront = 9.4f, EndFront = 14.2f, SideWidth = 38f, EndWidth = 16.8f;
+        const float Pitch = 0.60f, SideFront = 9.4f, EndFront = 14.2f, SideWidth = 38f, EndWidth = 16.8f;
 
         public static GameObject Build()
         {
@@ -24,17 +24,18 @@ namespace FrcRl.EditorTools
             var p = new PartBuilder("Arena");
             BuildFloor(p);
             BuildBoards(root.transform);
-            var crowd = new List<Crowd.Group>();
+            var crowd = new Seating();
             var audience = new GameObject("Audience").transform;
             audience.SetParent(root.transform, false);
             // The two long sides share one set of people, turned around.
             Stand sideLow = new Stand(SideWidth, 9, 0.8f, 0.32f, 0.5f, 11), sideHigh = new Stand(SideWidth, 10, 0.75f, 0.52f, 4.9f, 12);
             Stand endLow = new Stand(EndWidth, 8, 0.8f, 0.32f, 0.5f, 13), endHigh = new Stand(EndWidth, 9, 0.75f, 0.52f, 4.9f, 14);
-            Section(p, audience, crowd, "Side", 0f, SideFront, sideLow, sideHigh, 0);
-            Section(p, audience, crowd, "Side", 180f, SideFront, sideLow, sideHigh, 0);
-            Section(p, audience, crowd, "Blue end", -90f, EndFront, endLow, endHigh, 1);
-            Section(p, audience, crowd, "Red end", 90f, EndFront, endLow, endHigh, 2);
-            audience.gameObject.AddComponent<Crowd>().Configure(crowd.ToArray());
+            Section(p, crowd, "Side", 0f, SideFront, sideLow, sideHigh, 0);
+            Section(p, crowd, "Side", 180f, SideFront, sideLow, sideHigh, 0);
+            Section(p, crowd, "Blue end", -90f, EndFront, endLow, endHigh, 1);
+            Section(p, crowd, "Red end", 90f, EndFront, endLow, endHigh, 2);
+            Crowd.Look[] looks = People.Audience(out Material clothes);
+            crowd.Fill(audience.gameObject.AddComponent<Crowd>(), looks, clothes);
 
             BuildCorners(p);
             BuildRoof(p);
@@ -95,65 +96,70 @@ namespace FrcRl.EditorTools
 
         // ---- Stands ----
 
-        /// <summary>One bank of seats and its audience, in two poses.</summary>
+        /// <summary>Collects every seat in the arena, then decides who sits where.</summary>
+        class Seating
+        {
+            readonly List<Vector4> spots = new List<Vector4>();
+            readonly List<int> sides = new List<int>();
+            readonly List<float> sizes = new List<float>();
+
+            public void Add(Vector3 at, float yaw, int side, float size)
+            {
+                spots.Add(new Vector4(at.x, at.y, at.z, yaw));
+                sides.Add(side);
+                sizes.Add(size);
+            }
+
+            public void Fill(Crowd crowd, Crowd.Look[] looks, Material clothes)
+            {
+                var r = new System.Random(17);
+                var by = Enumerable.Range(0, 3).Select(s => Enumerable.Range(0, looks.Length).Where(i => looks[i].side == s).ToArray()).ToArray();
+                int last = -1;
+                var who = sides.Select(side =>
+                {
+                    int[] from = by[r.NextDouble() < 0.62 ? side : 0];
+                    int pick;
+                    do pick = from[r.Next(from.Length)]; while (pick == last); // no twins side by side
+                    return last = pick;
+                }).ToArray();
+                crowd.Configure(looks, clothes, spots.ToArray(), who, sides.ToArray(), sizes.ToArray());
+                Debug.Log($"ArenaBuilder: {spots.Count} people in the stands");
+            }
+        }
+
+        /// <summary>One bank of seats.</summary>
         class Stand
         {
-            public const int Groups = 5;
             public readonly float width, run, rise, floor;
             public readonly int rows;
             readonly int seed;
-            readonly Dictionary<int, (Mesh, Mesh)[]> people = new Dictionary<int, (Mesh, Mesh)[]>();
 
             public Stand(float width, int rows, float run, float rise, float floor, int seed)
             {
                 this.width = width; this.rows = rows; this.run = run; this.rise = rise; this.floor = floor; this.seed = seed;
             }
 
-            public (Mesh sitting, Mesh cheering)[] People(int side)
+            /// <summary>Fills most seats. Side 0 is shared by fans of both alliances.</summary>
+            public void Seat(Seating seating, Matrix4x4 place, float yaw, int side)
             {
-                if (people.TryGetValue(side, out var made)) return made;
-                var r = new System.Random(seed);
-                var sit = Enumerable.Range(0, Groups).Select(_ => new List<CombineInstance>()).ToArray();
-                var cheer = Enumerable.Range(0, Groups).Select(_ => new List<CombineInstance>()).ToArray();
-                // A cast of people to draw from keeps this quick.
-                const int cast = 48;
-                var bodies = Enumerable.Range(0, cast).Select(i =>
-                {
-                    int fan = side != 0 ? side : r.Next(1, 3);
-                    int shirt = r.NextDouble() < (side == 0 ? 0.45 : 0.72) ? (fan == 1 ? Figures.BlueShirt : Figures.RedShirt) : r.Next(16);
-                    var look = Figures.Clothes.Random(r, shirt);
-                    return (Figures.Make(Pose.Sitting, look, 4), Figures.Make(Pose.Cheering, look, 4));
-                }).ToArray();
-                int seats = Mathf.FloorToInt(width / 0.56f);
+                var r = new System.Random(seed + (int)yaw);
+                int seats = Mathf.FloorToInt(width / Pitch);
                 for (int row = 0; row < rows; row++)
                     for (int seat = 0; seat < seats; seat++)
                     {
-                        float x = (seat - (seats - 1) * 0.5f) * 0.56f;
-                        if (Aisle(x) || r.NextDouble() < 0.06) continue;
-                        var body = bodies[r.Next(cast)];
-                        int group = r.Next(Groups);
-                        float size = 0.92f + 0.16f * (float)r.NextDouble();
-                        Vector3 at = new Vector3(x + 0.08f * (float)(r.NextDouble() - 0.5), floor + row * rise, row * run + 0.30f);
-                        Quaternion turn = Quaternion.Euler(0f, 180f + 24f * (float)(r.NextDouble() - 0.5), 0f);
-                        sit[group].Add(new CombineInstance { mesh = body.Item1, transform = Matrix4x4.TRS(at, turn, Vector3.one * size) });
-                        cheer[group].Add(new CombineInstance { mesh = body.Item2, transform = Matrix4x4.TRS(at, turn, Vector3.one * size) });
+                        float x = (seat - (seats - 1) * 0.5f) * Pitch;
+                        if (Aisle(x) || r.NextDouble() < 0.05) continue;
+                        // Fans sit nearer their own end.
+                        Vector3 at = place.MultiplyPoint3x4(new Vector3(x + 0.05f * (float)(r.NextDouble() - 0.5), floor + row * rise, row * run + 0.19f));
+                        int fan = side != 0 ? side : r.NextDouble() < 0.5 - at.x * 0.02 ? 1 : 2;
+                        seating.Add(at, yaw + 180f + 20f * (float)(r.NextDouble() - 0.5), fan, 0.94f + 0.10f * (float)r.NextDouble());
                     }
-                return people[side] = Enumerable.Range(0, Groups).Select(g => (Merge(sit[g]), Merge(cheer[g]))).ToArray();
             }
 
             public bool Aisle(float x) => Mathf.Abs(Mathf.Repeat(x + 3.6f, 7.2f) - 3.6f) > 3.1f;
-
-            static Mesh Merge(List<CombineInstance> parts)
-            {
-                Mesh m = Figures.Pack(PartBuilder.Combine(parts));
-                m.RecalculateBounds();
-                m.bounds = new Bounds(m.bounds.center, m.bounds.size + Vector3.one);
-                MeshUtility.Optimize(m);
-                return SceneBuilder.Keep(m);
-            }
         }
 
-        static void Section(PartBuilder p, Transform audience, List<Crowd.Group> crowd, string name, float yaw, float front, Stand low, Stand high, int side)
+        static void Section(PartBuilder p, Seating crowd, string name, float yaw, float front, Stand low, Stand high, int side)
         {
             // Local frame: X along the seats, Z away from the field.
             Matrix4x4 place = Matrix4x4.Rotate(Quaternion.Euler(0f, yaw, 0f)) * Matrix4x4.Translate(new Vector3(0f, 0f, front));
@@ -168,24 +174,8 @@ namespace FrcRl.EditorTools
             p.Box(Look.Clear, new Vector3(0f, 4.95f, 0.05f), new Vector3(high.width, 0.36f, 0.012f));
             p.Frame = Matrix4x4.identity;
 
-            foreach (var (stand, offset) in new[] { (low, Vector3.zero), (high, deck) })
-            {
-                var section = new GameObject($"{name} {(stand == low ? "lower" : "upper")}").transform;
-                section.SetParent(audience, false);
-                section.SetLocalPositionAndRotation(place.MultiplyPoint3x4(offset), Quaternion.Euler(0f, yaw, 0f));
-                foreach (var (sitting, cheering) in stand.People(side))
-                {
-                    var go = new GameObject("People");
-                    go.transform.SetParent(section, false);
-                    var filter = go.AddComponent<MeshFilter>();
-                    filter.sharedMesh = sitting;
-                    var r = go.AddComponent<MeshRenderer>();
-                    r.sharedMaterial = Look.People;
-                    r.shadowCastingMode = ShadowCastingMode.Off;
-                    int fans = side != 0 ? side : crowd.Count % 3;
-                    crowd.Add(new Crowd.Group { body = go.transform, filter = filter, sitting = sitting, cheering = cheering, side = fans });
-                }
-            }
+            low.Seat(crowd, place, yaw, side);
+            high.Seat(crowd, place * Matrix4x4.Translate(deck), yaw, side);
         }
 
         static void Steps(PartBuilder p, Stand s, float underside)
@@ -195,14 +185,14 @@ namespace FrcRl.EditorTools
                 float y = s.floor + i * s.rise, z = i * s.run;
                 float down = Mathf.Max(underside, y - 0.9f);
                 p.Box(Look.Seat, new Vector3(0f, (y + down) / 2f, z + s.run / 2f), new Vector3(s.width, y - down, s.run), null, 0.01f);
-                for (float x = -s.width / 2f + 0.4f; x < s.width / 2f - 0.3f; x += 0.56f)
+                for (float x = -s.width / 2f + 0.4f; x < s.width / 2f - 0.3f; x += Pitch)
                 {
-                    if (!s.Aisle(x)) p.Box(Look.Steel, new Vector3(x, y + 0.40f, z + 0.42f), new Vector3(0.46f, 0.04f, 0.34f), null, 0f);
-                    else if (s.Aisle(x - 0.56f) == false) p.Box(Look.AmberGlow, new Vector3(x + 0.1f, y - 0.03f, z - 0.004f), new Vector3(0.5f, 0.012f, 0.01f), null, 0f);
+                    if (!s.Aisle(x)) p.Box(Look.Steel, new Vector3(x, y + 0.42f, z + 0.60f), new Vector3(0.50f, 0.05f, 0.36f), null, 0f);
+                    else if (s.Aisle(x - Pitch) == false) p.Box(Look.AmberGlow, new Vector3(x + 0.1f, y - 0.03f, z - 0.004f), new Vector3(0.5f, 0.012f, 0.01f), null, 0f);
                 }
             }
             if (underside > 0f) return;
-            p.Box(Look.Seat, new Vector3(0f, s.floor + 0.2f, -0.05f), new Vector3(s.width, 1.4f, 0.08f));
+            p.Box(Look.Seat, new Vector3(0f, s.floor + 0.2f, -0.10f), new Vector3(s.width, 1.4f, 0.08f));
             p.Rod(Look.Aluminum, new Vector3(-s.width / 2f, s.floor + 0.95f, -0.05f), new Vector3(s.width / 2f, s.floor + 0.95f, -0.05f), 0.025f, 8);
         }
 
@@ -264,35 +254,41 @@ namespace FrcRl.EditorTools
         static void BuildCrew(PartBuilder p, Transform root)
         {
             var r = new System.Random(21);
-            void Person(Vector3 at, float yaw, Pose pose, int shirt) =>
-                p.Show(Look.People, Figures.Make(pose, Figures.Clothes.Random(r, shirt), 12, 0.96f + 0.08f * (float)r.NextDouble()), at + Vector3.down * 0.015f, Quaternion.Euler(0f, yaw, 0f));
-
-            // People close to the field are separate objects, so each can get out of the camera's way.
+            Transform crew = new GameObject("Crew").transform;
+            crew.SetParent(root, false);
+            // Each person can get out of the camera's way.
             var standing = new List<GameObject>();
             var spots = new List<Vector3>();
-            void Bystander(Vector3 at, float yaw, Pose pose, int shirt)
+            void Person(Vector3 at, float yaw, Pose pose, string name, string shirt)
             {
-                var one = new PartBuilder("Crew");
-                one.Show(Look.People, Figures.Make(pose, Figures.Clothes.Random(r, shirt), 12, 0.96f + 0.08f * (float)r.NextDouble()), at + Vector3.down * 0.015f, Quaternion.Euler(0f, yaw, 0f));
-                standing.Add(one.Build(root, $"Crew {standing.Count + 1}", false));
+                GameObject one = People.Add(crew, name, shirt, pose, at + Vector3.down * 0.01f, yaw + 16f * (float)(r.NextDouble() - 0.5), 0.97f + 0.06f * (float)r.NextDouble(), (float)r.NextDouble());
+                if (pose == Pose.Sitting) return;
+                standing.Add(one);
                 spots.Add(at);
             }
 
             foreach (float s in new[] { -1f, 1f })
             {
-                int shirt = s < 0f ? Figures.BlueShirt : Figures.RedShirt;
+                int next = s < 0f ? 0 : 3;
+                void Team(Vector3 at, float yaw, Pose pose)
+                {
+                    string name = People.Team[next++ % People.Team.Length], shirt = s < 0f ? "blue" : "red";
+                    bool own = s < 0f ? name == "Male_Adult_17" : name == "Male_Adult_10"; // their own jacket is already the right color
+                    Person(at, yaw, pose, name, own ? "own" : shirt);
+                }
                 float station = (F.HalfWidth - 0.85f + 2f) / 3f;
                 for (int i = 0; i < 3; i++)
                 {
                     float z = -2f + station * (i + 0.5f);
-                    Bystander(new Vector3(s * 8.86f, 0f, -s * z - 0.2f), s * -90f, Pose.Driving, shirt);
-                    Bystander(new Vector3(s * 8.92f, 0f, -s * z + 0.33f), s * -90f, i == 1 ? Pose.Standing : Pose.Driving, shirt);
-                    Bystander(new Vector3(s * 9.75f, 0f, -s * z + 0.05f), s * -90f, Pose.Standing, shirt);
+                    Team(new Vector3(s * 8.92f, 0f, -s * z - 0.30f), s * -90f, Pose.Driving);
+                    Team(new Vector3(s * 8.97f, 0f, -s * z + 0.38f), s * -90f, i == 1 ? Pose.Standing : Pose.Driving);
+                    Team(new Vector3(s * 9.80f, 0f, -s * z + 0.05f), s * -90f, Pose.Standing);
                 }
-                Bystander(new Vector3(s * 8.3f, 0f, s * 3.9f), s * -138f, Pose.Standing, shirt);
+                Team(new Vector3(s * 8.3f, 0f, s * 3.9f), s * -138f, Pose.Standing);
                 // Referees and field crew along the guardrail.
-                foreach (float x in new[] { -5.1f, 1.2f, 5.4f })
-                    Bystander(new Vector3(x * s, 0f, s * 4.95f), s > 0f ? 180f : 0f, Pose.Standing, x == 1.2f ? Figures.YellowShirt : Figures.WhiteShirt);
+                foreach (float x in new[] { -5.1f, 2.9f, 5.4f })
+                    Person(new Vector3(x * s, 0f, s * 4.95f), s > 0f ? 180f : 0f, Pose.Standing,
+                        x == 2.9f ? (s > 0f ? "Male_Adult_20" : "Female_Adult_01") : (x > 0f) == (s > 0f) ? "Male_Adult_16" : "Female_Adult_08", x == 2.9f ? "yellow" : "stripes");
             }
             root.gameObject.AddComponent<StepAside>().Configure(standing.ToArray(), spots.ToArray());
             // Scoring table.
@@ -304,7 +300,9 @@ namespace FrcRl.EditorTools
                 float x = -1.65f + i * 1.1f;
                 p.Box(Look.Black, new Vector3(x, 1.0f, table - 0.12f), new Vector3(0.56f, 0.33f, 0.03f), Quaternion.Euler(8f, 0f, 0f));
                 p.Box(Look.WhiteGlow, new Vector3(x, 1.0f, table - 0.101f), new Vector3(0.53f, 0.30f, 0.004f), Quaternion.Euler(8f, 0f, 0f));
-                Person(new Vector3(x, 0f, table + 0.62f), 180f, Pose.Sitting, Figures.BlackShirt);
+                p.Box(Look.Steel, new Vector3(x, 0.42f, table + 0.86f), new Vector3(0.46f, 0.05f, 0.42f), null, 0.01f);
+                p.Rod(Look.Powder, new Vector3(x, 0f, table + 0.86f), new Vector3(x, 0.42f, table + 0.86f), 0.03f, 8);
+                Person(new Vector3(x, 0f, table + 0.42f), 180f, Pose.Sitting, new[] { "Male_Adult_09", "Female_Adult_13", "Male_Adult_20", "Female_Adult_08" }[i], "own");
             }
         }
 
@@ -381,22 +379,22 @@ namespace FrcRl.EditorTools
                 foreach (float sz in new[] { -1f, 1f })
                 {
                     Vector3 from = new Vector3(sx * 7.6f, RigHeight - 0.35f, sz * RigZ), to = new Vector3(sx * 2.4f, 0f, -sz * 0.6f);
-                    Spot("Main light", from, to, 84f, 0.45f, 270000f, sx * sz > 0f ? warm : cool, true, 0.10f, 24f);
+                    Spot("Main light", from, to, 84f, 0.45f, 330000f, sx * sz > 0f ? warm : cool, true, 0.10f, 24f);
                     Fixture(fixtures, from, to);
                 }
             foreach (float sz in new[] { -1f, 1f })
             {
                 Vector3 from = new Vector3(0f, RigHeight - 0.35f, sz * RigZ), to = new Vector3(0f, 0f, -sz * 1.5f);
-                Spot("Fill light", from, to, 100f, 0.3f, 120000f, warm, false, 0f, 24f);
+                Spot("Fill light", from, to, 100f, 0.3f, 170000f, warm, false, 0f, 24f);
                 Fixture(fixtures, from, to);
             }
-            // Dim color on the audience.
+            // House lights keep the audience bright, with a hint of color toward each alliance's end.
+            Color blueSide = new Color(0.72f, 0.84f, 1f), redSide = new Color(1f, 0.80f, 0.76f), middle = new Color(1f, 0.97f, 0.93f);
             foreach (float sz in new[] { -1f, 1f })
-                foreach (float x in new[] { -11f, 0f, 11f })
-                    Spot("Audience light", new Vector3(x, 12f, sz * 11.3f), new Vector3(x * 1.15f, 3f, sz * 20f), 105f, 0.2f, 110000f,
-                        x < 0f ? new Color(0.35f, 0.50f, 1f) : x > 0f ? new Color(1f, 0.38f, 0.36f) : new Color(0.70f, 0.66f, 1f), false, 0f, 20f);
+                foreach (float x in new[] { -13f, 0f, 13f })
+                    Spot("Audience light", new Vector3(x, 14.5f, sz * 7.5f), new Vector3(x * 1.1f, 3.5f, sz * 18f), 112f, 0.25f, 720000f, x < 0f ? blueSide : x > 0f ? redSide : middle, false, 0f, 30f);
             foreach (float s in new[] { -1f, 1f })
-                Spot("Audience light", new Vector3(s * 14.5f, 12f, 0f), new Vector3(s * 23f, 3f, 0f), 110f, 0.2f, 130000f, s < 0f ? new Color(0.30f, 0.45f, 1f) : new Color(1f, 0.32f, 0.30f), false, 0f, 20f);
+                Spot("Audience light", new Vector3(s * 11.5f, 14.5f, 0f), new Vector3(s * 22f, 3.5f, 0f), 112f, 0.25f, 720000f, s < 0f ? blueSide : redSide, false, 0f, 30f);
 
             // Moving lights around the rig.
             var beams = new List<LightShow.Beam>();
@@ -453,13 +451,93 @@ namespace FrcRl.EditorTools
             }
         }
 
+        // ---- The stage behind the menu ----
+
+        /// <summary>A small turntable beside the field with a copy of each alliance's first robot. Only looks, no physics.</summary>
+        public static Showroom BuildShowroom(Field field)
+        {
+            // In the aisle, seen along the length of the field.
+            var showroom = new GameObject("Showroom");
+            Vector3 at = new Vector3(0f, 0f, -6.45f);
+            showroom.transform.position = at;
+            Transform root = new GameObject("Parts").transform;
+            root.SetParent(showroom.transform, false);
+            var fixedPart = new PartBuilder("Stage");
+            fixedPart.Show(Look.Black, Shapes.Cylinder(0.80f, 0.16f, 64), new Vector3(0f, 0.08f, 0f), Quaternion.identity);
+            fixedPart.Show(Look.WhiteGlow, Shapes.Tube(0.815f, 0.79f, 0.02f, 64), new Vector3(0f, 0.13f, 0f), Quaternion.identity);
+            fixedPart.Build(root, "Stage", true);
+            var table = new GameObject("Turntable").transform;
+            table.SetParent(root, false);
+            table.localPosition = new Vector3(0f, 0.17f, 0f);
+            table.localRotation = Quaternion.Euler(0f, 30f, 0f);
+            var top = new PartBuilder("Turntable");
+            top.Show(Look.Plate, Shapes.Cylinder(0.76f, 0.02f, 64), Vector3.zero, Quaternion.identity);
+            top.Build(table, "Top", false);
+            GameObject Copy(Alliance side)
+            {
+                Robot from = field.GetComponentsInChildren<Robot>().First(r => r.Alliance == side);
+                GameObject copy = CopyLook(from.transform, table);
+                copy.name = $"{side} robot";
+                copy.transform.SetLocalPositionAndRotation(new Vector3(0f, 0.012f, 0f), Quaternion.identity);
+                copy.SetActive(side == Alliance.Blue);
+                return copy;
+            }
+            GameObject blue = Copy(Alliance.Blue), red = Copy(Alliance.Red);
+            Vector3 eye = at + new Vector3(-2.72f, 1.22f, 0.30f), middle = at + new Vector3(0f, 0.74f, 0f);
+            Light Lamp(string name, Vector3 from, float cone, float candela, Color color, bool shadows)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(root, false);
+                go.transform.SetPositionAndRotation(from, Quaternion.LookRotation(middle - from));
+                HDAdditionalLightData hd = go.AddHDLight(LightType.Spot);
+                Light l = go.GetComponent<Light>();
+                l.spotAngle = cone;
+                l.innerSpotAngle = cone * 0.5f;
+                l.lightUnit = LightUnit.Candela;
+                l.intensity = candela;
+                l.color = color;
+                l.range = 9f;
+                hd.EnableShadows(shadows);
+                hd.affectsVolumetric = false;
+                hd.shapeRadius = 0.2f;
+                hd.SetShadowResolutionOverride(true);
+                hd.SetShadowResolution(1024);
+                return l;
+            }
+            Lamp("Key light", at + new Vector3(-2.6f, 3.4f, -2.2f), 50f, 110000f, new Color(1f, 0.96f, 0.90f), true);
+            Lamp("Soft light", at + new Vector3(-2.4f, 1.8f, 2.2f), 55f, 30000f, new Color(0.85f, 0.92f, 1f), false);
+            Light rim = Lamp("Rim light", at + new Vector3(1.1f, 2.9f, 1.5f), 80f, 45000f, new Color(0.25f, 0.5f, 1f), false);
+            var show = showroom.AddComponent<Showroom>();
+            show.Configure(blue, red, table, root.gameObject, rim, eye, middle);
+            root.gameObject.SetActive(false);
+            return show;
+        }
+
+        /// <summary>Copies only the visible parts of an object.</summary>
+        static GameObject CopyLook(Transform from, Transform parent)
+        {
+            var go = new GameObject(from.name);
+            go.transform.SetParent(parent, false);
+            go.transform.SetLocalPositionAndRotation(from.localPosition, from.localRotation);
+            go.transform.localScale = from.localScale;
+            if (from.TryGetComponent(out MeshRenderer r) && r.enabled && from.TryGetComponent(out MeshFilter f))
+            {
+                go.AddComponent<MeshFilter>().sharedMesh = f.sharedMesh;
+                var copy = go.AddComponent<MeshRenderer>();
+                copy.sharedMaterials = r.sharedMaterials;
+                copy.shadowCastingMode = r.shadowCastingMode;
+            }
+            foreach (Transform child in from) if (child.gameObject.activeSelf && child.GetComponentInChildren<MeshRenderer>() != null) CopyLook(child, go.transform);
+            return go;
+        }
+
         // ---- Haze, exposure and camera effects ----
 
         static void BuildAir(Transform root)
         {
             const string path = "Assets/Config/Graphics/Arena look.asset";
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
-            if (profile == null) profile = MakeProfile(path);
+            if (profile == null || !profile.Has<DepthOfField>()) profile = MakeProfile(path);
             var volume = new GameObject("Look").AddComponent<Volume>();
             volume.transform.SetParent(root, false);
             volume.isGlobal = true;
@@ -492,15 +570,15 @@ namespace FrcRl.EditorTools
             var sky = Add<HDRISky>();
             sky.hdriSky.Override(AssetDatabase.LoadAssetAtPath<Cubemap>("Assets/Art/Sky/circus_arena_2k.hdr"));
             sky.skyIntensityMode.Override(SkyIntensityMode.Lux);
-            sky.desiredLuxValue.Override(140f);
+            sky.desiredLuxValue.Override(520f);
             var exposure = Add<Exposure>();
             exposure.mode.Override(ExposureMode.Fixed);
             exposure.fixedExposure.Override(9.2f);
             var fog = Add<Fog>();
             fog.enabled.Override(true);
             fog.colorMode.Override(FogColorMode.ConstantColor);
-            fog.color.Override(new Color(0.004f, 0.005f, 0.008f));
-            fog.meanFreePath.Override(70f);
+            fog.color.Override(new Color(0.03f, 0.04f, 0.06f));
+            fog.meanFreePath.Override(230f);
             fog.baseHeight.Override(12f);
             fog.maximumHeight.Override(40f);
             fog.enableVolumetricFog.Override(true);
@@ -510,7 +588,7 @@ namespace FrcRl.EditorTools
             fog.anisotropy.Override(0.35f);
             fog.denoisingMode.Override(FogDenoisingMode.Gaussian);
             var tone = Add<Tonemapping>();
-            tone.mode.Override(TonemappingMode.ACES);
+            tone.mode.Override(TonemappingMode.Neutral);
             var bloom = Add<Bloom>();
             bloom.intensity.Override(0.12f);
             bloom.scatter.Override(0.62f);
@@ -528,11 +606,17 @@ namespace FrcRl.EditorTools
             var blur = Add<MotionBlur>();
             blur.intensity.Override(0.35f);
             blur.maximumVelocity.Override(120f);
+            var focus = Add<DepthOfField>(); // the menu turns this on
+            focus.focusMode.Override(DepthOfFieldMode.Off);
+            focus.nearFocusStart.Override(0f);
+            focus.nearFocusEnd.Override(0.1f);
+            focus.farFocusStart.Override(3.6f);
+            focus.farFocusEnd.Override(8.5f);
             var color = Add<ColorAdjustments>();
-            color.contrast.Override(8f);
-            color.saturation.Override(10f);
+            color.contrast.Override(16f);
+            color.saturation.Override(17f);
             var edge = Add<Vignette>();
-            edge.intensity.Override(0.22f);
+            edge.intensity.Override(0.12f);
             edge.smoothness.Override(0.5f);
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();

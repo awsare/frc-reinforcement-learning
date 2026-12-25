@@ -10,6 +10,7 @@ namespace FrcRl.Show
     public class PlayCamera : MonoBehaviour
     {
         [SerializeField] CutawayWall[] walls;
+        [SerializeField] Showroom stage;
 
         Camera lens;
         Vector3 smoothed, velocity, look, lookVelocity;
@@ -21,7 +22,11 @@ namespace FrcRl.Show
         /// <summary>The robot to follow, or null for a crane shot.</summary>
         public Robot Target { get; set; }
 
-        public void Configure(CutawayWall[] cutaways) => walls = cutaways;
+        public void Configure(CutawayWall[] cutaways, Showroom showroom)
+        {
+            walls = cutaways;
+            stage = showroom;
+        }
 
         void Awake() => lens = GetComponent<Camera>();
 
@@ -38,7 +43,8 @@ namespace FrcRl.Show
             Vector3 position;
             Quaternion rotation;
             float field;
-            if (Target == null) Crane(out position, out rotation, out field);
+            if (Target == null && stage != null && stage.Open) stage.View(lens.aspect, out position, out rotation, out field);
+            else if (Target == null) Crane(out position, out rotation, out field);
             else if (shown == PlayView.Chase) Chase(out position, out rotation, out field);
             else Fixed(shown == PlayView.DriverStation, out position, out rotation, out field);
 

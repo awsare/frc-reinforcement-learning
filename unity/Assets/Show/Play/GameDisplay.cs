@@ -8,111 +8,118 @@ namespace FrcRl.Show
     public class GameDisplay
     {
         readonly Field field;
-        readonly VisualElement root, message, card, climbBar, climbFill, captionBox, fade, hints;
-        readonly VisualElement[] slots = new VisualElement[2];
-        readonly Label[] scores = new Label[2];
-        readonly Label clock, phase, messageText, nickname, status, climbText, caption, count, countNote;
-        readonly VisualElement clockBox;
+        readonly VisualElement root, climbBar, climbFill, captionBox, fade, hints;
+        readonly BallSlot[] slots = new BallSlot[2];
+        readonly Label messageText, nickname, number, status, climbText, caption, count, countNote;
+        readonly ScoreBar score;
+        readonly Plate message, card, stripe, caption_;
         readonly List<(Label label, float born, float x)> pops = new List<(Label, float, float)>();
         readonly FieldMap map;
-        float messageUntil, countUntil;
+        float messageFrom, messageUntil, countFrom, countUntil;
 
         public VisualElement Root => root;
+        /// <summary>The big words in the middle right now, such as "3".</summary>
+        public static string Counting { get; private set; } = "";
 
         public GameDisplay(VisualElement parent, Field target)
         {
             field = target;
             root = Ui.Box(parent).Place(0f, 0f, right: 0f, bottom: 0f);
 
-            // Score and clock.
-            VisualElement top = Ui.Box(root, true).Place(0f, 26f, right: 0f);
-            top.style.justifyContent = Justify.Center;
-            scores[0] = Score(top, Ui.Blue);
-            clockBox = Ui.Box(top).Fill(Ui.Panel);
-            clockBox.style.width = 210f;
-            clockBox.style.alignItems = Align.Center;
-            clockBox.style.justifyContent = Justify.Center;
-            clock = Ui.Text(clockBox, "2:15", 58f, null, true);
-            phase = Ui.Text(clockBox, "TELEOP", 18f, Ui.Dim, true);
-            scores[1] = Score(top, Ui.Red);
+            root.Add(new Shade(new Color(0.01f, 0.02f, 0.06f, 0.55f), new Color(0.01f, 0.02f, 0.06f, 0f), true).Place(0f, 0f, right: 0f, height: 230f));
+            var top = Ui.Box(root).Place(0f, 0f, right: 0f);
+            top.style.alignItems = Align.Center;
+            top.Add(score = new ScoreBar(field));
 
-            message = Ui.Box(root, true).Place(0f, 148f, right: 0f);
-            message.style.justifyContent = Justify.Center;
-            messageText = Ui.Text(message, "", 28f, Color.white, true, TextAnchor.MiddleCenter).Pad(28f, 9f);
+            VisualElement news = Ui.Box(root).Place(0f, 188f, right: 0f);
+            news.style.alignItems = Align.Center;
+            message = new Plate { Corner = 8f, Slant = 18f }.Pad(52f, 6f);
+            news.Add(message);
+            messageText = Ui.Text(message, "", 32f, Color.white, false, TextAnchor.MiddleCenter).Use(Ui.Face.BoldItalic);
 
             // Robot card.
-            card = Ui.Box(root).Place(36f, bottom: 36f, width: 380f).Fill(Ui.Panel, 10f).Pad(22f, 16f);
+            card = new Plate { Corner = 14f }.Lean(0f, 34f).Paint(Ui.PanelTop, Ui.Panel, new Color(0.55f, 0.75f, 1f, 0.35f));
+            root.Add(card.Place(40f, bottom: 40f, width: 452f));
+            card.style.paddingLeft = 40f;
+            card.style.paddingRight = 54f;
+            card.style.paddingTop = 10f;
+            card.style.paddingBottom = 14f;
+            stripe = new Plate { Corner = 5f };
+            card.Add(stripe.Place(14f, 14f, 10f, bottom: 14f));
             VisualElement line = Ui.Box(card, true);
             line.style.justifyContent = Justify.SpaceBetween;
             line.style.alignItems = Align.Center;
-            nickname = Ui.Text(line, "", 34f, null, true);
+            VisualElement who = Ui.Box(line, true);
+            who.style.alignItems = Align.FlexEnd;
+            nickname = Ui.Text(who, "", 46f, Color.white).Use(Ui.Face.BlackItalic);
+            number = Ui.Text(who, "", 24f, Ui.Dim, true);
+            number.style.marginLeft = 12f;
+            number.style.marginBottom = 7f;
             VisualElement held = Ui.Box(line, true);
             for (int i = 0; i < 2; i++)
             {
-                slots[i] = Ui.Box(held).Fill(Color.clear, 17f).Border(Ui.Line, 3f);
-                slots[i].style.width = slots[i].style.height = 34f;
-                slots[i].style.marginLeft = 10f;
+                held.Add(slots[i] = new BallSlot(42f));
+                slots[i].style.marginLeft = 12f;
             }
-            status = Ui.Text(card, "", 22f, Ui.Dim);
-            status.style.marginTop = 6f;
-            climbBar = Ui.Box(card).Fill(new Color(1f, 1f, 1f, 0.14f), 5f);
-            climbBar.style.height = 10f;
-            climbBar.style.marginTop = 10f;
-            climbFill = Ui.Box(climbBar).Fill(Ui.Amber, 5f);
-            climbFill.style.height = 10f;
-            climbText = Ui.Text(card, "", 18f, Ui.Amber);
+            status = Ui.Text(card, "", 24f, Ui.Dim, true);
+            climbBar = new Plate { Corner = 4f, Slant = 5f }.Paint(new Color(1f, 1f, 1f, 0.16f), new Color(1f, 1f, 1f, 0.16f));
+            card.Add(climbBar);
+            climbBar.style.height = 13f;
+            climbBar.style.marginTop = 8f;
+            climbFill = new Plate { Corner = 4f, Slant = 5f }.Paint(new Color(1f, 0.85f, 0.35f), new Color(1f, 0.55f, 0.05f), default, new Color(1f, 0.6f, 0.1f, 0.6f));
+            climbBar.Add(climbFill);
+            climbFill.style.height = 13f;
+            climbText = Ui.Text(card, "", 20f, Ui.Amber, true);
             climbText.style.marginTop = 4f;
 
             map = new FieldMap(field);
-            root.Add(map.Place(right: 36f, bottom: 36f, width: 372f, height: 196f));
-            map.Fill(Ui.Panel, 10f);
+            var mapPlate = new Plate { Corner = 14f }.Lean(34f, 0f).Paint(Ui.PanelTop, Ui.Panel, new Color(0.55f, 0.75f, 1f, 0.35f));
+            root.Add(mapPlate.Place(right: 40f, bottom: 40f, width: 420f, height: 200f));
+            mapPlate.Add(map.Place(34f, 0f, right: 0f, bottom: 0f));
 
-            captionBox = Ui.Box(root, true).Place(0f, bottom: 92f, right: 0f);
+            captionBox = Ui.Box(root, true).Place(0f, bottom: 104f, right: 0f);
             captionBox.style.justifyContent = Justify.Center;
-            caption = Ui.Text(captionBox, "", 27f, null, false, TextAnchor.MiddleCenter).Fill(new Color(0f, 0f, 0f, 0.62f), 6f).Pad(18f, 7f);
-            hints = Ui.Box(root, true).Place(0f, bottom: 34f, right: 0f);
+            caption_ = new Plate { Corner = 8f }.Paint(new Color(0.01f, 0.02f, 0.05f, 0.66f), new Color(0.01f, 0.02f, 0.05f, 0.66f)).Pad(24f, 5f);
+            captionBox.Add(caption_);
+            caption = Ui.Text(caption_, "", 27f, null, false, TextAnchor.MiddleCenter).Use(Ui.Face.SemiBold);
+            hints = Ui.Box(root, true).Place(0f, bottom: 44f, right: 0f);
             hints.style.justifyContent = Justify.Center;
+            hints.style.alignItems = Align.Center;
 
             VisualElement middle = Ui.Box(root).Place(0f, 0f, right: 0f, bottom: 0f);
             middle.style.alignItems = Align.Center;
             middle.style.justifyContent = Justify.Center;
-            count = Ui.Text(middle, "", 260f, null, true, TextAnchor.MiddleCenter);
+            count = Ui.Text(middle, "", 330f, Color.white, false, TextAnchor.MiddleCenter).Use(Ui.Face.BlackItalic);
             count.style.textShadow = new TextShadow { offset = new Vector2(0f, 6f), blurRadius = 24f, color = new Color(0f, 0f, 0f, 0.8f) };
-            countNote = Ui.Text(middle, "", 40f, Ui.Ink, true, TextAnchor.MiddleCenter);
+            countNote = Ui.Text(middle, "", 44f, Ui.Ink, false, TextAnchor.MiddleCenter).Use(Ui.Face.BoldItalic);
             countNote.style.textShadow = count.style.textShadow;
 
             fade = Ui.Box(parent).Place(0f, 0f, right: 0f, bottom: 0f).Fill(Color.black);
             fade.style.opacity = 0f;
         }
 
-        static Label Score(VisualElement parent, Color color)
-        {
-            Label t = Ui.Text(parent, "0", 62f, Color.white, true, TextAnchor.MiddleCenter).Fill(color);
-            t.style.width = 190f;
-            t.style.height = 96f;
-            return t;
-        }
-
         public void Fade(float amount) => fade.style.opacity = amount;
 
         public void Message(string words, Color color, float seconds = 3.2f)
         {
-            messageText.text = words;
-            messageText.Fill(Color.Lerp(color, Color.black, 0.15f), 6f);
+            messageText.text = words.ToUpperInvariant();
+            message.Paint(Color.Lerp(color, Color.white, 0.12f), Color.Lerp(color, Color.black, 0.35f), Color.Lerp(color, Color.white, 0.55f), new Color(color.r, color.g, color.b, 0.7f));
+            messageFrom = Time.time;
             messageUntil = Time.time + seconds;
         }
 
         public void Count(string words, string note = "", float seconds = 1f)
         {
-            count.text = words;
+            count.text = Counting = words;
             countNote.text = note;
-            countUntil = Time.unscaledTime + seconds;
+            countFrom = Time.unscaledTime;
+            countUntil = countFrom + seconds;
         }
 
         /// <summary>Floating points for something the player did.</summary>
         public void Pop(string words, Color color)
         {
-            Label l = Ui.Text(root, words, 56f, color, true, TextAnchor.MiddleCenter);
+            Label l = Ui.Text(root, words, 68f, color, false, TextAnchor.MiddleCenter).Use(Ui.Face.BlackItalic);
             l.style.textShadow = new TextShadow { offset = new Vector2(0f, 3f), blurRadius = 10f, color = new Color(0f, 0f, 0f, 0.8f) };
             pops.Add((l, Time.time, 960f + Random.Range(-60f, 60f)));
         }
@@ -120,32 +127,30 @@ namespace FrcRl.Show
         /// <summary>Short list of what the controls do right now, as (control, action) pairs.</summary>
         public void Hints(params string[] pairs)
         {
-            string key = string.Join("|", pairs);
-            if ((string)hints.userData == key) return;
-            hints.userData = key;
-            hints.Clear();
-            for (int i = 0; i + 1 < pairs.Length; i += 2)
-            {
-                Label b = Ui.Text(hints, pairs[i], 19f, Color.black, true, TextAnchor.MiddleCenter).Fill(new Color(0.94f, 0.95f, 1f, 0.92f), 6f).Pad(10f, 3f);
-                b.style.marginLeft = 22f;
-                Ui.Text(hints, pairs[i + 1], 20f, Ui.Ink).style.marginLeft = 8f;
-            }
+            Ui.Keys(hints, pairs);
         }
 
         public void Update(Robot player, bool driving, Controls c, Announcer announcer)
         {
-            Match m = field.Match;
-            scores[0].text = m.Total(Alliance.Blue).ToString();
-            scores[1].text = m.Total(Alliance.Red).ToString();
-            clock.text = Ui.Clock(m.TimeLeft);
-            bool end = m.IsEndgame;
-            clockBox.style.backgroundColor = end && (m.TimeLeft > 10f || Mathf.Repeat(Time.time, 0.5f) < 0.3f) ? new Color(0.75f, 0.40f, 0.02f, 0.95f) : Ui.Panel;
-            phase.text = m.Phase != MatchPhase.Playing ? "MATCH OVER" : end ? "ENDGAME" : "TELEOP";
-            Ui.Show(message, Time.time < messageUntil);
-            if (Time.unscaledTime > countUntil) count.text = countNote.text = "";
+            score.Update(player);
+            bool telling = Time.time < messageUntil;
+            Ui.Show(message, telling);
+            if (telling)
+            {
+                float arrive = Mathf.Clamp01((Time.time - messageFrom) / 0.16f), leave = Mathf.Clamp01((messageUntil - Time.time) / 0.2f);
+                message.style.scale = new Scale(new Vector3(0.6f + 0.4f * Mathf.SmoothStep(0f, 1f, arrive), 1f, 1f));
+                message.style.opacity = arrive * leave;
+            }
+            if (Time.unscaledTime > countUntil) count.text = countNote.text = Counting = "";
+            else
+            {
+                float age = Time.unscaledTime - countFrom;
+                count.style.scale = new Scale(Vector3.one * (1f + 0.7f * Mathf.Pow(1f - Mathf.Clamp01(age / 0.22f), 2f)));
+                count.style.opacity = Mathf.Clamp01(age / 0.08f) * Mathf.Clamp01((countUntil - Time.unscaledTime) / 0.18f);
+            }
             Ui.Show(captionBox, PlayOptions.Captions && announcer.Speaking && announcer.Caption.Length > 0);
             caption.text = announcer.Caption;
-            Ui.Show(map, PlayOptions.Map);
+            Ui.Show(map.parent, PlayOptions.Map);
             map.Player = player;
             map.MarkDirtyRepaint();
 
@@ -163,14 +168,12 @@ namespace FrcRl.Show
 
         void ShowRobot(Robot r, bool driving, Controls c)
         {
-            nickname.text = r.GetComponent<RobotLook>().Nickname;
-            nickname.style.color = Color.Lerp(Ui.Of(r.Alliance), Color.white, 0.45f);
-            for (int i = 0; i < 2; i++)
-            {
-                bool full = i < r.Held.Count;
-                slots[i].style.backgroundColor = full ? Ui.Of(r.Held[i].Alliance) : Color.clear;
-                slots[i].Border(full ? Color.white : Ui.Line, 3f);
-            }
+            var look = r.GetComponent<RobotLook>();
+            nickname.text = look.Nickname.ToUpperInvariant();
+            number.text = look.Number;
+            Color side = Ui.Of(r.Alliance);
+            stripe.Paint(Color.Lerp(side, Color.white, 0.25f), side, default, new Color(side.r, side.g, side.b, 0.8f));
+            for (int i = 0; i < 2; i++) slots[i].Set(i < r.Held.Count ? r.Held[i].Alliance : (Alliance?)null);
             Climber climb = r.Climber;
             bool climbing = climb.State != ClimbState.Idle;
             Ui.Show(climbBar, climbing);
@@ -183,10 +186,12 @@ namespace FrcRl.Show
 
             Vector3 hub = r.transform.position - field.Hub.transform.position;
             float distance = new Vector2(hub.x, hub.z).magnitude;
-            bool ready = r.GetComponent<RobotLook>().OnTarget;
+            bool ready = look.OnTarget;
             bool canHang = climb.CanClimb(ClimbCommand.Up) || climb.CanClimb(ClimbCommand.Low);
             status.text = climb.OffFloor ? "Off the floor" : !field.Match.RobotsEnabled ? "Disabled" : canHang ? "In the hangar, ready to climb" : r.Held.Count == 0 ? "Collect cargo" : ready ? $"On target from {distance:0.0} m" : $"{distance:0.0} m from the hub";
             status.style.color = ready && r.Held.Count > 0 && !climb.OffFloor ? Ui.Green : canHang ? Ui.Amber : Ui.Dim;
+            bool locked = ready && r.Held.Count > 0 && !climb.OffFloor;
+            card.Paint(Ui.PanelTop, Ui.Panel, locked ? new Color(0.35f, 1f, 0.55f, 0.9f) : new Color(0.55f, 0.75f, 1f, 0.35f), locked ? new Color(0.2f, 1f, 0.45f, 0.55f) : default);
             if (!driving) return;
             if (climb.State == ClimbState.Hanging) { if (climb.CanClimb(ClimbCommand.Up)) Hints(c.ClimbName, "keep climbing"); else Hints(); }
             else if (climb.State == ClimbState.Climbing) Hints(c.ClimbName, "hold to go higher");

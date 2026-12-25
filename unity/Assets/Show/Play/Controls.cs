@@ -100,19 +100,31 @@ namespace FrcRl.Show
 
         bool Sony => Pad is DualShockGamepad;
 
+        bool? naming;
+        bool PadNames => naming ?? OnGamepad;
+
+        /// <summary>Every control's name on one device, in the order the controls page lists them.</summary>
+        public string[] AllNames(bool gamepad)
+        {
+            naming = gamepad;
+            var all = new[] { DriveName, TurnName, IntakeName, AimName, UpperName, LowerName, EjectName, ClimbName, LowClimbName, ViewName, PauseName };
+            naming = null;
+            return all;
+        }
+
         // What to call each control on screen.
-        public string AimName => OnGamepad ? Sony ? "L2" : "LT" : "Right mouse";
-        public string UpperName => OnGamepad ? Sony ? "R2" : "RT" : "Left mouse";
-        public string LowerName => OnGamepad ? Sony ? "R1" : "RB" : "F";
-        public string IntakeName => OnGamepad ? Sony ? "L1" : "LB" : "Left Shift";
-        public string EjectName => OnGamepad ? Sony ? "Circle" : "B" : "X";
-        public string ClimbName => OnGamepad ? Sony ? "Cross" : "A" : "G";
-        public string LowClimbName => OnGamepad ? Sony ? "Square" : "X" : "B";
-        public string ViewName => OnGamepad ? Sony ? "Triangle" : "Y" : "C";
-        public string PauseName => OnGamepad ? Sony ? "Options" : "Menu" : "Esc";
-        public string SelectName => OnGamepad ? Sony ? "Cross" : "A" : "Enter";
-        public string BackName => OnGamepad ? Sony ? "Circle" : "B" : "Esc";
-        public string DriveName => OnGamepad ? "Left stick" : "W A S D";
-        public string TurnName => OnGamepad ? "Right stick" : "Q / E";
+        public string AimName => PadNames ? Sony ? "L2" : "LT" : "Right mouse";
+        public string UpperName => PadNames ? Sony ? "R2" : "RT" : "Left mouse";
+        public string LowerName => PadNames ? Sony ? "R1" : "RB" : "F";
+        public string IntakeName => PadNames ? Sony ? "L1" : "LB" : "Left Shift";
+        public string EjectName => PadNames ? Sony ? "Circle" : "B" : "X";
+        public string ClimbName => PadNames ? Sony ? "Cross" : "A" : "G";
+        public string LowClimbName => PadNames ? Sony ? "Square" : "X" : "B";
+        public string ViewName => PadNames ? Sony ? "Triangle" : "Y" : "C";
+        public string PauseName => PadNames ? Sony ? "Options" : "Menu" : "Esc";
+        public string SelectName => PadNames ? Sony ? "Cross" : "A" : "Enter";
+        public string BackName => PadNames ? Sony ? "Circle" : "B" : "Esc";
+        public string DriveName => PadNames ? "Left stick" : "W A S D";
+        public string TurnName => PadNames ? "Right stick" : "Q / E";
     }
 }

@@ -48,7 +48,15 @@ namespace FrcRl.Show
         /// <summary>What the announcer and the displays call this robot.</summary>
         public string Nickname => nickname;
 
-        public void SetName(string name) => nickname = name;
+        [SerializeField] string number = "";
+        /// <summary>The team number on the bumpers.</summary>
+        public string Number => number;
+
+        public void SetName(string name, string team)
+        {
+            nickname = name;
+            number = team;
+        }
 
         public void SetNumber(Material number)
         {

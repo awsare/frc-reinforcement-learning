@@ -150,6 +150,7 @@ Checked on this PC: RTX 2070 Super (8 GB), i7-10700K, 16 GB RAM. Unity 6000.7.1f
 frc-rl/
   unity/Assets/Scripts/   Field, Cargo, Hub, Hangar, Robot, Climber, Match, Referee, NavGrid, ScriptedDriver, Agent
   unity/Assets/Tests/     physics and rules tests
+  art/                    script that prepares the people around the field
   config/                 one training YAML per curriculum stage
   training/               speed test, generation copier, graphs
   build/                  the windowless training program (Unity menu: FRC > Build Training Program)
@@ -251,11 +252,12 @@ Where the points are lost in 3v3, for `3v3_3` at 7 to 9 million steps against a 
 | Controls | Controller, or keyboard and mouse. Hold to auto-aim; shots wait until the robot is lined up |
 | Difficulty | Saved training generations, set in `config/difficulty.json`. The harder levels always play their best move |
 | Cameras | Behind the robot, driver station, broadcast |
-| Arena | High Definition Render Pipeline, live scoreboards, crowd, light show, sparks and confetti |
+| Display | Arcade sports style: glowing score pods with a tag per robot (balls held, or points for its rung), robot card, map, and a menu with your robot on a turning stage |
+| Arena | High Definition Render Pipeline, live scoreboards, light show, sparks and confetti. About 2,900 people in the stands who sit, clap and jump up on their own, plus drivers, referees and field crew |
 | Announcer | About 300 recorded lines, chosen by what is happening. Talks almost nonstop unless turned down |
-| Quality | Fast, Balanced, High, Ultra: 263, 218, 147 and 88 frames per second at 1080p on this PC, with training running at the same time |
+| Quality | Fast, Balanced, High, Ultra: 166, 152, 105 and 75 frames per second at 1080p on this PC, with training and test matches running at the same time |
 
 - **Code:** `Assets/Show` holds everything visual and `Assets/Show/Play` the game itself. Nothing in `Assets/Scripts` depends on either, and training leaves them out.
 - **Checking the physics:** every collider, mass and material was compared before and after the graphics work.
-- **Art:** public-domain textures and sounds, listed in `Assets/Art/Credits.md`. The rest is made in code.
-- **Measuring speed:** `"Rapid React.exe" -benchmark <folder>` writes the frame rate at each quality level.
+- **Art:** people from Microsoft Rocketbox (MIT), the Barlow Condensed font (OFL), and public-domain textures and sounds, all listed in `Assets/Art/Credits.md`. `art/people.py` prepares the people. The rest is made in code.
+- **Measuring speed:** `"Rapid React.exe" -benchmark <folder>` writes the frame rate at each quality level, and `-pictures <folder>` saves a picture of every screen.

@@ -252,6 +252,29 @@ namespace FrcRl.Tests
         }
 
         [UnityTest]
+        public IEnumerator EveryMenuPageOpensAndTheStageStaysOutOfMatches()
+        {
+            Showroom stage = Object.FindAnyObjectByType<Showroom>();
+            Assert.That(stage.Open, Is.True, "your robot should be behind the menu");
+            Assert.That(stage.GetComponentsInChildren<Collider>(true), Is.Empty);
+            Assert.That(stage.GetComponentsInChildren<Rigidbody>(true), Is.Empty);
+            Assert.That(stage.GetComponentsInChildren<Robot>(true), Is.Empty);
+            string main = game.Menu.Title;
+            foreach (int row in new[] { 0, 1, 2, 3, 4, 5 })
+            {
+                for (int i = 0; i < row; i++) yield return Press(GamepadButton.DpadDown);
+                yield return Press(GamepadButton.South);
+                Assert.That(game.Menu.Title, Is.Not.EqualTo(main), $"row {row} should open a page");
+                yield return Press(GamepadButton.East);
+                Assert.That(game.Menu.Title, Is.EqualTo(main), $"back should leave the page of row {row}");
+            }
+            yield return StartMatch(2);
+            stage = Object.FindAnyObjectByType<Showroom>();
+            Assert.That(stage.Open, Is.False);
+            Assert.That(stage.GetComponentsInChildren<Renderer>(), Is.Empty, "nothing of the stage should show during a match");
+        }
+
+        [UnityTest]
         public IEnumerator WatchingHasNoPlayer()
         {
             yield return StartMatch(3);

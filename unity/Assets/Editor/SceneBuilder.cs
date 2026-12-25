@@ -40,7 +40,7 @@ namespace FrcRl.EditorTools
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             AssetDatabase.DeleteAsset(Generated);
             AssetDatabase.CreateFolder("Assets", "Generated");
-            foreach (string f in new[] { "Materials", "Prefabs" }) AssetDatabase.CreateFolder(Generated, f);
+            foreach (string f in new[] { "Materials", "Prefabs", "People" }) AssetDatabase.CreateFolder(Generated, f);
 
             AssetDatabase.CreateAsset(meshes = ScriptableObject.CreateInstance<MeshStore>(), Generated + "/Meshes.asset");
 
@@ -48,6 +48,7 @@ namespace FrcRl.EditorTools
             Look.UseHighEndGraphics();
             Look.ImportTextures();
             Look.MakeMaterials();
+            People.Prepare();
             ShowBuilder.MakeAssets();
             MakeSurfaces();
             RobotSpec spec = AssetDatabase.LoadAssetAtPath<RobotSpec>(SpecPath);
@@ -57,6 +58,7 @@ namespace FrcRl.EditorTools
             GameObject blueRobot = BuildRobot(Alliance.Blue, spec), redRobot = BuildRobot(Alliance.Red, spec);
             BuildTrainingScene(field, blueRobot, redRobot);
             GameObject arena = SavePrefab(ArenaBuilder.Build());
+            People.CleanUp();
             BuildPlayScene(field, blueRobot, redRobot, arena);
             BuildScene(field, blueRobot, redRobot, arena);
             AssetDatabase.SaveAssets();
@@ -623,14 +625,15 @@ namespace FrcRl.EditorTools
 
             Camera cam = MakeCamera();
             var view = cam.gameObject.AddComponent<PlayCamera>();
-            view.Configure(field.GetComponentsInChildren<CutawayWall>());
+            Showroom stage = ArenaBuilder.BuildShowroom(field);
+            view.Configure(field.GetComponentsInChildren<CutawayWall>(), stage);
 
             var game = new GameObject("Game");
             game.AddComponent<UIDocument>().panelSettings = ShowBuilder.OverlayPanel;
             var ai = game.AddComponent<AiDriver>();
             ai.Configure(field);
             var driver = game.AddComponent<PlayerDriver>();
-            game.AddComponent<PlayGame>().Configure(field, view, ai, driver, show, show.GetComponentInChildren<Announcer>(), Levels(), arena.GetComponentInChildren<UnityEngine.Rendering.Volume>());
+            game.AddComponent<PlayGame>().Configure(field, view, ai, driver, show, show.GetComponentInChildren<Announcer>(), Levels(), arena.GetComponentInChildren<UnityEngine.Rendering.Volume>(), stage);
             EditorSceneManager.SaveScene(scene, PlayScenePath);
         }
 
@@ -694,7 +697,7 @@ namespace FrcRl.EditorTools
             go.GetComponent<ScriptedDriver>().Role = role;
             int number = (name[0] == 'b' ? 0 : 3) + name[name.Length - 1] - '1';
             go.GetComponent<RobotLook>().SetNumber(Look.Numbers[number]);
-            go.GetComponent<RobotLook>().SetName(ShowBuilder.Names[number]);
+            go.GetComponent<RobotLook>().SetName(ShowBuilder.Names[number], (9991 + number).ToString());
             Vector3 outward = F.Direction(angle);
             go.transform.SetLocalPositionAndRotation(outward * 1.95f, Quaternion.LookRotation(outward));
             return go.GetComponent<Robot>();

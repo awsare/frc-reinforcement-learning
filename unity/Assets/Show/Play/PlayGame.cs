@@ -24,6 +24,7 @@ namespace FrcRl.Show
         [SerializeField] Announcer announcer;
         [SerializeField] AiLevels levels;
         [SerializeField] Volume volume;
+        [SerializeField] Showroom stage;
 
         static bool startAtOnce;
 
@@ -41,16 +42,16 @@ namespace FrcRl.Show
         public GameMenu Menu => menu;
         public Controls Controls => controls;
 
-        public void Configure(Field target, PlayCamera eye, AiDriver robots, PlayerDriver person, ShowDirector director, Announcer voice, AiLevels difficulty, Volume lighting)
+        public void Configure(Field target, PlayCamera eye, AiDriver robots, PlayerDriver person, ShowDirector director, Announcer voice, AiLevels difficulty, Volume lighting, Showroom showroom)
         {
-            field = target; view = eye; ai = robots; driver = person; show = director; announcer = voice; levels = difficulty; volume = lighting;
+            field = target; view = eye; ai = robots; driver = person; show = director; announcer = voice; levels = difficulty; volume = lighting; stage = showroom;
         }
 
         void Start()
         {
             PlayOptions.Load(levels.Count);
             PlayOptions.ApplySound();
-            GraphicsLevel.Apply(PlayOptions.Quality, volume);
+            ShowStage(!startAtOnce);
             Time.timeScale = 1f;
             AudioListener.pause = false;
             VisualElement root = GetComponent<UIDocument>().rootVisualElement;
@@ -72,6 +73,15 @@ namespace FrcRl.Show
             PlayOptions.Kind = kind;
             startAtOnce = true;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        /// <summary>The robot on its stage, with the audience behind it out of focus.</summary>
+        void ShowStage(bool on)
+        {
+            stage.SetOpen(on);
+            GraphicsLevel.Portrait = on;
+            GraphicsLevel.Apply(PlayOptions.Quality, volume);
+            view.Cut();
         }
 
         public void SetQuality(Quality quality)
@@ -113,9 +123,33 @@ namespace FrcRl.Show
                 .Button("Play 1v1", "Just you and one AI robot.", () => SetupMenu(MatchKind.Duel))
                 .Button("Solo practice", "The whole field to yourself. Score as much as you can.", () => SetupMenu(MatchKind.Solo))
                 .Button("Watch the AI", "Sit back and watch six AI robots play.", () => SetupMenu(MatchKind.Watch))
+                .Button("Controls", "What every button does.", ControlsMenu)
                 .Button("Settings", "Graphics, sound, announcer and camera.", () => SettingsMenu(MainMenu))
                 .Button("Quit", "Close the game.", Quit);
+            ShowRobotName();
+        }
+
+        void ControlsMenu()
+        {
+            menu.Begin("CONTROLS", "Keyboard and controller", MainMenu)
+                .Button("Back", "Both work at any time. Just start using one.", MainMenu);
             ShowControls();
+        }
+
+        /// <summary>Name plate under the robot on the stage.</summary>
+        void ShowRobotName()
+        {
+            VisualElement low = Ui.Box(menu.Side);
+            low.style.flexGrow = 1f;
+            low.style.justifyContent = Justify.FlexEnd;
+            low.style.alignItems = Align.FlexEnd;
+            Robot mine = field.Robots.First(r => r.Alliance == PlayOptions.Side);
+            var look = mine.GetComponent<RobotLook>();
+            Color c = Ui.Of(PlayOptions.Side);
+            Ui.Text(low, look.Nickname.ToUpperInvariant(), 104f, Color.white).Use(Ui.Face.BlackItalic).Shadow(16f).style.height = 112f;
+            var tag = new Plate { Corner = 5f, Slant = 10f }.Paint(Color.Lerp(c, Color.white, 0.2f), Color.Lerp(c, Color.black, 0.25f), default, new Color(c.r, c.g, c.b, 0.6f)).Pad(24f, 2f);
+            low.Add(tag);
+            Ui.Text(tag, $"{look.Number}   YOUR ROBOT", 26f, Color.white).Use(Ui.Face.BoldItalic);
         }
 
         void SetupMenu(MatchKind kind)
@@ -124,10 +158,10 @@ namespace FrcRl.Show
             string heading = kind switch { MatchKind.Team => "3V3", MatchKind.Duel => "1V1", MatchKind.Solo => "SOLO", _ => "WATCH" };
             menu.Begin(heading, kind == MatchKind.Solo ? "Practice match" : "Match setup", MainMenu);
             menu.Button(kind == MatchKind.Watch ? "Start" : "Start match", "2:15 on the clock. The hangars open for the last 30 seconds.", () => Leave(true));
-            if (kind != MatchKind.Watch) menu.Choice("Your alliance", "Blue starts on the left of the map, red on the right.", () => PlayOptions.Side.ToString(), _ => PlayOptions.Side = PlayOptions.Side == Alliance.Blue ? Alliance.Red : Alliance.Blue);
+            if (kind != MatchKind.Watch) menu.Choice("Your alliance", "Blue starts on the left of the map, red on the right.", () => PlayOptions.Side.ToString(), _ => { PlayOptions.Side = PlayOptions.Side == Alliance.Blue ? Alliance.Red : Alliance.Blue; menu.Side.Clear(); ShowRobotName(); });
             if (kind != MatchKind.Solo) menu.Choice(kind == MatchKind.Watch ? "Red robots" : "Opponents", () => levels[PlayOptions.Opponents].about, () => levels[PlayOptions.Opponents].name, way => PlayOptions.Opponents = Next(PlayOptions.Opponents, way));
             if (kind == MatchKind.Team || kind == MatchKind.Watch) menu.Choice(kind == MatchKind.Watch ? "Blue robots" : "Teammates", () => levels[PlayOptions.Teammates].about, () => levels[PlayOptions.Teammates].name, way => PlayOptions.Teammates = Next(PlayOptions.Teammates, way));
-            ShowControls();
+            if (kind != MatchKind.Watch) ShowRobotName();
         }
 
         int Next(int i, int way) => (i + way + levels.Count) % levels.Count;
@@ -151,22 +185,46 @@ namespace FrcRl.Show
 
         void ShowControls()
         {
-            VisualElement box = Ui.Box(menu.Side).Fill(new Color(0.012f, 0.018f, 0.04f, 0.78f), 14f).Pad(38f, 28f);
-            box.style.alignSelf = Align.FlexEnd;
-            box.style.width = 560f;
-            Ui.Text(box, controls.OnGamepad || controls.Pad != null ? "CONTROLLER" : "KEYBOARD AND MOUSE", 24f, Ui.Amber, true).style.marginBottom = 14f;
-            Controls c = controls;
-            foreach (var (key, what) in new[]
-            {
-                (c.DriveName, "Drive, relative to the camera"), (c.TurnName, "Turn"), (c.IntakeName, "Hold to collect cargo"), (c.AimName, "Hold to aim at the hub"), (c.UpperName, "Shoot at the upper hub"),
-                (c.LowerName, "Shoot at the lower hub"), (c.EjectName, "Drop cargo"), (c.ClimbName, "Hold in the hangar to climb"), (c.LowClimbName, "Hold for the low rung"), (c.ViewName, "Change camera"), (c.PauseName, "Pause"),
-            })
+            Plate box = SidePlate(900f);
+            const float key = 215f;
+            VisualElement Row(float gap)
             {
                 VisualElement row = Ui.Box(box, true);
-                row.style.marginBottom = 7f;
-                Ui.Text(row, key, 22f, null, true).style.width = 170f;
-                Ui.Text(row, what, 22f, Ui.Dim);
+                row.style.marginBottom = gap;
+                row.style.alignItems = Align.Center;
+                return row;
             }
+            VisualElement head = Row(14f);
+            Ui.Text(head, "", 28f).style.flexGrow = 1f;
+            foreach (string device in new[] { "KEYBOARD", "CONTROLLER" }) Ui.Text(head, device, 28f, Ui.Amber).Use(Ui.Face.BoldItalic).style.width = key;
+            string[] actions =
+            {
+                "Drive, relative to the camera", "Turn", "Hold to collect cargo", "Hold to aim at the hub", "Shoot at the upper hub", "Shoot at the lower hub", "Drop cargo", "Hold in the hangar to climb", "Hold for the low rung",
+                "Change camera", "Pause",
+            };
+            string[] keys = controls.AllNames(false), buttons = controls.AllNames(true);
+            for (int i = 0; i < actions.Length; i++)
+            {
+                VisualElement row = Row(10f);
+                Ui.Text(row, actions[i], 26f, Ui.Ink).Use(Ui.Face.SemiBold).style.flexGrow = 1f;
+                foreach (string name in new[] { keys[i], buttons[i] })
+                {
+                    VisualElement holder = Ui.Box(row, true);
+                    holder.style.width = key;
+                    Plate cap = Ui.Cap(holder, name);
+                    cap.style.alignSelf = Align.FlexStart;
+                }
+            }
+        }
+
+        /// <summary>A panel on the right side of the menu.</summary>
+        Plate SidePlate(float width)
+        {
+            var plate = new Plate { Corner = 18f, Slant = 0f }.Paint(new Color(0.09f, 0.13f, 0.28f, 0.90f), new Color(0.03f, 0.05f, 0.12f, 0.92f), new Color(0.55f, 0.78f, 1f, 0.45f), new Color(0.2f, 0.5f, 1f, 0.25f)).Pad(44f, 26f);
+            plate.style.alignSelf = Align.FlexEnd;
+            plate.style.width = width;
+            menu.Side.Add(plate);
+            return plate;
         }
 
         void Pause()
@@ -211,25 +269,59 @@ namespace FrcRl.Show
                 .Button("Change setup", "", () => SetupMenu(PlayOptions.Kind))
                 .Button("Main menu", "", () => Leave(false));
 
-            VisualElement box = Ui.Box(menu.Side).Fill(Ui.Panel, 14f).Pad(38f, 28f);
-            box.style.alignSelf = Align.FlexEnd;
-            box.style.width = 560f;
-            void Line(string name, string b, string r, bool heavy = false)
+            // Big scores on top, then where the points came from.
+            VisualElement all = Ui.Box(menu.Side);
+            all.style.alignSelf = Align.FlexEnd;
+            all.style.width = 760f;
+            VisualElement pods = Ui.Box(all, true);
+            pods.style.justifyContent = Justify.Center;
+            foreach (Alliance a in new[] { Alliance.Blue, Alliance.Red })
+            {
+                Color c = Ui.Of(a);
+                bool won = a == Alliance.Blue ? blue > red : red > blue;
+                var pod = new Plate { Corner = 18f, Slant = 34f }.Paint(Color.Lerp(c, Color.white, 0.18f), Color.Lerp(c, Color.black, 0.45f), Color.Lerp(c, Color.white, won ? 0.8f : 0.4f), new Color(c.r, c.g, c.b, won ? 1f : 0.3f));
+                pod.style.width = 370f;
+                pod.style.height = 214f;
+                pod.style.alignItems = Align.Center;
+                pod.style.marginLeft = pod.style.marginRight = -4f;
+                pods.Add(pod);
+                Ui.Text(pod, won ? $"{a.ToString().ToUpperInvariant()} WINS" : a.ToString().ToUpperInvariant(), 32f, new Color(1f, 1f, 1f, 0.92f)).Use(Ui.Face.BoldItalic).style.marginTop = 12f;
+                Ui.Text(pod, m.Total(a).ToString(), 138f, Color.white, false, TextAnchor.MiddleCenter).Use(Ui.Face.BlackItalic).Shadow(12f).style.height = 142f;
+            }
+            Plate box = SidePlate(700f);
+            all.Add(box);
+            box.style.alignSelf = Align.Center;
+            box.style.marginTop = 26f;
+            void Line(string name, int b, int r)
             {
                 VisualElement row = Ui.Box(box, true);
-                row.style.marginBottom = 10f;
-                Ui.Text(row, name, 28f, heavy ? Ui.Ink : Ui.Dim, heavy).style.width = 200f;
-                foreach (var (text, color) in new[] { (b, Ui.Blue), (r, Ui.Red) })
+                row.style.height = 58f;
+                row.style.alignItems = Align.Center;
+                Label l = Ui.Text(row, b.ToString(), 44f, Color.Lerp(Ui.Blue, Color.white, 0.55f)).Use(Ui.Face.BlackItalic);
+                l.style.width = 90f;
+                VisualElement half = Ui.Box(row, true);
+                half.style.flexGrow = 1f;
+                half.style.justifyContent = Justify.FlexEnd;
+                float most = Mathf.Max(1f, Mathf.Max(b, r));
+                void Bar(VisualElement parent, float share, Color c)
                 {
-                    Label l = Ui.Text(row, text, heavy ? 44f : 30f, Color.Lerp(color, Color.white, 0.45f), true, TextAnchor.MiddleCenter);
-                    l.style.width = 140f;
+                    if (share <= 0f) return;
+                    var bar = new Plate { Corner = 4f, Slant = 6f }.Paint(Color.Lerp(c, Color.white, 0.2f), Color.Lerp(c, Color.black, 0.2f));
+                    bar.style.height = 18f;
+                    bar.style.width = Mathf.Max(12f, 150f * share);
+                    parent.Add(bar);
                 }
+                Bar(half, b / most, Ui.Blue);
+                Ui.Text(row, name, 29f, Ui.Ink, false, TextAnchor.MiddleCenter).Use(Ui.Face.BoldItalic).style.width = 150f;
+                half = Ui.Box(row, true);
+                half.style.flexGrow = 1f;
+                Bar(half, r / most, Ui.Red);
+                l = Ui.Text(row, r.ToString(), 44f, Color.Lerp(Ui.Red, Color.white, 0.55f), false, TextAnchor.MiddleRight).Use(Ui.Face.BlackItalic);
+                l.style.width = 90f;
             }
-            Line("", "BLUE", "RED");
-            Line("Cargo", m.CargoPoints(Alliance.Blue).ToString(), m.CargoPoints(Alliance.Red).ToString());
-            Line("Hanging", m.HangPoints(Alliance.Blue).ToString(), m.HangPoints(Alliance.Red).ToString());
-            Line("Fouls", m.FoulPoints(Alliance.Blue).ToString(), m.FoulPoints(Alliance.Red).ToString());
-            Line("Total", blue.ToString(), red.ToString(), true);
+            Line("CARGO", m.CargoPoints(Alliance.Blue), m.CargoPoints(Alliance.Red));
+            Line("HANGING", m.HangPoints(Alliance.Blue), m.HangPoints(Alliance.Red));
+            Line("FOULS", m.FoulPoints(Alliance.Blue), m.FoulPoints(Alliance.Red));
         }
 
         void Leave(bool start)

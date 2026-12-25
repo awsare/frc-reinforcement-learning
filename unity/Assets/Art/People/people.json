@@ -1,0 +1,242 @@
+{
+ "looks": [
+  {
+   "person": "Female_Adult_01",
+   "shirt": "own",
+   "head": 0,
+   "hair": 1,
+   "body": 2
+  },
+  {
+   "person": "Female_Adult_01",
+   "shirt": "blue",
+   "head": 0,
+   "hair": 1,
+   "body": 3
+  },
+  {
+   "person": "Female_Adult_01",
+   "shirt": "red",
+   "head": 0,
+   "hair": 1,
+   "body": 4
+  },
+  {
+   "person": "Female_Adult_05",
+   "shirt": "own",
+   "head": 5,
+   "hair": 6,
+   "body": 7
+  },
+  {
+   "person": "Female_Adult_08",
+   "shirt": "own",
+   "head": 8,
+   "hair": 9,
+   "body": 10
+  },
+  {
+   "person": "Female_Adult_08",
+   "shirt": "blue",
+   "head": 8,
+   "hair": 9,
+   "body": 11
+  },
+  {
+   "person": "Female_Adult_08",
+   "shirt": "red",
+   "head": 8,
+   "hair": 9,
+   "body": 12
+  },
+  {
+   "person": "Female_Adult_12",
+   "shirt": "own",
+   "head": 13,
+   "hair": 14,
+   "body": 15
+  },
+  {
+   "person": "Female_Adult_13",
+   "shirt": "own",
+   "head": 16,
+   "hair": 17,
+   "body": 18
+  },
+  {
+   "person": "Female_Adult_13",
+   "shirt": "blue",
+   "head": 16,
+   "hair": 17,
+   "body": 19
+  },
+  {
+   "person": "Female_Adult_13",
+   "shirt": "red",
+   "head": 16,
+   "hair": 17,
+   "body": 20
+  },
+  {
+   "person": "Female_Adult_14",
+   "shirt": "own",
+   "head": 21,
+   "hair": 22,
+   "body": 23
+  },
+  {
+   "person": "Female_Adult_17",
+   "shirt": "own",
+   "head": 24,
+   "hair": 25,
+   "body": 26
+  },
+  {
+   "person": "Female_Adult_17",
+   "shirt": "blue",
+   "head": 24,
+   "hair": 25,
+   "body": 27
+  },
+  {
+   "person": "Female_Adult_17",
+   "shirt": "red",
+   "head": 24,
+   "hair": 25,
+   "body": 28
+  },
+  {
+   "person": "Male_Adult_01",
+   "shirt": "own",
+   "head": 29,
+   "hair": 30,
+   "body": 31
+  },
+  {
+   "person": "Male_Adult_04",
+   "shirt": "own",
+   "head": 32,
+   "hair": 33,
+   "body": 34
+  },
+  {
+   "person": "Male_Adult_06",
+   "shirt": "own",
+   "head": 35,
+   "hair": 36,
+   "body": 37
+  },
+  {
+   "person": "Male_Adult_06",
+   "shirt": "blue",
+   "head": 35,
+   "hair": 36,
+   "body": 38
+  },
+  {
+   "person": "Male_Adult_06",
+   "shirt": "red",
+   "head": 35,
+   "hair": 36,
+   "body": 39
+  },
+  {
+   "person": "Male_Adult_09",
+   "shirt": "own",
+   "head": 40,
+   "hair": 41,
+   "body": 42
+  },
+  {
+   "person": "Male_Adult_09",
+   "shirt": "blue",
+   "head": 40,
+   "hair": 41,
+   "body": 43
+  },
+  {
+   "person": "Male_Adult_09",
+   "shirt": "red",
+   "head": 40,
+   "hair": 41,
+   "body": 44
+  },
+  {
+   "person": "Male_Adult_10",
+   "shirt": "own",
+   "head": 45,
+   "hair": 46,
+   "body": 47
+  },
+  {
+   "person": "Male_Adult_10",
+   "shirt": "blue",
+   "head": 45,
+   "hair": 46,
+   "body": 48
+  },
+  {
+   "person": "Male_Adult_12",
+   "shirt": "own",
+   "head": 49,
+   "hair": -1,
+   "body": 50
+  },
+  {
+   "person": "Male_Adult_16",
+   "shirt": "own",
+   "head": 51,
+   "hair": -1,
+   "body": 52
+  },
+  {
+   "person": "Male_Adult_16",
+   "shirt": "blue",
+   "head": 51,
+   "hair": -1,
+   "body": 53
+  },
+  {
+   "person": "Male_Adult_16",
+   "shirt": "red",
+   "head": 51,
+   "hair": -1,
+   "body": 54
+  },
+  {
+   "person": "Male_Adult_17",
+   "shirt": "own",
+   "head": 55,
+   "hair": -1,
+   "body": 56
+  },
+  {
+   "person": "Male_Adult_17",
+   "shirt": "red",
+   "head": 55,
+   "hair": -1,
+   "body": 57
+  },
+  {
+   "person": "Male_Adult_20",
+   "shirt": "own",
+   "head": 58,
+   "hair": -1,
+   "body": 59
+  },
+  {
+   "person": "Male_Adult_20",
+   "shirt": "blue",
+   "head": 58,
+   "hair": -1,
+   "body": 60
+  },
+  {
+   "person": "Male_Adult_20",
+   "shirt": "red",
+   "head": 58,
+   "hair": -1,
+   "body": 61
+  }
+ ]
+}

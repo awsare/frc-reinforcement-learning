@@ -21,7 +21,7 @@ namespace FrcRl.Show
             Vector3 eye = view.transform.position;
             for (int i = 0; i < people.Length; i++)
             {
-                bool close = eye.y < 3.4f && new Vector2(spots[i].x - eye.x, spots[i].z - eye.z).sqrMagnitude < 2.2f * 2.2f;
+                bool close = eye.y < 3.4f && new Vector2(spots[i].x - eye.x, spots[i].z - eye.z).sqrMagnitude < 2.7f * 2.7f;
                 if (people[i].activeSelf == close) people[i].SetActive(!close);
             }
         }

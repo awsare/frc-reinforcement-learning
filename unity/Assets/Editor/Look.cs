@@ -15,7 +15,7 @@ namespace FrcRl.EditorTools
         const string Art = "Assets/Art/Textures/", Settings = "Assets/Config/Graphics";
 
         public static Material Carpet, Aluminum, Punched, Truss, Powder, Steel, Plate, Clear, Smoked, White, Black, Blue, Red, Yellow, Orange, Green, Rubber, Tread,
-            BlueTape, RedTape, WhiteTape, BlackTape, BlueCloth, RedCloth, Drape, Floor, Seat, People, BlueCargo, RedCargo, Board,
+            BlueTape, RedTape, WhiteTape, BlackTape, BlueCloth, RedCloth, Drape, Floor, Seat, BlueCargo, RedCargo, Board,
             BlueGlow, RedGlow, WhiteGlow, GreenGlow, AmberGlow, Lens, Ribbon, BlueRibbon, RedRibbon, Screen, Goal,
             Spark, BlueTrail, RedTrail, BlueConfetti, RedConfetti, WhiteConfetti;
         public static Material[] Numbers, Banners;
@@ -88,9 +88,8 @@ namespace FrcRl.EditorTools
                 t.wrapMode = file.Contains("Number") || file.Contains("Banner") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 t.anisoLevel = 8;
                 t.maxTextureSize = 4096;
-                t.mipmapEnabled = !file.Contains("Palette");
-                t.filterMode = file.Contains("Palette") ? FilterMode.Point : FilterMode.Trilinear;
-                t.textureCompression = file.Contains("Palette") ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
+                t.filterMode = FilterMode.Trilinear;
+                t.textureCompression = TextureImporterCompression.CompressedHQ;
                 t.alphaIsTransparency = words;
                 t.userData = "ready";
                 t.SaveAndReimport();
@@ -111,7 +110,7 @@ namespace FrcRl.EditorTools
             Color c(float r, float g, float b) => new Color(r, g, b);
             Color blue = c(0.04f, 0.18f, 0.80f), red = c(0.80f, 0.04f, 0.05f);
 
-            Carpet = Lit("Carpet", c(0.60f, 0.61f, 0.64f), "Carpet", 0.9f, 0f, 0.25f, normal: 1.2f);
+            Carpet = Lit("Carpet", c(0.64f, 0.65f, 0.67f), "Carpet", 1.5f, 0f, 0.18f, normal: 0.8f);
             Aluminum = Lit("Aluminum", c(0.93f, 0.94f, 0.96f), "Brushed", 3f, 0.35f, 0.75f);
             Punched = Lit("Punched tube", c(0.90f, 0.91f, 0.93f), "Punched", 1f / 0.0254f, 0f, 1f, offset: 0.5f);
             Truss = Lit("Truss", c(0.80f, 0.82f, 0.85f), "Brushed", 2f, 0.3f, 0.62f);
@@ -135,11 +134,9 @@ namespace FrcRl.EditorTools
             BlackTape = Lit("Black tape", c(0.04f, 0.04f, 0.04f), "Cloth", 8f, 0.1f, 0.4f, normal: 0.5f);
             BlueCloth = Lit("Blue bumper cloth", c(0.05f, 0.20f, 0.88f), "Cloth", 5f, 0.05f, 0.45f);
             RedCloth = Lit("Red bumper cloth", c(0.90f, 0.05f, 0.06f), "Cloth", 5f, 0.05f, 0.45f);
-            Drape = Lit("Drape", c(0.05f, 0.05f, 0.06f), "Cloth", 2f, 0f, 0.15f);
-            Floor = Lit("Arena floor", c(0.20f, 0.21f, 0.23f), "Floor", 0.16f, 0.45f, 0.92f, normal: 0.35f);
-            Seat = Lit("Stands", c(0.13f, 0.14f, 0.17f), "Plastic", 1f, 0.1f, 0.4f);
-            People = Lit("People", Color.white, null, 1f, 0f, 0.25f);
-            People.SetTexture("_BaseColorMap", Texture("Palette_Color.png"));
+            Drape = Lit("Drape", c(0.24f, 0.28f, 0.40f), "Cloth", 2f, 0f, 0.15f);
+            Floor = Lit("Arena floor", c(0.40f, 0.42f, 0.46f), "Floor", 0.16f, 0.45f, 0.92f, normal: 0.35f);
+            Seat = Lit("Stands", c(0.42f, 0.45f, 0.52f), "Plastic", 1f, 0.1f, 0.4f);
             Board = Lit("Circuit board", c(0.02f, 0.20f, 0.10f), "Plastic", 8f, 0.3f, 0.7f);
             BlueCargo = Cargo("Blue cargo", "Cargo Blue_Color.jpg");
             RedCargo = Cargo("Red cargo", "Cargo Red_Color.jpg");

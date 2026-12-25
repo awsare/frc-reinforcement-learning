@@ -10,6 +10,7 @@ namespace FrcRl.Show
     /// <summary>
     /// Measures the frame rate at every quality setting: "Rapid React.exe" -benchmark C:\some\folder
     /// Plays an AI match, writes speed.txt and one picture per setting there, then closes the game.
+    /// With -pictures instead, it saves a picture of every screen.
     /// </summary>
     public class Benchmark : MonoBehaviour
     {
@@ -19,11 +20,58 @@ namespace FrcRl.Show
         static void Check()
         {
             string[] args = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(args, "-benchmark");
+            int tour = Array.IndexOf(args, "-pictures"), i = tour >= 0 ? tour : Array.IndexOf(args, "-benchmark");
             if (i < 0 || i + 1 >= args.Length) return;
             var go = new GameObject("Benchmark");
             DontDestroyOnLoad(go);
-            go.AddComponent<Benchmark>().StartCoroutine(go.GetComponent<Benchmark>().Run(args[i + 1]));
+            var b = go.AddComponent<Benchmark>();
+            b.StartCoroutine(tour >= 0 ? b.Tour(args[i + 1]) : b.Run(args[i + 1]));
+        }
+
+        IEnumerator Tour(string folder)
+        {
+            Directory.CreateDirectory(folder);
+            PlayOptions.Remember = false;
+            PlayOptions.Captions = PlayOptions.Map = true;
+            yield return new WaitForSeconds(3f);
+            PlayGame game = FindAnyObjectByType<PlayGame>();
+            game.SetQuality(Quality.High);
+            yield return new WaitForSeconds(1f);
+            yield return Picture(folder, "1 menu");
+            foreach (var (page, name, what) in new (string, string, object)[] { ("SetupMenu", "2 setup", MatchKind.Team), ("SettingsMenu", "3 settings", (Action)(() => { })), ("ControlsMenu", "4 controls", null) })
+            {
+                game.SendMessage(page, what, SendMessageOptions.DontRequireReceiver);
+                yield return new WaitForSeconds(0.8f);
+                yield return Picture(folder, name);
+            }
+            PlayGame.StartNow(MatchKind.Team);
+            yield return new WaitForSeconds(2f);
+            while ((game = FindAnyObjectByType<PlayGame>()) == null || game.Stage != GameStage.Intro) yield return null;
+            Match match = FindAnyObjectByType<Field>().Match;
+            while (game.Stage != GameStage.Playing)
+            {
+                yield return null;
+                if (GameDisplay.Counting != "2") continue;
+                yield return new WaitForSeconds(0.35f);
+                yield return Picture(folder, "5 countdown");
+            }
+            yield return new WaitForSeconds(9f);
+            yield return Picture(folder, "6 match");
+            yield return new WaitForSeconds(9f);
+            yield return Picture(folder, "7 match");
+            match.SkipTo(30.5f);
+            yield return new WaitForSeconds(1.4f);
+            yield return Picture(folder, "8 endgame");
+            yield return new WaitForSeconds(19f);
+            yield return Picture(folder, "9 last seconds");
+            game.SendMessage("Pause");
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Picture(folder, "10 pause");
+            game.SendMessage("Resume");
+            while (game.Stage != GameStage.Results) yield return null;
+            yield return new WaitForSeconds(0.8f);
+            yield return Picture(folder, "11 results");
+            Application.Quit();
         }
 
         IEnumerator Run(string folder)

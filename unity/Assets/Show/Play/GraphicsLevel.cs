@@ -9,6 +9,9 @@ namespace FrcRl.Show
     {
         static float scale = 100f;
 
+        /// <summary>Blurs whatever is far behind the robot on the stage.</summary>
+        public static bool Portrait;
+
         public static void Apply(Quality quality, Volume volume)
         {
             QualitySettings.vSyncCount = 1;
@@ -36,6 +39,11 @@ namespace FrcRl.Show
             {
                 blur.intensity.Override(quality == Quality.Fast ? 0f : 0.35f);
                 blur.quality.Override(level);
+            }
+            if (look.TryGet(out DepthOfField focus))
+            {
+                focus.focusMode.Override(Portrait && quality != Quality.Fast ? DepthOfFieldMode.Manual : DepthOfFieldMode.Off);
+                focus.quality.Override(Mathf.Min(level, 1));
             }
             if (look.TryGet(out Bloom bloom)) bloom.quality.Override(level);
         }
