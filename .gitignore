@@ -1,0 +1,23 @@
+# Can be recreated
+.venv/
+__pycache__/
+build/
+unity/Library/
+unity/Temp/
+unity/Logs/
+unity/obj/
+unity/Build/
+unity/UserSettings/
+unity/.vs/
+unity/*.csproj
+unity/*.sln
+unity/*.slnx
+unity/Assets/ML-Agents/
+unity/Assets/ML-Agents.meta
+
+# Too big for Git. Kept as normal files.
+results/
+
+# Never commit
+.env
+.claude/settings.local.json

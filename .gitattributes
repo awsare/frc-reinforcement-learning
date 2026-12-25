@@ -1,0 +1,5 @@
+# Keep every file exactly as it is on disk
+* -text
+*.unity diff
+*.prefab diff
+*.cs diff=csharp
