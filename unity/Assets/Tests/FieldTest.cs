@@ -77,7 +77,14 @@ namespace FrcRl.Tests
 
         protected string Perched() => string.Join("; ", field.Cargo
             .Where(c => c.State == CargoState.Free && c.Body.position.y > 0.22f)
-            .Select(c => $"{c.name} at {c.Body.position.ToString("0.00")} moving {c.Body.linearVelocity.magnitude:0.00}"));
+            .Select(c => $"{c.name} at {c.Body.position.ToString("0.00")} moving {c.Body.linearVelocity.magnitude:0.00}, touching {Touching(c)}"));
+
+        /// <summary>What is holding a ball up, with the state of any robot involved.</summary>
+        static string Touching(Cargo c) => string.Join(" and ", Physics.OverlapSphere(c.Body.position, FieldSpec.CargoRadius + 0.02f)
+            .Where(o => o.attachedRigidbody != c.Body)
+            .Select(o => o.GetComponentInParent<Robot>() is Robot r && r
+                ? $"{o.name} of {r.name} ({r.Climber.State}, {r.Climber.Rung} to {r.Climber.Goal}, {r.Climber.Progress:0.00}) at {r.Body.position.ToString("0.00")}"
+                : o.name));
 
         protected static IEnumerator Steps(int count, Action each = null)
         {
