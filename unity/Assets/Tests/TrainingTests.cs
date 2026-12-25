@@ -271,6 +271,30 @@ namespace FrcRl.Tests
         }
 
         [UnityTest]
+        [Timeout(200000)]
+        public IEnumerator OneRobotPerFieldCanLearnToDefend()
+        {
+            arena.BeginDefense(16, 5, 4);
+            arena.enabled = true;
+            foreach (TrainingMatch m in arena.Matches)
+            {
+                Robot[] defenders = m.Field.Robots.Where(r => r.Defends).ToArray();
+                Assert.That(defenders.Length, Is.EqualTo(m.StatsName.StartsWith("Two") ? 2 : 1), m.StatsName);
+                foreach (RobotAgent a in m.Agents)
+                {
+                    var behavior = a.GetComponent<Unity.MLAgents.Policies.BehaviorParameters>();
+                    bool learns = behavior.BehaviorType != Unity.MLAgents.Policies.BehaviorType.InferenceOnly;
+                    Assert.That(learns, Is.EqualTo(a.Robot.Defends), "only the defender learns");
+                    if (learns) Assert.That(behavior.TeamId, Is.EqualTo(0));
+                    Assert.That(a.ShareCargo, Is.True);
+                }
+            }
+            Assert.That(arena.Matches.Count(m => m.Field.Robots.Count == 2), Is.EqualTo(4), "as many duels as asked for");
+            for (int i = 0; i < 1500; i++) yield return new WaitForFixedUpdate();
+            Assert.That(arena.Matches.Sum(m => m.Field.Match.Total(Alliance.Blue) + m.Field.Match.Total(Alliance.Red)), Is.GreaterThan(100), "the others should be scoring");
+        }
+
+        [UnityTest]
         public IEnumerator OneRobotCanTrainAlone()
         {
             Begin(2, Learners(1), Learners(0));

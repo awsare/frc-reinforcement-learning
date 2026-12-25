@@ -34,6 +34,8 @@ namespace FrcRl.Tests
             bool share = sharing == "1" || sharing == "both";
             bool hangInTime = Environment.GetEnvironmentVariable("FRC_REPORT_HANG") == "1"; // the scripted climb takes over in time
             float.TryParse(Environment.GetEnvironmentVariable("FRC_REPORT_SHOT_CHECK"), NumberStyles.Float, CultureInfo.InvariantCulture, out float shotCheck);
+            // A generation that plays the last blue robot as a defender, and the same for red.
+            string defender = Environment.GetEnvironmentVariable("FRC_REPORT_DEFENDER"), redDefender = Environment.GetEnvironmentVariable("FRC_REPORT_RED_DEFENDER");
             string[] players = (Environment.GetEnvironmentVariable("FRC_REPORT_PLAYERS") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
             ModelAsset[] all = Resources.LoadAll<ModelAsset>("Generations").OrderBy(m => m.name, StringComparer.Ordinal).ToArray();
             ModelAsset[] models = all.Where(m => players.Length == 0 || players.Contains(m.name)).ToArray();
@@ -60,6 +62,13 @@ namespace FrcRl.Tests
             var watching = new List<Watch>();
             var opponents = new Lineup { robots = red, scripted = string.IsNullOrEmpty(opponent) };
             if (!opponents.scripted) opponents.model = all.First(m => m.name == opponent);
+            void Defend(ref Lineup lineup, string name)
+            {
+                if (string.IsNullOrEmpty(name)) return;
+                lineup.defends = true;
+                lineup.defender = all.First(m => m.name == name);
+            }
+            Defend(ref opponents, redDefender);
             bool skipScripts = Environment.GetEnvironmentVariable("FRC_REPORT_SKIP_SCRIPTS") == "1";
             foreach (ModelAsset model in skipScripts ? models : models.Prepend(null))
                 for (int seed = first; seed < first + count; seed++)
@@ -67,6 +76,7 @@ namespace FrcRl.Tests
                     string player = model ? model.name : "scripted";
                     int start = seed;
                     var lineup = new Lineup { robots = blue, scripted = !model, model = model };
+                    Defend(ref lineup, defender);
                     bool counted = false;
                     TrainingMatch field = arena.AddField(lineup, opponents, start, 1000f);
                     foreach (RobotAgent agent in field.Agents) {
@@ -155,7 +165,7 @@ namespace FrcRl.Tests
             /// many lined up and left the floor, with the seconds left at those moments added up. And teamwork:
             /// robot-seconds touching a partner, seconds in which two robots drive at the same ball, robot-seconds stuck
             /// against a partner, and the average distance between partners.</summary>
-            public const string Columns = "low,mid,high,traversal,awarded,contact,away,holding,taken,gifted,pins,pads,hangar,chasing,pushing,passing,lurking,elsewhere,idle,gaveup,unfinished,linedup,linedup_left,climbed,climbed_left,partner,same,stuck,apart";
+            public const string Columns = "low,mid,high,traversal,awarded,contact,away,holding,taken,gifted,pins,pads,hangar,chasing,pushing,passing,lurking,elsewhere,idle,gaveup,unfinished,linedup,linedup_left,climbed,climbed_left,partner,same,stuck,apart,last_contact,last_away,last_shots";
 
             readonly Field field;
             class Endgame
@@ -167,6 +177,8 @@ namespace FrcRl.Tests
             readonly Dictionary<Robot, Endgame> endgames = new Dictionary<Robot, Endgame>();
             readonly Robot[] blue;
             readonly float[] stuckFor;
+            float lastContact, lastAway; // of the last robot, the defender if there is one
+            int lastShots;
             float partner, same, stuck, apart, apartTime;
             Robot lastBlamed;
             float contact, away, holding, lurking;
@@ -177,6 +189,7 @@ namespace FrcRl.Tests
                 this.field = field;
                 blue = field.Robots.Where(r => r.Alliance == Alliance.Blue).ToArray();
                 stuckFor = new float[blue.Length];
+                blue[blue.Length - 1].Shot += (robot, ball) => lastShots++;
                 foreach (Robot r in Blue) endgames[r] = new Endgame();
                 foreach (Robot r in Blue) r.PickedUp += (robot, ball) => { if (ball.Alliance == Alliance.Red) taken++; };
                 field.CargoScored += (ball, goal) => { if (ball.Alliance == Alliance.Red && ball.ReleasedBy && ball.ReleasedBy.Alliance == Alliance.Blue) gifted++; };
@@ -241,6 +254,9 @@ namespace FrcRl.Tests
             {
                 if (!field.Match.RobotsEnabled) return;
                 WatchTeamwork(dt);
+                Robot last = blue[blue.Length - 1];
+                if (last.Touching.Any(o => o.Alliance == Alliance.Red)) lastContact += dt;
+                if (field.transform.InverseTransformPoint(last.Body.position).x > 0f) lastAway += dt;
                 foreach (Robot r in Blue)
                 {
                     if (r.Touching.Any(o => o.Alliance == Alliance.Red)) contact += dt;
@@ -264,7 +280,7 @@ namespace FrcRl.Tests
                 Endgame[] all = Blue.Where(r => !r.Climber.Awarded).Select(r => endgames[r]).ToArray();
                 int elsewhere = none.Count(e => !e.entered && e.linedUp < 0f), idle = none.Count(e => e.entered && e.linedUp < 0f);
                 int gaveUp = none.Count(e => e.linedUp >= 0f && e.climbed < 0f), unfinished = none.Count(e => e.climbed >= 0f);
-                FormattableString line = $"{On(Rung.Low)},{On(Rung.Mid)},{On(Rung.High)},{On(Rung.Traversal)},{Blue.Count(r => r.Climber.Awarded)},{contact:0.0},{away:0.0},{holding:0.0},{taken},{gifted},{pins},{pads},{hangar},{chasing},{pushing},{passing},{lurking:0.0},{elsewhere},{idle},{gaveUp},{unfinished},{all.Count(e => e.linedUp >= 0f)},{all.Sum(e => Mathf.Max(0f, e.linedUp)):0.0},{all.Count(e => e.climbed >= 0f)},{all.Sum(e => Mathf.Max(0f, e.climbed)):0.0},{partner:0.0},{same:0.0},{stuck:0.0},{(apartTime > 0f ? apart / apartTime : 0f):0.00}";
+                FormattableString line = $"{On(Rung.Low)},{On(Rung.Mid)},{On(Rung.High)},{On(Rung.Traversal)},{Blue.Count(r => r.Climber.Awarded)},{contact:0.0},{away:0.0},{holding:0.0},{taken},{gifted},{pins},{pads},{hangar},{chasing},{pushing},{passing},{lurking:0.0},{elsewhere},{idle},{gaveUp},{unfinished},{all.Count(e => e.linedUp >= 0f)},{all.Sum(e => Mathf.Max(0f, e.linedUp)):0.0},{all.Count(e => e.climbed >= 0f)},{all.Sum(e => Mathf.Max(0f, e.climbed)):0.0},{partner:0.0},{same:0.0},{stuck:0.0},{(apartTime > 0f ? apart / apartTime : 0f):0.00},{lastContact:0.0},{lastAway:0.0},{lastShots}";
                 return FormattableString.Invariant(line);
             }
         }

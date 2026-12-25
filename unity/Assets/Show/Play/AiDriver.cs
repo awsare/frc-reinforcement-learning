@@ -26,6 +26,13 @@ namespace FrcRl.Show
 
         public void Play(Robot robot, AiLevels.Level level, bool duel) => Play(robot, level.Model(duel), level.sure, level.share);
 
+        /// <summary>The robot trained to hold the opponents back. It leaves its partners first pick of the cargo.</summary>
+        public void Defend(Robot robot, ModelAsset model)
+        {
+            Play(robot, model, true, true);
+            robot.Defends = true;
+        }
+
         void Play(Robot robot, ModelAsset model, bool sure, bool share)
         {
             if (model == null) { Script(robot); return; }
@@ -48,9 +55,22 @@ namespace FrcRl.Show
             var agent = robot.GetComponent<RobotAgent>();
             trained.Remove(agent);
             agent.enabled = false;
-            robot.PlayedByPolicy = false;
+            robot.PlayedByPolicy = robot.Defends = false;
             robot.Driver.enabled = false;
             robot.Command = default;
+        }
+
+        /// <summary>
+        /// Lets the trained robots think once and throws the answer away. The first time is slow, so this is done
+        /// before the match starts.
+        /// </summary>
+        public void WarmUp()
+        {
+            if (trained.Count == 0) return;
+            foreach (RobotAgent a in trained) a.RequestDecision();
+            Academy.Instance.AutomaticSteppingEnabled = false;
+            Academy.Instance.EnvironmentStep();
+            foreach (RobotAgent a in trained) a.Robot.Command = default;
         }
 
         void FixedUpdate()

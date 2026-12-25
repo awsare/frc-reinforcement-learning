@@ -56,6 +56,8 @@ namespace FrcRl
         public ScriptedDriver Driver { get; private set; }
         /// <summary>True while a trained policy, not the script, plays this robot when nobody is driving it.</summary>
         public bool PlayedByPolicy { get; set; }
+        /// <summary>True for a robot whose job is defense. Its partners then get first pick of the loose cargo.</summary>
+        public bool Defends { get; set; }
         /// <summary>Raised when the intake takes in a ball.</summary>
         public event Action<Robot, Cargo> PickedUp;
         /// <summary>Raised when the robot shoots, but not when it ejects.</summary>

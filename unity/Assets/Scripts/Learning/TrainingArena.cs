@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Unity.InferenceEngine;
 using Unity.MLAgents;
+using Unity.MLAgents.Policies;
 using UnityEngine;
 
 namespace FrcRl
@@ -11,6 +13,7 @@ namespace FrcRl
     /// one robot against one, so that robots learn that as well. With -oneByOne, robots are rewarded one by one.
     /// With -scriptedFields 8, one side is scripted on eight of the fields, blue and red in turn, so that self-play
     /// always has a fixed opponent to measure itself against. With -shareCargo, partners share out loose cargo.
+    /// With -defense, one robot per field learns to defend, among saved generations and scripts that do not learn.
     /// </summary>
     [DefaultExecutionOrder(-20)]
     public class TrainingArena : MonoBehaviour
@@ -22,6 +25,8 @@ namespace FrcRl
         [SerializeField] GameObject template;
         [SerializeField] int fields = 1, blueRobots = 3, redRobots = 3, duels, scriptedFields;
         [SerializeField] bool blueScripts, redScripts;
+        [Tooltip("Play with and against a robot that learns to defend")]
+        [SerializeField] ModelAsset strong, weaker;
 
         public bool OneByOne { get; set; }
         public bool ShareCargo { get; set; }
@@ -31,7 +36,12 @@ namespace FrcRl
 
         public IReadOnlyList<TrainingMatch> Matches => matches;
 
-        public void Configure(GameObject fieldTemplate) => template = fieldTemplate;
+        public void Configure(GameObject fieldTemplate, ModelAsset strongModel = null, ModelAsset weakerModel = null)
+        {
+            template = fieldTemplate;
+            strong = strongModel;
+            weaker = weakerModel;
+        }
 
         void Start()
         {
@@ -49,6 +59,11 @@ namespace FrcRl
             // Several copies of the program can run at once. Their port numbers differ, so their matches do too.
             int seed = Option(args, "-seed", Environment.TickCount) + 1000 * Option(args, "--mlagents-port", 0);
 
+            if (Array.IndexOf(args, "-defense") >= 0)
+            {
+                BeginDefense(fields, seed, Option(args, "-duels", fields / 4));
+                return;
+            }
             Begin(fields, new Lineup { robots = blueRobots, scripted = blueScripts }, new Lineup { robots = redRobots, scripted = redScripts }, seed, duels, scriptedFields);
         }
 
@@ -69,6 +84,31 @@ namespace FrcRl
                 else if (script) b.scripted = true;
                 TrainingMatch match = AddField(b, r, random.Next(), Mathf.Max(10f, length));
                 match.StatsName = (duel ? "Duel" : "Match") + (script ? " against scripts" : "");
+            }
+        }
+
+        /// <summary>
+        /// Starts fields where one robot learns to defend. Mostly with and against the strongest generation, sometimes a
+        /// weaker one or scripts, so that it does not only learn one opponent's habits. Some are one against one, and
+        /// in some both alliances have a defender.
+        /// </summary>
+        public void BeginDefense(int count, int seed, int duels)
+        {
+            OneByOne = ShareCargo = true;
+            // Before any field is copied, because robots with the same model share the setting of the first one.
+            foreach (var behavior in template.GetComponentsInChildren<BehaviorParameters>(true)) behavior.DeterministicInference = true;
+            var random = new System.Random(seed);
+            float full = template.GetComponent<Match>().Length;
+            for (int i = 0; i < count; i++)
+            {
+                double who = random.NextDouble();
+                bool duel = Picks(i, duels, count), both = !duel && random.NextDouble() < 0.15;
+                int robots = duel ? 1 : 3;
+                var own = new Lineup { robots = robots, model = random.NextDouble() < 0.85 ? strong : weaker, defends = true };
+                var other = new Lineup { robots = robots, model = who < 0.6 ? strong : weaker, scripted = who > 0.8, defends = both };
+                bool blue = random.Next(2) == 0;
+                TrainingMatch match = AddField(blue ? own : other, blue ? other : own, random.Next(), Mathf.Max(10f, full * (i + (float)random.NextDouble()) / count));
+                match.StatsName = (duel ? "Defense 1v1" : both ? "Two defenders" : "Defense") + (who < 0.6 ? "" : who < 0.8 ? " against a weaker team" : " against scripts");
             }
         }
 

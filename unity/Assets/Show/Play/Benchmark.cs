@@ -10,7 +10,8 @@ namespace FrcRl.Show
     /// <summary>
     /// Measures the frame rate at every quality setting: "Rapid React.exe" -benchmark C:\some\folder
     /// Plays an AI match, writes speed.txt and one picture per setting there, then closes the game.
-    /// With -pictures instead, it saves a picture of every screen.
+    /// With -pictures instead, it saves a picture of every screen. With -freezes, it starts two matches and writes down
+    /// every frame that took too long, in freezes.txt.
     /// </summary>
     public class Benchmark : MonoBehaviour
     {
@@ -20,12 +21,12 @@ namespace FrcRl.Show
         static void Check()
         {
             string[] args = Environment.GetCommandLineArgs();
-            int tour = Array.IndexOf(args, "-pictures"), i = tour >= 0 ? tour : Array.IndexOf(args, "-benchmark");
+            int tour = Array.IndexOf(args, "-pictures"), freezes = Array.IndexOf(args, "-freezes"), i = tour >= 0 ? tour : freezes >= 0 ? freezes : Array.IndexOf(args, "-benchmark");
             if (i < 0 || i + 1 >= args.Length) return;
             var go = new GameObject("Benchmark");
             DontDestroyOnLoad(go);
             var b = go.AddComponent<Benchmark>();
-            b.StartCoroutine(tour >= 0 ? b.Tour(args[i + 1]) : b.Run(args[i + 1]));
+            b.StartCoroutine(tour >= 0 ? b.Tour(args[i + 1]) : freezes >= 0 ? b.Freezes(args[i + 1]) : b.Run(args[i + 1]));
         }
 
         IEnumerator Tour(string folder)
@@ -90,6 +91,35 @@ namespace FrcRl.Show
             while (game.Stage != GameStage.Results) yield return null;
             yield return new WaitForSeconds(0.8f);
             yield return Picture(folder, "11 results");
+            Application.Quit();
+        }
+
+        IEnumerator Freezes(string folder)
+        {
+            const float TooLong = 0.05f;
+            Directory.CreateDirectory(folder);
+            PlayOptions.Remember = false;
+            yield return new WaitForSeconds(4f);
+            var report = new List<string>();
+            foreach (string name in new[] { "first match", "second match" })
+            {
+                PlayGame.StartNow(MatchKind.Team);
+                yield return null;
+                yield return null;
+                PlayGame game = null;
+                float playing = 0f, longest = 0f;
+                while (playing < 6f)
+                {
+                    yield return null;
+                    if (game == null && (game = FindAnyObjectByType<PlayGame>()) == null) continue;
+                    if (game.Stage == GameStage.Playing) playing += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+                    if (game.Stage != GameStage.Intro && game.Stage != GameStage.Playing || Time.unscaledDeltaTime < TooLong) continue;
+                    longest = Mathf.Max(longest, Time.unscaledDeltaTime);
+                    report.Add(FormattableString.Invariant($"{name}: {Time.unscaledDeltaTime * 1000f:0} ms, {game.Stage}, countdown \"{GameDisplay.Counting}\", {playing:0.0} s into the match, at {Time.realtimeSinceStartup:0.00}"));
+                }
+                report.Add(FormattableString.Invariant($"{name}: longest frame {longest * 1000f:0} ms"));
+            }
+            File.WriteAllLines(Path.Combine(folder, "freezes.txt"), report);
             Application.Quit();
         }
 

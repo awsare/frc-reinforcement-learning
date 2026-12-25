@@ -17,7 +17,7 @@ namespace FrcRl.EditorTools
         const string Folder = "Assets/Config/Models";
 
         [Serializable] class Entry { public string name, about, team, duel; public bool sure, share; }
-        [Serializable] class Ladder { public Entry[] levels; }
+        [Serializable] class Ladder { public Entry[] levels; public string defender; }
 
         [MenuItem("FRC/Update Difficulty Levels")]
         public static void Fill()
@@ -29,7 +29,7 @@ namespace FrcRl.EditorTools
             foreach (var use in ladder.levels.SelectMany(l => new[] { (model: l.team, l.sure), (model: l.duel, l.sure) }).Where(u => !string.IsNullOrEmpty(u.model)).GroupBy(u => u.model))
                 if (use.Select(u => u.sure).Distinct().Count() > 1) throw new Exception($"{use.Key} is in two levels with different settings for 'sure'");
             Directory.CreateDirectory(Folder);
-            string[] wanted = ladder.levels.SelectMany(l => new[] { l.team, l.duel }).Where(m => !string.IsNullOrEmpty(m)).Distinct().ToArray();
+            string[] wanted = ladder.levels.SelectMany(l => new[] { l.team, l.duel }).Append(ladder.defender).Where(m => !string.IsNullOrEmpty(m)).Distinct().ToArray();
             foreach (string model in wanted)
             {
                 string from = Path.Combine(home, "results", Path.GetDirectoryName(model), "Robot", Path.GetFileName(model) + ".onnx");
@@ -41,7 +41,7 @@ namespace FrcRl.EditorTools
             AssetDatabase.Refresh();
 
             AiLevels levels = SceneBuilder.Levels();
-            levels.Fill(ladder.levels.Select(l => new AiLevels.Level { name = l.name, about = l.about, team = Load(l.team), duel = Load(l.duel), sure = l.sure, share = l.share }).ToArray());
+            levels.Fill(ladder.levels.Select(l => new AiLevels.Level { name = l.name, about = l.about, team = Load(l.team), duel = Load(l.duel), sure = l.sure, share = l.share }).ToArray(), Load(ladder.defender));
             EditorUtility.SetDirty(levels);
             AssetDatabase.SaveAssets();
             Debug.Log($"Difficulty: {levels.Count} levels, {wanted.Length} generations");

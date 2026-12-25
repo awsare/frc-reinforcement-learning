@@ -12,6 +12,8 @@ namespace FrcRl.Show
         public static MatchKind Kind = MatchKind.Team;
         public static Alliance Side = Alliance.Blue;
         public static int Opponents = 1, Teammates = 2;
+        /// <summary>Whether one AI robot on that side plays defense.</summary>
+        public static bool TeammateDefends, OpponentDefends;
         public static PlayView View = PlayView.Chase;
         public static Quality Quality = Quality.High;
         public static Talk Talk = Talk.KeyMoments;
@@ -32,6 +34,8 @@ namespace FrcRl.Show
                 Side = Get("Side", 0) == 0 ? Alliance.Blue : Alliance.Red;
                 Opponents = Get("Opponents", Mathf.Min(1, levels - 1));
                 Teammates = Get("Teammates", Mathf.Min(2, levels - 1));
+                TeammateDefends = Get("TeammateDefends", 0) == 1;
+                OpponentDefends = Get("OpponentDefends", 0) == 1;
                 View = (PlayView)Mathf.Clamp(Get("View", 0), 0, 2);
                 Quality = (Quality)Mathf.Clamp(Get("Quality", 2), 0, 3);
                 Talk = (Talk)Mathf.Clamp(Get("Announcer", 2), 0, 3);
@@ -51,6 +55,7 @@ namespace FrcRl.Show
             void Set(string name, int value) => PlayerPrefs.SetInt(Key + name, value);
             Set("Kind", (int)Kind); Set("Side", (int)Side); Set("Opponents", Opponents); Set("Teammates", Teammates);
             Set("View", (int)View); Set("Quality", (int)Quality); Set("Announcer", (int)Talk); Set("Volume", Volume); Set("Voice", Voice);
+            Set("TeammateDefends", TeammateDefends ? 1 : 0); Set("OpponentDefends", OpponentDefends ? 1 : 0);
             Set("Captions", Captions ? 1 : 0); Set("Rumble", Rumble ? 1 : 0); Set("Map", Map ? 1 : 0);
             PlayerPrefs.Save();
         }

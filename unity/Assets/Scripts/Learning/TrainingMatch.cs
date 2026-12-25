@@ -15,6 +15,9 @@ namespace FrcRl
         public bool scripted;
         /// <summary>A saved generation to play with. Without one, the robots learn from the trainer.</summary>
         public ModelAsset model;
+        /// <summary>The last robot is a defense robot: it learns, or plays the defender model if there is one.</summary>
+        public bool defends;
+        public ModelAsset defender;
     }
 
     /// <summary>
@@ -34,6 +37,10 @@ namespace FrcRl
         readonly List<SimpleMultiAgentGroup> singles = new List<SimpleMultiAgentGroup>(); // used when robots are rewarded one by one
         readonly List<float> own = new List<float>(); // points each robot made or gave away since the last decision
         readonly float[] earned = new float[2];
+        readonly List<bool> defends = new List<bool>(); // learning to defend, with rewards of its own
+        readonly List<float> threat = new List<float>(), made = new List<float>(); // opponents' cargo on board, and own points this match
+        float defenseValue, defenderPoints, threatValue;
+        int[] totals = new int[2]; // points at the last decision
         Field field;
         int lead; // blue minus red, at the last decision
         float pointValue, winValue, pickupBonus, guidance, wildCost, aimLimit, endgamePractice, hangBonus, teamShare;
@@ -77,7 +84,9 @@ namespace FrcRl
                 Robot[] robots = field.Robots.Where(r => r.Alliance == side).ToArray();
                 for (int i = 0; i < robots.Length; i++)
                 {
-                    robots[i].Driver.enabled = lineup.scripted && i < lineup.robots;
+                    bool defender = lineup.defends && i == lineup.robots - 1;
+                    robots[i].Defends = defender;
+                    robots[i].Driver.enabled = lineup.scripted && !defender && i < lineup.robots;
                     if (i >= lineup.robots) field.RemoveRobot(robots[i]);
                     else
                     {
@@ -87,7 +96,8 @@ namespace FrcRl
                             tally.shots++;
                             if (ball.Alliance == robot.Alliance) tally.ownShots++;
                         };
-                        if (!lineup.scripted) Learn(robots[i], lineup.model);
+                        if (defender) Learn(robots[i], lineup.defender, true);
+                        else if (!lineup.scripted) Learn(robots[i], lineup.model, false);
                     }
                 }
             }
@@ -100,9 +110,11 @@ namespace FrcRl
             wasCutShort = firstMatchLength < field.Match.Length;
         }
 
-        void Learn(Robot robot, ModelAsset model)
+        void Learn(Robot robot, ModelAsset model, bool defender)
         {
             var agent = robot.GetComponent<RobotAgent>();
+            // Both alliances' defenders are one learner. Teams are for self-play, and without it the trainer would split them.
+            if (defender && !model) robot.GetComponent<BehaviorParameters>().TeamId = 0;
             if (model)
             {
                 var behavior = robot.GetComponent<BehaviorParameters>();
@@ -116,6 +128,9 @@ namespace FrcRl
             guides.Add(guide);
             hung.Add(0);
             own.Add(0f);
+            defends.Add(defender && !model);
+            threat.Add(0f);
+            made.Add(0f);
             Tally tally = tallies[(int)robot.Alliance];
             robot.Shot += (_, ball) =>
             {
@@ -129,7 +144,7 @@ namespace FrcRl
             if (OneByOne) singles.Add(group = new SimpleMultiAgentGroup());
             group.RegisterAgent(agent);
             robot.PickedUp += OnPickedUp;
-            tallies[(int)robot.Alliance].learners++;
+            if (!model) tallies[(int)robot.Alliance].learners++;
         }
 
         /// <summary>Read before every decision, because the trainer sends them after the first match has begun.</summary>
@@ -150,15 +165,19 @@ namespace FrcRl
             practiceShortest = settings.GetWithDefault("practice_shortest", 7f);
             practiceLongest = settings.GetWithDefault("practice_longest", 35f);
             practiceInHangar = settings.GetWithDefault("practice_in_hangar", 0.5f);
+            defenseValue = settings.GetWithDefault("defense_value", 1f);
+            defenderPoints = settings.GetWithDefault("defender_points", 0.25f);
+            threatValue = settings.GetWithDefault("threat_value", 1f);
         }
 
         void StartMatch()
         {
             field.ResetField();
             foreach (Guidance g in guides) g.Forget();
-            for (int i = 0; i < agents.Count; i++) { hung[i] = 0; own[i] = 0f; }
+            for (int i = 0; i < agents.Count; i++) { hung[i] = 0; own[i] = threat[i] = made[i] = 0f; }
             foreach (Tally t in tallies) { t.pickups = t.shots = t.hits = t.ownShots = t.ownHits = 0; t.miss = 0f; }
             lead = 0;
+            totals[0] = totals[1] = 0;
             earned[0] = earned[1] = 0f;
             practising = endgamePractice > 0f && field.Random01() < endgamePractice;
             if (!practising) return;
@@ -195,10 +214,13 @@ namespace FrcRl
             int now = match.Total(Alliance.Blue) - match.Total(Alliance.Red);
             if (now != lead) Reward((now - lead) * pointValue);
             lead = now;
+            for (int i = 0; i < agents.Count; i++) if (defends[i]) RewardDefense(i);
+            totals[0] = match.Total(Alliance.Blue);
+            totals[1] = match.Total(Alliance.Red);
             if (OneByOne)
                 for (int i = 0; i < agents.Count; i++)
                 {
-                    if (own[i] != 0f) singles[i].AddGroupReward((1f - teamShare) * pointValue * own[i]);
+                    if (own[i] != 0f && !defends[i]) singles[i].AddGroupReward((1f - teamShare) * pointValue * own[i]);
                     own[i] = 0f;
                 }
 
@@ -234,13 +256,39 @@ namespace FrcRl
             MatchFinished?.Invoke(this);
         }
 
+        /// <summary>
+        /// A defense robot loses what its opponents gain, fouls included, and gets a smaller part of the points it makes itself.
+        /// How it holds them back is up to it. Opponents' cargo on board counts as points on the way: one when it is
+        /// picked up and up to two close to the hub. That comes back when they score, miss or lose it, or are held away from
+        /// the hub, so it adds up to nothing over a match, but says sooner what helped.
+        /// </summary>
+        void RewardDefense(int i)
+        {
+            Alliance opponents = agents[i].Robot.Alliance == Alliance.Blue ? Alliance.Red : Alliance.Blue;
+            float carried = 0f;
+            if (field.Match.Phase != MatchPhase.Finished)
+                foreach (Robot r in field.Robots)
+                    if (r.Alliance == opponents)
+                        foreach (Cargo c in r.Held) if (c.Alliance == opponents) carried += 1f + Mathf.InverseLerp(8f, 2.5f, HubDistance(r));
+            float reward = -defenseValue * (field.Match.Total(opponents) - totals[(int)opponents]) + defenderPoints * own[i] - defenseValue * threatValue * (carried - threat[i]);
+            threat[i] = carried;
+            made[i] += own[i];
+            if (reward != 0f) singles[i].AddGroupReward(pointValue * reward);
+        }
+
+        float HubDistance(Robot r)
+        {
+            Vector3 way = r.Body.position - field.Hub.transform.position;
+            return new Vector2(way.x, way.z).magnitude;
+        }
+
         /// <summary>One side's gain is always the other's loss.</summary>
         void Reward(float forBlue, bool shared = true)
         {
             teams[(int)Alliance.Blue].AddGroupReward(forBlue);
             teams[(int)Alliance.Red].AddGroupReward(-forBlue);
             for (int i = 0; i < singles.Count; i++)
-                singles[i].AddGroupReward((shared ? teamShare : 1f) * (agents[i].Robot.Alliance == Alliance.Blue ? forBlue : -forBlue));
+                if (!defends[i]) singles[i].AddGroupReward((shared ? teamShare : 1f) * (agents[i].Robot.Alliance == Alliance.Blue ? forBlue : -forBlue));
             earned[(int)Alliance.Blue] += forBlue;
             earned[(int)Alliance.Red] -= forBlue;
         }
@@ -285,6 +333,7 @@ namespace FrcRl
                 if (tally.learners == 0) continue;
                 Alliance other = side == Alliance.Blue ? Alliance.Red : Alliance.Blue;
                 stats.Add(StatsName + "/Total points", match.Total(side));
+                for (int i = 0; i < agents.Count; i++) if (defends[i] && agents[i].Robot.Alliance == side) stats.Add(StatsName + "/Defender's own points", made[i]);
                 stats.Add(StatsName + "/Cargo points", match.CargoPoints(side));
                 stats.Add(StatsName + "/Hang points", match.HangPoints(side));
                 stats.Add(StatsName + "/Cargo collected", tally.pickups);

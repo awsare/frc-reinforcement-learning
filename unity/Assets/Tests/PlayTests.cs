@@ -33,6 +33,7 @@ namespace FrcRl.Tests
             PlayOptions.Side = Alliance.Blue;
             PlayOptions.View = PlayView.Chase;
             PlayOptions.Talk = Talk.KeyMoments;
+            PlayOptions.TeammateDefends = PlayOptions.OpponentDefends = false;
             Time.captureDeltaTime = Time.fixedDeltaTime;
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Generated/Play.unity", new LoadSceneParameters(LoadSceneMode.Single));
             yield return Find();
@@ -300,6 +301,32 @@ namespace FrcRl.Tests
                 Vector3 rim = view.WorldToViewportPoint(field.Hub.transform.position + Vector3.up * FieldSpec.UpperRimHeight);
                 Assert.That(rim.y, Is.LessThan(0.88f), $"the hub should stay below the score bar, from {spot}");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator DefenseRobotsPlayOnlyWhereTheyAreSwitchedOn([Values(false, true)] bool ours, [Values(false, true)] bool theirs)
+        {
+            AiLevels levels = UnityEditor.AssetDatabase.LoadAssetAtPath<AiLevels>("Assets/Config/AiLevels.asset");
+            if (!levels.Defender) Assert.Ignore("no defense robot in config/difficulty.json");
+            PlayOptions.TeammateDefends = ours;
+            PlayOptions.OpponentDefends = theirs;
+            yield return StartMatch(0);
+            yield return Frames(3);
+            Assert.That(field.Robots.Where(r => r.Defends).Select(r => r.Alliance), Is.EquivalentTo(new[] { (ours, Alliance.Blue), (theirs, Alliance.Red) }.Where(x => x.Item1).Select(x => x.Item2)));
+            Assert.That(game.Player.Defends, Is.False);
+            foreach (Robot r in field.Robots)
+                if (r != game.Player) Assert.That(r.GetComponent<Unity.MLAgents.Policies.BehaviorParameters>().Model == levels.Defender, Is.EqualTo(r.Defends), r.name);
+        }
+
+        [UnityTest]
+        public IEnumerator TheDuelOpponentCanDefend()
+        {
+            if (!UnityEditor.AssetDatabase.LoadAssetAtPath<AiLevels>("Assets/Config/AiLevels.asset").Defender) Assert.Ignore("no defense robot in config/difficulty.json");
+            PlayOptions.OpponentDefends = true;
+            yield return StartMatch(1);
+            yield return Frames(3);
+            Assert.That(field.Robots.Count, Is.EqualTo(2));
+            Assert.That(field.Robots.Single(r => r != game.Player).Defends, Is.True);
         }
 
         [UnityTest]

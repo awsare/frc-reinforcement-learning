@@ -646,6 +646,13 @@ namespace FrcRl.EditorTools
             return levels;
         }
 
+        static Unity.InferenceEngine.ModelAsset Trained(string level)
+        {
+            AiLevels levels = Levels();
+            for (int i = 0; i < levels.Count; i++) if (levels[i].name == level) return levels[i].team;
+            return null;
+        }
+
         /// <summary>No camera or controls, just a field to copy. Training runs without a window.</summary>
         static void BuildTrainingScene(GameObject fieldPrefab, GameObject blueRobot, GameObject redRobot)
         {
@@ -654,7 +661,7 @@ namespace FrcRl.EditorTools
             field.name = "Field to copy";
             RemoveVisuals(field);
             field.SetActive(false);
-            new GameObject("Training").AddComponent<TrainingArena>().Configure(field);
+            new GameObject("Training").AddComponent<TrainingArena>().Configure(field, Trained("Einstein"), Trained("Championship"));
             EditorSceneManager.SaveScene(scene, TrainingScenePath);
         }
 

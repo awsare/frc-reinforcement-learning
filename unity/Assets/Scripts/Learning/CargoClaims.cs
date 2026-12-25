@@ -9,6 +9,7 @@ namespace FrcRl
     /// </summary>
     public class CargoClaims
     {
+        const float DefenderWaits = 3f; // a defender counts as this many metres farther away, so scorers get most of the cargo
         const float KeepClaim = 0.8f; // a robot's own claims count as this much closer, so they do not flip back and forth
 
         readonly Field field;
@@ -52,7 +53,7 @@ namespace FrcRl
                 {
                     if (c.Alliance != alliance || c.State != CargoState.Free) continue;
                     Vector3 way = c.Body.position - r.Body.position;
-                    float distance = new Vector2(way.x, way.z).magnitude;
+                    float distance = new Vector2(way.x, way.z).magnitude + (r.Defends ? DefenderWaits : 0f);
                     options.Add((before.TryGetValue(c, out Robot owner) && owner == r ? distance * KeepClaim : distance, r, c));
                 }
             }

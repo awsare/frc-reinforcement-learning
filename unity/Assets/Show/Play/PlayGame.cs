@@ -160,7 +160,9 @@ namespace FrcRl.Show
             menu.Button(kind == MatchKind.Watch ? "Start" : "Start match", "2:15 on the clock. The hangars open for the last 30 seconds.", () => Leave(true));
             if (kind != MatchKind.Watch) menu.Choice("Your alliance", "Blue starts on the left of the map, red on the right.", () => PlayOptions.Side.ToString(), _ => { PlayOptions.Side = PlayOptions.Side == Alliance.Blue ? Alliance.Red : Alliance.Blue; menu.Side.Clear(); ShowRobotName(); });
             if (kind != MatchKind.Solo) menu.Choice(kind == MatchKind.Watch ? "Red robots" : "Opponents", () => levels[PlayOptions.Opponents].about, () => levels[PlayOptions.Opponents].name, way => PlayOptions.Opponents = Next(PlayOptions.Opponents, way));
+            if (kind != MatchKind.Solo && levels.Defender) menu.Choice(kind == MatchKind.Watch ? "Red defense robot" : kind == MatchKind.Duel ? "Opponent plays defense" : "Opponents' defense robot", kind == MatchKind.Duel ? "A robot trained to stop you from scoring. It replaces the opponent above." : "One robot is trained to hold the other alliance back, and scores less.", () => PlayOptions.OpponentDefends ? "On" : "Off", _ => PlayOptions.OpponentDefends = !PlayOptions.OpponentDefends);
             if (kind == MatchKind.Team || kind == MatchKind.Watch) menu.Choice(kind == MatchKind.Watch ? "Blue robots" : "Teammates", () => levels[PlayOptions.Teammates].about, () => levels[PlayOptions.Teammates].name, way => PlayOptions.Teammates = Next(PlayOptions.Teammates, way));
+            if ((kind == MatchKind.Team || kind == MatchKind.Watch) && levels.Defender) menu.Choice(kind == MatchKind.Watch ? "Blue defense robot" : "Your defense robot", kind == MatchKind.Watch ? "One robot is trained to hold the other alliance back, and scores less." : "One of your teammates is trained to hold the opponents back, and scores less.", () => PlayOptions.TeammateDefends ? "On" : "Off", _ => PlayOptions.TeammateDefends = !PlayOptions.TeammateDefends);
             if (kind != MatchKind.Watch) ShowRobotName();
         }
 
@@ -377,6 +379,7 @@ namespace FrcRl.Show
 
             Ui.Show(display.Root, false);
             view.Target = null;
+            StartCoroutine(PrepareRobots(mine, kind == MatchKind.Duel));
             yield return Speak(kind switch { MatchKind.Duel => "welcome duel", MatchKind.Solo => "welcome solo", _ => "welcome" }, 1.5f);
             view.Target = watched;
             Ui.Show(display.Root, true);
@@ -394,11 +397,27 @@ namespace FrcRl.Show
             }
             field.enabled = true;
             driver.Active = true;
-            foreach (Robot r in field.Robots)
-                if (r != mine) ai.Play(r, levels[r.Alliance == (mine ? mine.Alliance : Alliance.Blue) ? PlayOptions.Teammates : PlayOptions.Opponents], kind == MatchKind.Duel);
+            foreach (Robot r in field.Robots) if (r != mine && !r.PlayedByPolicy) ai.Script(r);
             show.Booth.StartHorn();
             display.Count("GO!", "", 0.8f);
             Stage = GameStage.Playing;
+        }
+
+        /// <summary>Gives the AI robots their models during the introductions, one per frame, so the game does not freeze at the start.</summary>
+        IEnumerator PrepareRobots(Robot mine, bool duel)
+        {
+            foreach (Robot r in field.Robots.ToArray())
+            {
+                if (r == mine) continue;
+                bool ours = r.Alliance == (mine ? mine.Alliance : Alliance.Blue);
+                bool defends = levels.Defender && (ours ? PlayOptions.TeammateDefends : PlayOptions.OpponentDefends) && r == field.Robots.Last(o => o.Alliance == r.Alliance);
+                AiLevels.Level level = levels[ours ? PlayOptions.Teammates : PlayOptions.Opponents];
+                if (defends) ai.Defend(r, levels.Defender);
+                else if (level.Model(duel)) ai.Play(r, level, duel);
+                else continue; // scripted robots start with the match
+                yield return null;
+            }
+            ai.WarmUp();
         }
 
         /// <summary>Says a line and waits for it, or until the player skips.</summary>

@@ -21,9 +21,15 @@ namespace FrcRl.Show
 
         [SerializeField] Level[] levels = { new Level { name = "Scripted", about = "Follows hand-written rules instead of training. Steady, but predictable." } };
 
+        [Tooltip("Trained to play defense. Takes one robot's place when that is switched on")] [SerializeField] ModelAsset defender;
+
+        public ModelAsset Defender => defender;
         public int Count => levels.Length;
         public Level this[int i] => levels[Mathf.Clamp(i, 0, levels.Length - 1)];
-        public void Fill(Level[] all) => levels = all;
-
+        public void Fill(Level[] all, ModelAsset defense = null)
+        {
+            levels = all;
+            defender = defense;
+        }
     }
 }
