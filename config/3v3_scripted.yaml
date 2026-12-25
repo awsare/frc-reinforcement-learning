@@ -1,0 +1,41 @@
+# Stage 4: three robots against three scripted ones. The first stage with fouls, contact and somebody to beat.
+# mlagents-learn config/3v3_scripted.yaml --run-id 3v3_scripted --initialize-from 1v1
+#
+# Rewards are the real score difference plus winning. Fouls cost exactly the points they give away.
+behaviors:
+  Robot:
+    trainer_type: poca
+    hyperparameters:
+      batch_size: 2048
+      buffer_size: 40960
+      learning_rate: 0.0003
+      beta: 0.005
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: true
+      hidden_units: 256
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.995
+        strength: 1.0
+    time_horizon: 128
+    max_steps: 7000000
+    summary_freq: 50000
+    checkpoint_interval: 250000   # save a generation this often
+    keep_checkpoints: 10000       # and never delete one
+
+environment_parameters:
+  point_value: 0.1                # the same scale as earlier stages, so what they learned still fits
+  win_value: 5.0                  # winning is worth as much as 50 points
+
+env_settings:
+  env_path: build/windows/FrcRl.exe
+  num_envs: 4
+  env_args: ["-fields", "32", "-blue", "3", "-red", "3", "-redScripts"]
+
+engine_settings:
+  no_graphics: true

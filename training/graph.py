@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CHARTS = [
     ("Match/Total points", "Total points", "", "Per alliance, per match: cargo, hanging and fouls"),
     ("Match/Win rate", "Win rate", "%", "Against the scripted robots"),
+    ("Practice/Hang points", "Hang points in practice", "", "In matches that start with little time left"),
     ("Self-play/ELO", "Skill rating", "", "Elo against its own earlier generations"),
     ("Match/Cargo points", "Cargo points", "", "Per alliance, per match"),
     ("Match/Shooting accuracy", "Shooting accuracy", "%", "Shots that scored"),
@@ -131,10 +132,14 @@ if __name__ == "__main__":
 
         scores = averages(folder / "generations.csv")
         script = scores.pop("scripted")
-        charts = [{"title": title, "unit": "", "about": about, "reference": script[key], "fromZero": True,
+        same = "Every generation played the same matches"
+        final = [("points", "Final score by generation", ""), ("won", "Matches won by generation", "%"),
+                 ("cargo", "Cargo points by generation", ""), ("hang", "Hang points by generation", "")]
+        if script["opponent"] == 0:
+            del final[1]  # nobody to beat
+        charts = [{"title": title, "unit": unit, "about": same, "reference": script[key], "fromZero": True,
                    "points": sorted((int(player.rsplit("_", 1)[1]), a[key]) for player, a in scores.items())}
-                  for key, title, about in [("points", "Final score by generation", "Every generation played the same matches"),
-                                            ("cargo", "Cargo points by generation", "Every generation played the same matches")]] + charts
+                  for key, title, unit in final] + charts
     generations = sorted(int(p.stem.split("-")[1]) for p in (folder / "Robot").glob("Robot-*.onnx"))
     if len(generations) > 1 and generations[-1] - generations[-2] < 0.01 * generations[-1]:
         del generations[-2]  # the extra save when training ends

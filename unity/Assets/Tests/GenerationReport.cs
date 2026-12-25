@@ -14,7 +14,7 @@ namespace FrcRl.Tests
 {
     /// <summary>
     /// Not a test: plays every saved generation, and the scripts, through the same matches and writes the
-    /// results for training/graph.py. Started by training/report.py.
+    /// results for training/graph.py. The opponents are scripted, or a saved generation. Started by training/report.py.
     /// </summary>
     [Explicit]
     public class GenerationReport
@@ -26,7 +26,10 @@ namespace FrcRl.Tests
             string path = Environment.GetEnvironmentVariable("FRC_REPORT");
             string[] shape = (Environment.GetEnvironmentVariable("FRC_REPORT_MATCHES") ?? "1v0x4").Split('v', 'x');
             int blue = int.Parse(shape[0]), red = int.Parse(shape[1]), count = int.Parse(shape[2]);
-            ModelAsset[] models = Resources.LoadAll<ModelAsset>("Generations").OrderBy(m => m.name, StringComparer.Ordinal).ToArray();
+            string opponent = Environment.GetEnvironmentVariable("FRC_REPORT_OPPONENT");
+            string[] players = (Environment.GetEnvironmentVariable("FRC_REPORT_PLAYERS") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+            ModelAsset[] all = Resources.LoadAll<ModelAsset>("Generations").OrderBy(m => m.name, StringComparer.Ordinal).ToArray();
+            ModelAsset[] models = all.Where(m => players.Length == 0 || players.Contains(m.name)).ToArray();
 
             Time.captureDeltaTime = 0.3f;
             TrainingArena arena = null;
@@ -41,7 +44,8 @@ namespace FrcRl.Tests
 
             var lines = new List<string> { "player,seed,points,cargo,hang,fouls,shots,hits,opponent" };
             int playing = 0;
-            var scripts = new Lineup { robots = red, scripted = true };
+            var opponents = new Lineup { robots = red, scripted = string.IsNullOrEmpty(opponent) };
+            if (!opponents.scripted) opponents.model = all.First(m => m.name == opponent);
             foreach (ModelAsset model in models.Prepend(null))
                 for (int seed = 1; seed <= count; seed++)
                 {
@@ -50,7 +54,7 @@ namespace FrcRl.Tests
                     var lineup = new Lineup { robots = blue, scripted = !model, model = model };
                     bool counted = false;
                     playing++;
-                    arena.AddField(lineup, scripts, start, 1000f).MatchFinished += match =>
+                    arena.AddField(lineup, opponents, start, 1000f).MatchFinished += match =>
                     {
                         if (counted) return;
                         counted = true;

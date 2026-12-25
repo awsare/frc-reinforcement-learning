@@ -134,6 +134,32 @@ namespace FrcRl.Tests
         }
 
         [UnityTest]
+        [Timeout(200000)]
+        public IEnumerator SomeMatchesCanStartNearTheEnd([Values(0f, 0.5f, 1f)] float share)
+        {
+            Begin(16, Learners(1), Learners(0));
+            foreach (TrainingMatch m in arena.Matches)
+            {
+                m.EndgamePractice = share;
+                m.Field.Match.SkipTo(1f);
+            }
+            for (int i = 0; i < 1000 && arena.Matches.Any(m => m.MatchesPlayed == 0); i++) yield return new WaitForFixedUpdate();
+            Assert.That(arena.Matches.Select(m => m.MatchesPlayed), Is.All.EqualTo(1));
+            float[] left = arena.Matches.Select(m => m.Field.Match.TimeLeft).ToArray();
+            int late = left.Count(t => t < 100f);
+            Debug.Log($"RESULT practice share {share}: {late} of 16 started late, seconds left {string.Join(" ", left.Select(t => t.ToString("0")))}");
+            Assert.That(left.Where(t => t < 100f), Is.All.InRange(7f, 41f));
+            int inHangar = arena.Matches.Count(m => m.Field.HangarFor(Alliance.Blue).Contains(m.Field.transform.InverseTransformPoint(m.Field.Robots[0].Body.position), 1.3f));
+            if (share == 0f) Assert.That(late, Is.EqualTo(0));
+            else if (share == 1f)
+            {
+                Assert.That(late, Is.EqualTo(16));
+                Assert.That(inHangar, Is.InRange(4, 15), "about half should start at the hangar");
+            }
+            else Assert.That(late, Is.InRange(3, 13));
+        }
+
+        [UnityTest]
         public IEnumerator OneRobotCanTrainAlone()
         {
             Begin(2, Learners(1), Learners(0));

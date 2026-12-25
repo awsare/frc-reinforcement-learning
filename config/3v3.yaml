@@ -1,5 +1,9 @@
-# 3v3 self-play, the main experiment. See PLAN.md for what the rewards mean.
-# Fastest on this PC with 4 programs of 32 fields each.
+# Stage 5: 3v3 self-play, the main experiment. Both alliances are played by the policy: one side learns while
+# the other uses a saved version of it, and they swap. See PLAN.md for what the rewards mean.
+# mlagents-learn config/3v3.yaml --run-id 3v3 --initialize-from 3v3_scripted
+#
+# Rewards are the real score difference plus winning, nothing else. Fouls cost exactly the points they give
+# away, so any strategy within the rules is fine, including heavy defense.
 behaviors:
   Robot:
     trainer_type: poca
@@ -34,9 +38,8 @@ behaviors:
       initial_elo: 1200.0
 
 environment_parameters:
-  point_value: 0.02
-  win_value: 1.0
-  pickup_bonus: 0.0
+  point_value: 0.1                # the same scale as earlier stages, so what they learned still fits
+  win_value: 5.0                  # winning is worth as much as 50 points
 
 env_settings:
   env_path: build/windows/FrcRl.exe

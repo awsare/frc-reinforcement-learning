@@ -27,6 +27,12 @@ namespace FrcRl
         /// <summary>Early in training the shooter only works within this many degrees of facing the hub. 180 for no limit.</summary>
         public float AimLimit { get; set; } = 180f;
 
+        /// <summary>
+        /// Early in training a robot that starts lining up to climb cannot call it off. Lining up takes about ten
+        /// decisions in a row, so a beginner would hardly ever find out what a hang is worth.
+        /// </summary>
+        public bool FinishClimbs { get; set; }
+
         public Robot Robot => robot ? robot : robot = GetComponent<Robot>();
 
         public void Configure(BufferSensorComponent otherRobots, BufferSensorComponent looseCargo)
@@ -62,8 +68,12 @@ namespace FrcRl
             mask.SetActionEnabled(ShooterBranch, (int)ShooterAction.ShootUpper, canRelease && facingHub);
             mask.SetActionEnabled(ShooterBranch, (int)ShooterAction.ShootLower, canRelease && facingHub);
             mask.SetActionEnabled(ShooterBranch, (int)ShooterAction.Eject, canRelease);
-            mask.SetActionEnabled(ClimbBranch, (int)ClimbCommand.Low, robot.Climber.CanClimb(ClimbCommand.Low));
-            mask.SetActionEnabled(ClimbBranch, (int)ClimbCommand.Up, robot.Climber.CanClimb(ClimbCommand.Up));
+            bool low = robot.Climber.CanClimb(ClimbCommand.Low), up = robot.Climber.CanClimb(ClimbCommand.Up);
+            bool goingLow = robot.Climber.Goal == Rung.Low;
+            bool committed = FinishClimbs && robot.Climber.State == ClimbState.Aligning && (goingLow ? low : up);
+            mask.SetActionEnabled(ClimbBranch, (int)ClimbCommand.None, !committed);
+            mask.SetActionEnabled(ClimbBranch, (int)ClimbCommand.Low, low && (goingLow || !committed));
+            mask.SetActionEnabled(ClimbBranch, (int)ClimbCommand.Up, up && !(goingLow && committed));
         }
 
         float OffAim()

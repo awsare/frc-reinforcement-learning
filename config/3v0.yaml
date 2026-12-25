@@ -1,0 +1,55 @@
+# Stage 2: three robots with nobody to play against learn to share the field, the cargo and the hangar.
+# Starts from the lone robot: mlagents-learn config/3v0.yaml --run-id 3v0 --initialize-from solo
+#
+# Rewards are match points only, shared by the three robots. The lone robot stopped hanging, because alone it
+# scores about as much in the time a hang takes. With three robots there is less cargo for each, so a hang is
+# worth more, but one takes about ten climbing decisions in a row and is hardly ever tried by chance. So at
+# first a share of the matches starts with 7 to 35 seconds left and half the robots in their hangar, and a
+# robot that starts to climb has to finish. Both fade away.
+behaviors:
+  Robot:
+    trainer_type: poca
+    hyperparameters:
+      batch_size: 2048
+      buffer_size: 40960          # three robots fill it three times as fast
+      learning_rate: 0.0003
+      beta: 0.005
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: true
+      hidden_units: 256
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.995
+        strength: 1.0
+    time_horizon: 128
+    max_steps: 5000000
+    summary_freq: 50000
+    checkpoint_interval: 250000   # save a generation this often
+    keep_checkpoints: 10000       # and never delete one
+
+environment_parameters:
+  point_value: 0.1
+  win_value: 1.0
+  endgame_practice:               # share of matches that start near the end
+    curriculum:
+      - {name: mostly endgames, value: 0.7, completion_criteria: &at {measure: progress, behavior: Robot, threshold: 0.4, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: some endgames, value: 0.4, completion_criteria: {<<: *at, threshold: 0.65}}
+      - {name: few endgames, value: 0.2, completion_criteria: {<<: *at, threshold: 0.8}}
+      - {name: whole matches, value: 0.0}
+  finish_climbs:                  # 1 while a robot that starts to climb cannot call it off
+    curriculum:
+      - {name: climbs are finished, value: 1.0, completion_criteria: {<<: *at, threshold: 0.4}}
+      - {name: free to stop, value: 0.0}
+
+env_settings:
+  env_path: build/windows/FrcRl.exe
+  num_envs: 4
+  env_args: ["-fields", "32", "-blue", "3", "-red", "0"]
+
+engine_settings:
+  no_graphics: true

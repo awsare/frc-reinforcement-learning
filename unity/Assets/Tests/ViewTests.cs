@@ -139,6 +139,35 @@ namespace FrcRl.Tests
             Assert.That(MaskFor(robot).allowed[(1, 1)], Is.True, "no limit once training is under way");
         }
 
+        [UnityTest]
+        public IEnumerator EarlyInTrainingAStartedClimbCannotBeCalledOff([Values(ClimbCommand.Low, ClimbCommand.Up)] ClimbCommand climb)
+        {
+            Robot robot = field.Robots[0];
+            var agent = robot.GetComponent<RobotAgent>();
+            foreach (Robot r in field.Robots.ToArray()) if (r != robot) field.RemoveRobot(r);
+            ClearCargo();
+            field.Match.SkipTo(20f);
+            robot.Teleport(InHangar(Alliance.Blue, 1.7f, 1.4f), Facing(Vector3.right));
+            agent.FinishClimbs = true;
+            Assert.That(MaskFor(robot).allowed[(2, 0)], Is.True, "nobody has to start climbing");
+
+            robot.Command = new RobotCommand { climb = climb };
+            yield return Steps(2);
+            Mask lining = MaskFor(robot);
+            Assert.That(robot.Climber.State, Is.EqualTo(ClimbState.Aligning));
+            Assert.That(lining.allowed[(2, 0)], Is.False, "once lining up it has to go on");
+            Assert.That(lining.allowed[(2, (int)climb)], Is.True);
+            Assert.That(lining.allowed[(2, 3 - (int)climb)], Is.False, "to the rung it chose");
+
+            agent.FinishClimbs = false;
+            Mask later = MaskFor(robot);
+            Assert.That(later.allowed[(2, 0)] && later.allowed[(2, 1)] && later.allowed[(2, 2)], Is.True, "a trained robot is free to choose");
+
+            agent.FinishClimbs = true;
+            yield return Seconds(5f, () => { if (robot.Climber.OffFloor) Assert.That(MaskFor(robot).allowed[(2, 0)], Is.True, "off the floor it can stop"); });
+            Assert.That(robot.Climber.OffFloor, Is.True);
+        }
+
         /// <summary>
         /// A few lines standing in for a policy, given only what a policy gets. If this can play, the view
         /// and the choices carry enough to learn from.
