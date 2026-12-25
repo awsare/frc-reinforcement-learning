@@ -3,7 +3,8 @@
     python training/graph.py solo
     python training/graph.py solo --reference "Cargo points=90"    adds a line for the scripted robot
 
-Writes progress.html (the graphs) and progress.csv (every number) into the run's results folder.
+Writes progress.html (the graphs) and progress.csv (every number) into the run's results folder. After
+training/report.py, also shows how each generation did in the same matches as the scripted robot.
 """
 import argparse
 import csv
@@ -19,6 +20,7 @@ CHARTS = [
     ("Self-play/ELO", "Skill rating", "", "Elo against its own earlier generations"),
     ("Match/Cargo points", "Cargo points", "", "Per alliance, per match"),
     ("Match/Shooting accuracy", "Shooting accuracy", "%", "Shots that scored"),
+    ("Match/Aim error", "Aim error", "", "Metres off the middle of the hub, per shot. Lower is better"),
     ("Match/Cargo collected", "Cargo collected", "", "Own-color balls picked up per match"),
     ("Match/Hang points", "Hang points", "", "Per alliance, per match"),
     ("Match/Foul points given away", "Foul points given away", "", "Lower is better"),
@@ -124,7 +126,18 @@ if __name__ == "__main__":
     charts = [{"title": title, "unit": unit, "about": about, "points": logged[tag], "reference": references.get(title),
                "fromZero": tag.startswith("Match/")}
               for tag, title, unit, about in CHARTS if logged.get(tag)]
-    generations = [p for p in (folder / "Robot").glob("Robot-*.onnx")]
+    if (folder / "generations.csv").exists():
+        from report import averages
+
+        scores = averages(folder / "generations.csv")
+        script = scores.pop("scripted")
+        charts = [{"title": title, "unit": "", "about": about, "reference": script[key], "fromZero": True,
+                   "points": sorted((int(player.rsplit("_", 1)[1]), a[key]) for player, a in scores.items())}
+                  for key, title, about in [("points", "Final score by generation", "Every generation played the same matches"),
+                                            ("cargo", "Cargo points by generation", "Every generation played the same matches")]] + charts
+    generations = sorted(int(p.stem.split("-")[1]) for p in (folder / "Robot").glob("Robot-*.onnx"))
+    if len(generations) > 1 and generations[-1] - generations[-2] < 0.01 * generations[-1]:
+        del generations[-2]  # the extra save when training ends
     last = max(points[-1][0] for points in logged.values())
     data = {"run": o.run, "last": last, "generations": len(generations), "charts": charts}
     (folder / "progress.html").write_text(PAGE.replace("/*DATA*/", json.dumps(data).replace("</", "<\\/")), encoding="utf-8")

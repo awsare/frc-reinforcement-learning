@@ -24,6 +24,9 @@ namespace FrcRl
         /// <summary>Sideways, forward and turning, then intake, shooter and climb choices.</summary>
         public static ActionSpec Actions => new ActionSpec(3, new[] { 2, 4, 3 });
 
+        /// <summary>Early in training the shooter only works within this many degrees of facing the hub. 180 for no limit.</summary>
+        public float AimLimit { get; set; } = 180f;
+
         public Robot Robot => robot ? robot : robot = GetComponent<Robot>();
 
         public void Configure(BufferSensorComponent otherRobots, BufferSensorComponent looseCargo)
@@ -55,9 +58,19 @@ namespace FrcRl
         {
             bool onFloor = !Robot.Climber.OffFloor;
             mask.SetActionEnabled(IntakeBranch, 1, onFloor && robot.Held.Count < robot.Spec.capacity);
-            for (int i = 1; i < 4; i++) mask.SetActionEnabled(ShooterBranch, i, onFloor && robot.Held.Count > 0);
+            bool canRelease = onFloor && robot.Held.Count > 0, facingHub = AimLimit >= 180f || OffAim() <= AimLimit;
+            mask.SetActionEnabled(ShooterBranch, (int)ShooterAction.ShootUpper, canRelease && facingHub);
+            mask.SetActionEnabled(ShooterBranch, (int)ShooterAction.ShootLower, canRelease && facingHub);
+            mask.SetActionEnabled(ShooterBranch, (int)ShooterAction.Eject, canRelease);
             mask.SetActionEnabled(ClimbBranch, (int)ClimbCommand.Low, robot.Climber.CanClimb(ClimbCommand.Low));
             mask.SetActionEnabled(ClimbBranch, (int)ClimbCommand.Up, robot.Climber.CanClimb(ClimbCommand.Up));
+        }
+
+        float OffAim()
+        {
+            Vector3 toHub = robot.Field.Hub.transform.position - robot.Body.position;
+            toHub.y = 0f;
+            return Vector3.Angle(robot.Body.rotation * Vector3.forward, toHub);
         }
 
         public override void OnActionReceived(ActionBuffers actions)

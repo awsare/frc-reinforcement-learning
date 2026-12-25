@@ -44,21 +44,30 @@ namespace FrcRl
 
         public void Begin(int count, Lineup blue, Lineup red, int seed)
         {
-            Academy.Instance.AutomaticSteppingEnabled = false; // it would communicate on every physics step
             var random = new System.Random(seed);
-            int columns = Mathf.CeilToInt(Mathf.Sqrt(count * SpacingZ / SpacingX));
+            float full = template.GetComponent<Match>().Length;
             for (int i = 0; i < count; i++)
             {
-                GameObject copy = Instantiate(template, new Vector3(i % columns * SpacingX, 0f, i / columns * SpacingZ), Quaternion.identity, transform);
-                copy.name = $"Field {i + 1}";
-                copy.SetActive(true);
-                foreach (Rigidbody body in copy.GetComponentsInChildren<Rigidbody>()) body.interpolation = RigidbodyInterpolation.None;
-                var match = copy.AddComponent<TrainingMatch>();
                 // Spread the first matches over the clock so training always sees every part of a match.
-                float length = copy.GetComponent<Match>().Length * (i + (float)random.NextDouble()) / count;
-                match.Begin(blue, red, random.Next(), Mathf.Max(10f, length));
-                matches.Add(match);
+                float length = full * (i + (float)random.NextDouble()) / count;
+                AddField(blue, red, random.Next(), Mathf.Max(10f, length));
             }
+        }
+
+        /// <summary>Starts one more field beside the others.</summary>
+        public TrainingMatch AddField(Lineup blue, Lineup red, int seed, float firstMatchLength)
+        {
+            Academy.Instance.AutomaticSteppingEnabled = false; // it would communicate on every physics step
+            const int Columns = 8;
+            int i = matches.Count;
+            GameObject copy = Instantiate(template, new Vector3(i % Columns * SpacingX, 0f, i / Columns * SpacingZ), Quaternion.identity, transform);
+            copy.name = $"Field {i + 1}";
+            copy.SetActive(true);
+            foreach (Rigidbody body in copy.GetComponentsInChildren<Rigidbody>()) body.interpolation = RigidbodyInterpolation.None;
+            var match = copy.AddComponent<TrainingMatch>();
+            match.Begin(blue, red, seed, firstMatchLength);
+            matches.Add(match);
+            return match;
         }
 
         void FixedUpdate()

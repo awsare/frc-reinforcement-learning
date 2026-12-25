@@ -1,9 +1,20 @@
 {
-  "name": "FrcRl.Tests",
-  "rootNamespace": "FrcRl.Tests",
-  "references": ["FrcRl", "Unity.ML-Agents", "Unity.InputSystem", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
-  "overrideReferences": true,
-  "precompiledReferences": ["nunit.framework.dll"],
-  "autoReferenced": false,
-  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+    "name": "FrcRl.Tests",
+    "rootNamespace": "FrcRl.Tests",
+    "references": [
+        "FrcRl",
+        "Unity.ML-Agents",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Unity.InferenceEngine"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
 }

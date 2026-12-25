@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.InferenceEngine;
 using Unity.MLAgents;
+using Unity.MLAgents.Policies;
 using UnityEngine;
 
 namespace FrcRl
@@ -10,25 +13,28 @@ namespace FrcRl
     {
         public int robots;
         public bool scripted;
+        /// <summary>A saved generation to play with. Without one, the robots learn from the trainer.</summary>
+        public ModelAsset model;
     }
 
     /// <summary>
     /// Plays one field over and over for training: hands out rewards, ends the episode with the match, and
     /// starts the next one. Rewards go to the whole alliance: points gained minus points given up, plus
-    /// winning. A small pickup bonus for the robot itself can be switched on to get training started.
+    /// winning. A pickup bonus and guidance for the robot itself can be switched on to get training started.
     /// </summary>
     [RequireComponent(typeof(Field))]
     public class TrainingMatch : MonoBehaviour
     {
         readonly List<RobotAgent> agents = new List<RobotAgent>();
+        readonly List<Guidance> guides = new List<Guidance>();
         readonly SimpleMultiAgentGroup[] teams = { new SimpleMultiAgentGroup(), new SimpleMultiAgentGroup() };
         readonly float[] earned = new float[2];
         Field field;
         int lead; // blue minus red, at the last decision
-        float pointValue, winValue, pickupBonus;
+        float pointValue, winValue, pickupBonus, guidance, wildCost, aimLimit;
         bool wasCutShort;
 
-        class Tally { public int learners, pickups, shots, hits; }
+        class Tally { public int learners, pickups, shots, hits; public float miss; }
         readonly Tally[] tallies = { new Tally(), new Tally() };
 
         public Field Field => field;
@@ -38,6 +44,10 @@ namespace FrcRl
         public float Earned(Alliance alliance) => earned[(int)alliance];
         /// <summary>Team reward over the whole of the last match.</summary>
         public float[] LastEarned { get; } = new float[2];
+        /// <summary>Raised when a match is over, while its score is still up.</summary>
+        public event Action<TrainingMatch> MatchFinished;
+        /// <summary>Shots taken and scored by an alliance this match.</summary>
+        public (int shots, int hits) Shooting(Alliance side) => (tallies[(int)side].shots, tallies[(int)side].hits);
 
         /// <summary>Sets who plays. The first match can be cut short so that fields do not all finish together.</summary>
         public void Begin(Lineup blue, Lineup red, int seed, float firstMatchLength)
@@ -51,7 +61,12 @@ namespace FrcRl
                 {
                     robots[i].Driver.enabled = lineup.scripted && i < lineup.robots;
                     if (i >= lineup.robots) field.RemoveRobot(robots[i]);
-                    else if (!lineup.scripted) Learn(robots[i]);
+                    else
+                    {
+                        Tally tally = tallies[(int)side];
+                        robots[i].Shot += (_, ball) => tally.shots++;
+                        if (!lineup.scripted) Learn(robots[i], lineup.model);
+                    }
                 }
             }
             field.Seed(seed);
@@ -62,25 +77,50 @@ namespace FrcRl
             wasCutShort = firstMatchLength < field.Match.Length;
         }
 
-        void Learn(Robot robot)
+        void Learn(Robot robot, ModelAsset model)
         {
             var agent = robot.GetComponent<RobotAgent>();
+            if (model)
+            {
+                var behavior = robot.GetComponent<BehaviorParameters>();
+                behavior.InferenceDevice = InferenceDevice.Burst;
+                behavior.Model = model;
+                behavior.BehaviorType = BehaviorType.InferenceOnly;
+            }
             agent.enabled = true;
             agents.Add(agent);
+            var guide = new Guidance(robot);
+            guides.Add(guide);
+            Tally tally = tallies[(int)robot.Alliance];
+            robot.Shot += (_, ball) =>
+            {
+                tally.miss += guide.Miss(ball);
+                if (guidance > 0f) agent.AddReward(guidance * guide.Shot(ball, wildCost));
+            };
+            // Otherwise collecting pays without ever shooting: eject, and there is room for the next one.
+            robot.Ejected += (_, ball) => { if (ball.Alliance == robot.Alliance) agent.AddReward(-pickupBonus); };
             teams[(int)robot.Alliance].RegisterAgent(agent);
             robot.PickedUp += OnPickedUp;
-            robot.Shot += (_, ball) => tallies[(int)robot.Alliance].shots++;
             tallies[(int)robot.Alliance].learners++;
         }
 
-        void StartMatch()
+        /// <summary>Read before every decision, because the trainer sends them after the first match has begun.</summary>
+        void ReadSettings()
         {
             EnvironmentParameters settings = Academy.Instance.EnvironmentParameters;
             pointValue = settings.GetWithDefault("point_value", 0.02f);
             winValue = settings.GetWithDefault("win_value", 1f);
             pickupBonus = settings.GetWithDefault("pickup_bonus", 0f);
+            guidance = settings.GetWithDefault("guidance", 0f);
+            wildCost = settings.GetWithDefault("wild_shot_cost", 0f);
+            aimLimit = settings.GetWithDefault("aim_limit", 180f);
+        }
+
+        void StartMatch()
+        {
             field.ResetField();
-            foreach (Tally t in tallies) t.pickups = t.shots = t.hits = 0;
+            foreach (Guidance g in guides) g.Forget();
+            foreach (Tally t in tallies) { t.pickups = t.shots = t.hits = 0; t.miss = 0f; }
             lead = 0;
             earned[0] = earned[1] = 0f;
         }
@@ -88,6 +128,7 @@ namespace FrcRl
         /// <summary>Called just before each decision.</summary>
         public void Tick()
         {
+            ReadSettings();
             Match match = field.Match;
             int now = match.Total(Alliance.Blue) - match.Total(Alliance.Red);
             if (now != lead) Reward((now - lead) * pointValue);
@@ -99,7 +140,13 @@ namespace FrcRl
                 StartMatch();
             }
             // Between the buzzer and the last ball landing there is nothing to decide.
-            if (match.RobotsEnabled) foreach (RobotAgent a in agents) a.RequestDecision();
+            if (!match.RobotsEnabled) return;
+            for (int i = 0; i < agents.Count; i++)
+            {
+                if (guidance > 0f) agents[i].AddReward(guidance * guides[i].Step());
+                agents[i].AimLimit = aimLimit;
+                agents[i].RequestDecision();
+            }
         }
 
         void FinishMatch()
@@ -112,6 +159,7 @@ namespace FrcRl
             wasCutShort = false;
             foreach (SimpleMultiAgentGroup team in teams) team.EndGroupEpisode();
             MatchesPlayed++;
+            MatchFinished?.Invoke(this);
         }
 
         /// <summary>One side's gain is always the other's loss.</summary>
@@ -152,7 +200,11 @@ namespace FrcRl
                 stats.Add("Match/Hang points", match.HangPoints(side));
                 stats.Add("Match/Cargo collected", tally.pickups);
                 stats.Add("Match/Shots", tally.shots);
-                if (tally.shots > 0) stats.Add("Match/Shooting accuracy", tally.hits / (float)tally.shots);
+                if (tally.shots > 0)
+                {
+                    stats.Add("Match/Shooting accuracy", tally.hits / (float)tally.shots);
+                    stats.Add("Match/Aim error", tally.miss / tally.shots);
+                }
                 if (!contested) continue;
                 stats.Add("Match/Foul points given away", match.FoulPoints(other));
                 if (tallies[(int)other].learners > 0) continue;

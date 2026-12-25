@@ -60,6 +60,8 @@ namespace FrcRl
         public event Action<Robot, Cargo> PickedUp;
         /// <summary>Raised when the robot shoots, but not when it ejects.</summary>
         public event Action<Robot, Cargo> Shot;
+        /// <summary>Raised when the robot drops a ball back onto the floor.</summary>
+        public event Action<Robot, Cargo> Ejected;
         /// <summary>Position in the field's robot list.</summary>
         public int Index { get; private set; }
 
@@ -285,7 +287,7 @@ namespace FrcRl
             for (int i = 0; i < held.Count; i++) held[i].Store(slots[i]);
             ball.Release(position, velocity, this);
             nextShot = Time.fixedTime + spec.shotInterval;
-            if (action != ShooterAction.Eject) Shot?.Invoke(this, ball);
+            (action == ShooterAction.Eject ? Ejected : Shot)?.Invoke(this, ball);
         }
 
         /// <summary>

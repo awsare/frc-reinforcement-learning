@@ -24,6 +24,8 @@ if __name__ == "__main__":
         if match:
             found[int(match[1])] = path
     steps = sorted(found)
+    if len(steps) > 1 and steps[-1] - steps[-2] < 0.01 * steps[-1]:
+        del steps[-2]  # training also saves when it ends, often just after a regular save
     if not steps:
         raise SystemExit(f"no generations in {o.results / o.run / 'Robot'}")
     if o.most and len(steps) > o.most:

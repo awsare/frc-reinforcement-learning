@@ -125,6 +125,18 @@ namespace FrcRl.Tests
             Assert.That(full.allowed[(0, 1)], Is.False, "a full robot cannot intake");
             Assert.That(full.allowed[(1, 1)] && full.allowed[(1, 2)] && full.allowed[(1, 3)], Is.True);
             Assert.That(full.allowed[(2, 1)] && full.allowed[(2, 2)], Is.True, "in its hangar in the endgame it can hang");
+
+            var agent = robot.GetComponent<RobotAgent>();
+            agent.AimLimit = 15f;
+            Vector3 here = robot.Body.position;
+            foreach (float off in new[] { 10f, 20f, 180f })
+            {
+                robot.Teleport(new Vector3(here.x, 0f, here.z), Quaternion.LookRotation(new Vector3(-here.x, 0f, -here.z)) * Quaternion.Euler(0f, off, 0f));
+                Assert.That(MaskFor(robot).allowed[(1, 1)], Is.EqualTo(off < 15f), $"{off} degrees off, with a 15 degree limit");
+                Assert.That(MaskFor(robot).allowed[(1, 3)], Is.True, "it can always eject");
+            }
+            agent.AimLimit = 180f;
+            Assert.That(MaskFor(robot).allowed[(1, 1)], Is.True, "no limit once training is under way");
         }
 
         /// <summary>
@@ -193,6 +205,45 @@ namespace FrcRl.Tests
             Debug.Log($"RESULT tiny policy: {side} scored {field.Match.CargoPoints(side)} in 100 s. {trace}");
             Assert.That(field.Match.CargoPoints(side), Is.GreaterThan(20));
             Assert.That(field.Match.CargoPoints(side == Alliance.Blue ? Alliance.Red : Alliance.Blue), Is.Zero);
+        }
+
+        [Test]
+        public void GuidanceRewardsProgressAndTakesItBack()
+        {
+            Robot robot = field.Robots[0];
+            foreach (Robot r in field.Robots.ToArray()) if (r != robot) field.RemoveRobot(r);
+            robot.ResetRobot();
+            ClearCargo();
+            Cargo ball = field.Cargo.First(c => c.Alliance == Alliance.Blue);
+            field.Cargo.First(c => c.Alliance == Alliance.Red).Release(new Vector3(-5f, 0.12f, 0f), Vector3.zero);
+            ball.Release(new Vector3(-7f, 0.12f, 0f), Vector3.zero);
+            var guidance = new Guidance(robot);
+            float At(float x, float yaw)
+            {
+                robot.Teleport(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                return guidance.Step();
+            }
+
+            Assert.That(At(-3f, 90f), Is.Zero, "nothing to compare with yet");
+            Assert.That(At(-4f, 90f), Is.EqualTo(0.02f).Within(0.001f), "a metre closer to its own ball, ignoring the red one");
+            Assert.That(At(-4f, 270f), Is.Zero.Within(0.0001f), "nothing for turning toward cargo");
+            Assert.That(At(-3f, 90f), Is.EqualTo(-0.02f).Within(0.001f), "moving away gives it back");
+
+            robot.Load(ball);
+            Assert.That(At(-7f, 270f), Is.Zero, "a new goal starts fresh");
+            Assert.That(At(-5f, 90f), Is.EqualTo(0.14f).Within(0.001f), "closer to the hub and facing it");
+            Assert.That(At(-4f, 90f), Is.EqualTo(0.02f).Within(0.001f));
+            Assert.That(At(-2f, 90f), Is.Zero.Within(0.0001f), "no pull inside four metres");
+
+            float ShotHeading(float yaw, float wildCost = 0f)
+            {
+                ball.Release(new Vector3(-3f, 1f, 0f), Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 5f, 3f));
+                return guidance.Shot(ball, wildCost);
+            }
+            Assert.That(ShotHeading(90f), Is.EqualTo(0.15f).Within(0.001f), "straight at the hub");
+            Assert.That(ShotHeading(105f), Is.InRange(0.05f, 0.1f), "a near miss still earns something");
+            Assert.That(ShotHeading(270f), Is.Zero, "straight away from it");
+            Assert.That(ShotHeading(270f, 0.2f), Is.EqualTo(-0.03f).Within(0.001f), "unless wild shots cost something");
         }
     }
 }
