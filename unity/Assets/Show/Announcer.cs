@@ -9,14 +9,15 @@ namespace FrcRl.Show
     /// <summary>
     /// Follows the match and calls it over the arena speakers. Things worth saying are queued with an
     /// importance and an expiry, so it always talks about the best recent moment and never about old news.
+    /// Between lines it leaves room for the match: ordinary scoring waits out a pause, big moments only a short one.
     /// </summary>
     public class Announcer : MonoBehaviour
     {
         // How much a line matters. Higher ones win, and the top ones cut off small talk.
-        const int Chatter = 0, Small = 1, Play = 2, Big = 3, Clock = 4, Result = 5;
+        const int Chatter = 0, Play = 2, Big = 3, Clock = 4, Result = 5;
 
         class Wish { public string key; public int weight; public float expires; }
-        class Tally { public int row; public float lastScore = -99f, lastTold = -99f, pushing; }
+        class Tally { public int row; public float lastUpper = -99f, pushing; }
 
         [SerializeField] Field field;
         [SerializeField] AnnouncerLines lines;
@@ -30,10 +31,10 @@ namespace FrcRl.Show
         readonly List<Cargo> landed = new List<Cargo>();
         AudioSource source;
         int speaking = -1, leader, biggestGap;
-        float speechEnds, quietUntil, lastTime;
+        float speechEnds, quietUntil, lastTime, lastStanding;
         bool finished;
 
-        public static Talk Amount { get; set; } = Talk.Nonstop;
+        public static Talk Amount { get; set; } = Talk.KeyMoments;
         public static float Volume { get; set; } = 0.9f;
 
         /// <summary>Off while the menu is showing.</summary>
@@ -87,7 +88,6 @@ namespace FrcRl.Show
             tallies[r] = new Tally();
             r.Shot += Shot;
             r.PickedUp += PickedUp;
-            if (r.TryGetComponent(out RobotSound sound)) sound.Hit += Hit;
         }
 
         void Forget()
@@ -95,9 +95,10 @@ namespace FrcRl.Show
             wishes.Clear();
             shots.Clear();
             climbs.Clear();
-            foreach (Tally t in tallies.Values) (t.row, t.lastScore, t.lastTold, t.pushing) = (0, -99f, -99f, 0f);
+            foreach (Tally t in tallies.Values) (t.row, t.lastUpper, t.pushing) = (0, -99f, 0f);
             leader = biggestGap = 0;
             finished = false;
+            lastStanding = Time.time;
             lastTime = field.Match ? field.Match.TimeLeft : 0f;
         }
 
@@ -130,7 +131,7 @@ namespace FrcRl.Show
             Caption = line.text;
             lastSaid[key.Split('.')[0]] = Time.time;
             speechEnds = Time.time + (line.clip ? line.clip.length : 0f);
-            quietUntil = speechEnds + (Amount == Talk.Nonstop ? UnityEngine.Random.Range(0.25f, 0.9f) : UnityEngine.Random.Range(1.5f, 3f));
+            quietUntil = speechEnds + (Amount == Talk.Nonstop ? UnityEngine.Random.Range(1f, 2.5f) : UnityEngine.Random.Range(4f, 7f));
             Said?.Invoke(key, line.text);
             return line;
         }
@@ -151,27 +152,37 @@ namespace FrcRl.Show
             wishes.RemoveAll(w => Time.time > w.expires || w.weight < LeastWorthSaying);
             Wish best = null;
             foreach (Wish w in wishes) if (best == null || w.weight > best.weight || (w.weight == best.weight && w.expires > best.expires)) best = w;
-            bool free = !Speaking && Time.time > quietUntil;
             if (best == null)
             {
-                if (free && Time.time > quietUntil + 1.6f && field.Match.RobotsEnabled) SmallTalk();
+                if (!Speaking && field.Match.RobotsEnabled) FillSilence();
                 return;
             }
-            bool interrupt = Speaking && best.weight >= Big && speaking <= Small;
-            if (!free && !interrupt && !(best.weight >= Clock && !Speaking)) return;
+            bool ready = best.weight >= Clock ? !Speaking : best.weight == Big ? !Speaking && Time.time > speechEnds + (Amount == Talk.Nonstop ? 1f : 2.5f) : !Speaking && Time.time > quietUntil;
+            bool interrupt = Speaking && best.weight >= Big && speaking == Chatter;
+            if (!ready && !interrupt) return;
             wishes.Remove(best);
             Speak(best.key, best.weight);
         }
 
-        void SmallTalk()
+        /// <summary>After a long quiet stretch, says where the match stands. Only the talkative setting adds small talk.</summary>
+        void FillSilence()
         {
-            if (Amount != Talk.Nonstop) return;
-            Match m = field.Match;
-            int gap = Mathf.Abs(m.Total(Alliance.Blue) - m.Total(Alliance.Red));
-            bool close = !Solo && gap <= 6 && m.TimeLeft < 90f && UnityEngine.Random.value < 0.4f;
-            if (Solo && UnityEngine.Random.value < 0.5f) { quietUntil = Time.time + 4f; return; }
-            string key = close ? "chatter close" : "chatter";
-            if (lines.Has(key)) Speak(key, Chatter);
+            float quiet = Time.time - speechEnds;
+            if (!Solo && quiet > (Amount == Talk.Nonstop ? 5f : 9f) && Time.time - lastStanding > 28f && Standing() is string key)
+            {
+                lastStanding = Time.time;
+                Speak(key, Chatter);
+            }
+            else if (Amount == Talk.Nonstop && quiet > 6f && lines.Has("chatter")) Speak("chatter", Chatter);
+        }
+
+        /// <summary>A line for the score right now, or null when there is nothing to say about it yet.</summary>
+        string Standing()
+        {
+            int blue = field.Match.Total(Alliance.Blue), red = field.Match.Total(Alliance.Red), gap = Mathf.Abs(blue - red);
+            if (Amount < Talk.KeyMoments || blue + red < 14) return null;
+            string key = gap <= 6 ? "chatter close" : gap < 10 ? null : $"by {(gap >= 30 ? 30 : gap >= 20 ? 20 : 10)}.{(blue > red ? "Blue" : "Red")}";
+            return key != null && lines.Has(key) ? key : null;
         }
 
         // ---- Watching ----
@@ -192,14 +203,13 @@ namespace FrcRl.Show
                 Tally t = tallies[shot.by];
                 string name = Name(shot.by);
                 t.row++;
-                bool second = Time.time - t.lastScore < 2.5f;
-                t.lastScore = Time.time;
+                bool upper = goal == Goal.Upper, second = upper && Time.time - t.lastUpper < 2.5f; // the lines say how many points it was
+                if (upper) t.lastUpper = second ? -99f : Time.time;
                 wishes.RemoveAll(w => w.key == "score." + name);
-                if (goal == Goal.Lower) Want("low." + name, Small, 1.5f, 8f);
-                else if (shot.distance > 4.8f) Want("long." + name, Big, 2.5f, 15f);
-                else if (t.row >= 6 && t.row % 3 == 0) Want("streak." + name, Big, 2.5f, 20f);
+                if (shot.distance > 4.8f) Want("long." + name, Play, 2.5f, 15f);
+                else if (t.row >= 5 && t.row % 3 == 2) Want("streak." + name, Play, 2.5f, 20f);
                 else if (second) Want("double." + name, Play, 2.5f, 7f);
-                else Want("score." + name, Play, 1.6f);
+                else if (upper) Want("score." + name, Play, 1.4f);
             }
             WatchLead();
         }
@@ -211,38 +221,20 @@ namespace FrcRl.Show
             int blue = m.Total(Alliance.Blue), red = m.Total(Alliance.Red), gap = Mathf.Abs(blue - red), now = Math.Sign(blue - red);
             string ahead = now >= 0 ? "Blue" : "Red", behind = now >= 0 ? "Red" : "Blue";
             if (blue + red < 14) { if (now != 0) leader = now; return; }
-            if (now == 0) Want("tied", Big, 2.5f, 12f);
-            else if (leader != 0 && now != leader) Want("lead." + ahead, Big, 3f, 6f);
-            else if (biggestGap >= 14 && gap <= biggestGap / 2) { Want("comeback." + behind, Big, 3f, 25f); biggestGap = gap; }
-            else if (gap >= 30) Want("rout." + ahead, Play, 3f, 35f);
-            else if (gap >= 14) Want("ahead." + ahead, Play, 3f, 30f);
+            if (now == 0) Want("tied", Big, 4f, 20f);
+            else if (leader != 0 && now != leader) Want("lead." + ahead, Big, 4f, 12f);
+            else if (biggestGap >= 14 && gap <= biggestGap / 2) { Want("comeback." + behind, Big, 4f, 25f); biggestGap = gap; }
             if (now != 0 && now != leader) biggestGap = 0;
             if (now != 0) leader = now;
             biggestGap = Mathf.Max(biggestGap, gap);
         }
 
-        void PickedUp(Robot robot, Cargo ball)
-        {
-            shots.Remove(ball);
-            if (robot.Held.Count >= robot.Spec.capacity) Want("full." + Name(robot), Small, 1.2f, 7f);
-            else Want("pickup." + Name(robot), Small, 1f, 6f);
-        }
-
-        void Hit(Robot robot, Robot other, Vector3 at, float strength)
-        {
-            if (other == null || other.Alliance == robot.Alliance || strength < 0.55f) return;
-            // Both robots report the same hit. Credit the one driving into it.
-            Vector3 way = other.transform.position - robot.transform.position;
-            way.y = 0f;
-            float mine = Vector3.Dot(robot.DriveRequest, way.normalized), theirs = -Vector3.Dot(other.DriveRequest, way.normalized);
-            if (mine < 1f || mine < theirs) return;
-            Want("hit." + Name(robot), Play, 1.2f, 11f);
-        }
+        void PickedUp(Robot robot, Cargo ball) => shots.Remove(ball);
 
         void Foul(Alliance receiver, int points, string reason)
         {
-            if (reason.Contains("hangar")) Want("hangar foul." + receiver, Big, 4f, 5f);
-            else Want("foul." + receiver, Play, 3.5f, 10f);
+            if (reason.Contains("hangar")) Want("hangar foul." + receiver, Big, 5f, 8f);
+            else if (points == FieldSpec.FoulPoints) Want("foul points." + receiver, Big, 5f, 15f);
         }
 
         void Watch()
@@ -263,8 +255,7 @@ namespace FrcRl.Show
                 if (!tallies.ContainsKey(r)) Meet(r); // joined after the start
                 Climber c = r.Climber;
                 climbs.TryGetValue(r, out var before);
-                if (c.State == ClimbState.Aligning && before.state == ClimbState.Idle) Want("hangar." + Name(r), Play, 2f, 5f);
-                if (c.Rung > before.rung) Want($"climb.{c.Rung}.{Name(r)}", c.Rung == Rung.Low ? Play : Big, 4f);
+                if (c.Rung > before.rung) Want($"climb.{c.Rung}.{Name(r)}", Big, 7f);
                 climbs[r] = (c.State, c.Rung);
                 WatchDefense(r);
             }
@@ -277,7 +268,6 @@ namespace FrcRl.Show
                 shots.Remove(ball);
                 if (ball.Alliance != by.Alliance || ball.State == CargoState.InHub) continue;
                 tallies[by].row = 0;
-                if (m.RobotsEnabled) Want("miss." + Name(by), Play, 1.2f, 6f);
             }
 
             if (m.Phase == MatchPhase.Finished && !finished)

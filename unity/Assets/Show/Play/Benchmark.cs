@@ -38,6 +38,12 @@ namespace FrcRl.Show
             game.SetQuality(Quality.High);
             yield return new WaitForSeconds(1f);
             yield return Picture(folder, "1 menu");
+            Alliance side = PlayOptions.Side;
+            PlayOptions.Side = side == Alliance.Blue ? Alliance.Red : Alliance.Blue;
+            game.SendMessage("SetupMenu", MatchKind.Duel);
+            yield return new WaitForSeconds(0.8f);
+            yield return Picture(folder, "1 menu, other alliance");
+            PlayOptions.Side = side;
             foreach (var (page, name, what) in new (string, string, object)[] { ("SetupMenu", "2 setup", MatchKind.Team), ("SettingsMenu", "3 settings", (Action)(() => { })), ("ControlsMenu", "4 controls", null) })
             {
                 game.SendMessage(page, what, SendMessageOptions.DontRequireReceiver);
@@ -59,6 +65,19 @@ namespace FrcRl.Show
             yield return Picture(folder, "6 match");
             yield return new WaitForSeconds(9f);
             yield return Picture(folder, "7 match");
+            // The follow camera at a few places, driving back toward the driver stations.
+            int shot = 0;
+            foreach (Vector3 spot in new[] { new Vector3(-2.2f, 0f, 1.6f), new Vector3(-4.4f, 0f, -1.2f), new Vector3(-7.2f, 0f, 0.6f) })
+            {
+                Rigidbody body = game.Player.Body;
+                body.position = new Vector3(spot.x, body.position.y, spot.z);
+                for (float t = 0f; t < 0.6f; t += Time.deltaTime)
+                {
+                    if (spot.x > -7f) body.linearVelocity = new Vector3(spot.x, 0f, spot.z).normalized * 2.2f;
+                    yield return null;
+                }
+                yield return Picture(folder, $"7 camera {++shot}");
+            }
             match.SkipTo(30.5f);
             yield return new WaitForSeconds(1.4f);
             yield return Picture(folder, "8 endgame");

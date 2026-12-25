@@ -32,7 +32,7 @@ namespace FrcRl.Tests
             PlayOptions.Remember = false;
             PlayOptions.Side = Alliance.Blue;
             PlayOptions.View = PlayView.Chase;
-            PlayOptions.Talk = Talk.Nonstop;
+            PlayOptions.Talk = Talk.KeyMoments;
             Time.captureDeltaTime = Time.fixedDeltaTime;
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Generated/Play.unity", new LoadSceneParameters(LoadSceneMode.Single));
             yield return Find();
@@ -208,7 +208,6 @@ namespace FrcRl.Tests
             if (Object.FindAnyObjectByType<Announcer>().Lines.Count > 0)
             {
                 Assert.That(said, Has.Some.EqualTo("endgame"));
-                Assert.That(said.Count, Is.GreaterThan(5), "it should hardly stop talking");
                 Assert.That(said.Last(), Does.StartWith("win").Or.EqualTo("tie"));
             }
 
@@ -231,6 +230,7 @@ namespace FrcRl.Tests
                 for (int f = 0; f < 400 && game.Stage != GameStage.Playing; f++) yield return f % 20 < 3 ? Press(GamepadButton.South) : null;
                 Robot rival = field.Robots.First(r => r != game.Player);
                 Assert.That(rival.PlayedByPolicy, Is.EqualTo(levels[i].Model(true) != null), levels[i].name);
+                if (rival.PlayedByPolicy) Assert.That(rival.GetComponent<RobotAgent>().ShareCargo, Is.EqualTo(levels[i].share), levels[i].name);
                 game.Player.Teleport(new Vector3(-7.4f, 0f, -1.5f), Quaternion.identity); // out of the way
                 float far = 0f;
                 Vector3 last = rival.Body.position;
@@ -256,6 +256,7 @@ namespace FrcRl.Tests
         {
             Showroom stage = Object.FindAnyObjectByType<Showroom>();
             Assert.That(stage.Open, Is.True, "your robot should be behind the menu");
+            Assert.That(SoundBooth.FieldLevel, Is.LessThan(0.15f), "the robots behind the menu should be quiet");
             Assert.That(stage.GetComponentsInChildren<Collider>(true), Is.Empty);
             Assert.That(stage.GetComponentsInChildren<Rigidbody>(true), Is.Empty);
             Assert.That(stage.GetComponentsInChildren<Robot>(true), Is.Empty);
@@ -271,7 +272,34 @@ namespace FrcRl.Tests
             yield return StartMatch(2);
             stage = Object.FindAnyObjectByType<Showroom>();
             Assert.That(stage.Open, Is.False);
+            Assert.That(SoundBooth.FieldLevel, Is.EqualTo(1f));
             Assert.That(stage.GetComponentsInChildren<Renderer>(), Is.Empty, "nothing of the stage should show during a match");
+        }
+
+        [UnityTest]
+        public IEnumerator TheFollowCameraShowsTheFloorBehindTheRobot()
+        {
+            yield return StartMatch(2);
+            Robot me = game.Player;
+            Camera view = Camera.main;
+            foreach (Vector3 spot in new[] { new Vector3(-3f, 0f, 1f), new Vector3(-5.2f, 0f, -1.5f), new Vector3(-7.4f, 0f, 0.5f), new Vector3(1f, 0f, -3.2f), new Vector3(6f, 0f, 1.5f) })
+            {
+                me.Body.linearVelocity = me.Body.angularVelocity = Vector3.zero;
+                me.Body.position = new Vector3(spot.x, me.Body.position.y, spot.z);
+                yield return Frames(60);
+                Vector3 robot = me.Body.position, away = new Vector3(robot.x, 0f, robot.z).normalized;
+                Vector3 on = view.WorldToViewportPoint(robot);
+                Assert.That(on.x, Is.InRange(0.4f, 0.6f), $"robot at {spot}");
+                Assert.That(on.y, Is.InRange(0.2f, 0.7f), $"robot at {spot}");
+                // Balls up to 1.9 m behind it, or lying against the wall.
+                Vector3 ball = robot + away * 1.9f;
+                ball = new Vector3(Mathf.Clamp(ball.x, -FieldSpec.HalfLength + 0.12f, FieldSpec.HalfLength - 0.12f), FieldSpec.CargoRadius, Mathf.Clamp(ball.z, -FieldSpec.HalfWidth + 0.12f, FieldSpec.HalfWidth - 0.12f));
+                Vector3 low = view.WorldToViewportPoint(ball);
+                Assert.That(low.z, Is.GreaterThan(0f));
+                Assert.That(low.y, Is.GreaterThan(0.05f), $"ball behind the robot at {spot}");
+                Vector3 rim = view.WorldToViewportPoint(field.Hub.transform.position + Vector3.up * FieldSpec.UpperRimHeight);
+                Assert.That(rim.y, Is.LessThan(0.88f), $"the hub should stay below the score bar, from {spot}");
+            }
         }
 
         [UnityTest]
@@ -281,6 +309,31 @@ namespace FrcRl.Tests
             Assert.That(game.Player, Is.Null);
             Assert.That(field.Robots, Has.Count.EqualTo(6));
             Assert.That(field.Robots.All(r => r.Driver.enabled || r.PlayedByPolicy), Is.True);
+        }
+
+        /// <summary>A whole match between the strongest robots, because nothing gives the announcer more to say.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TheAnnouncerLeavesQuietStretches()
+        {
+            PlayOptions.Teammates = PlayOptions.Opponents = 3;
+            yield return StartMatch(3);
+            var announcer = Object.FindAnyObjectByType<Announcer>();
+            if (announcer.Lines.Count == 0) Assert.Ignore("The announcer has not been recorded");
+            var calls = new List<(string key, float start, float end)>();
+            announcer.Said += (key, words) => calls.Add((key, Time.time, Time.time + announcer.Lines.All.First(l => l.text == words).clip.length));
+            float from = Time.time;
+            while (field.Match.RobotsEnabled) yield return null;
+            float length = Time.time - from;
+            calls.RemoveAll(c => c.start >= from + length);
+            float talking = calls.Sum(c => Mathf.Min(c.end, from + length) - c.start) / length;
+            float[] quiet = calls.Zip(calls.Skip(1), (a, b) => b.start - a.end).ToArray();
+            string story = $"{calls.Count} lines in {length:0} s, talking {talking:P0} of the time, quiet between lines {quiet.Min():0.0} to {quiet.Max():0.0} s, average {quiet.Average():0.0}: "
+                + string.Join(", ", calls.GroupBy(c => c.key.Split('.')[0]).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"));
+            Debug.Log("RESULT announcer: " + story);
+            Assert.That(length, Is.GreaterThan(130f));
+            Assert.That(talking, Is.InRange(0.1f, 0.42f), story);
+            Assert.That(quiet.Count(q => q >= 4f), Is.GreaterThanOrEqualTo(6), story);
+            Assert.That(quiet.Average(), Is.GreaterThan(3.5f), story);
         }
 
         [UnityTest]
@@ -293,10 +346,10 @@ namespace FrcRl.Tests
             Assert.That(names.Distinct().Count(), Is.EqualTo(6));
             var missing = new List<string>();
             foreach (string n in names)
-                foreach (string k in new[] { "score", "double", "streak", "long", "low", "miss", "pickup", "full", "hit", "defense", "hangar", "climb.Low", "climb.Mid", "climb.High", "climb.Traversal", "intro" })
+                foreach (string k in new[] { "score", "double", "streak", "long", "defense", "climb.Low", "climb.Mid", "climb.High", "climb.Traversal", "intro" })
                     if (!lines.Has($"{k}.{n}")) missing.Add($"{k}.{n}");
             foreach (string a in new[] { "Blue", "Red" })
-                foreach (string k in new[] { "lead", "ahead", "rout", "comeback", "foul", "hangar foul", "win", "win close", "win big" })
+                foreach (string k in new[] { "lead", "by 10", "by 20", "by 30", "comeback", "foul points", "hangar foul", "win", "win close", "win big" })
                     if (!lines.Has($"{k}.{a}")) missing.Add($"{k}.{a}");
             foreach (string k in new[] { "welcome", "welcome duel", "welcome solo", "countdown", "tied", "minute", "endgame", "ten", "tie", "solo end", "chatter", "chatter close" })
                 if (!lines.Has(k)) missing.Add(k);

@@ -45,6 +45,57 @@ namespace FrcRl.Tests
             for (int i = 0; i < a.Length; i++) Assert.That(a[i], Is.EqualTo(b[i]).Within(0.002f), $"{what}, value {i}");
         }
 
+        [UnityTest]
+        public IEnumerator PartnersShareOutLooseCargo()
+        {
+            Robot[] blues = field.Robots.Where(r => r.Alliance == Alliance.Blue).ToArray();
+            Cargo[] ours = field.Cargo.Where(c => c.Alliance == Alliance.Blue).ToArray();
+            Cargo theirs = field.Cargo.First(c => c.Alliance == Alliance.Red);
+            foreach (Robot r in field.Robots) r.ResetRobot();
+            foreach (Cargo c in field.Cargo) c.HoldInHub(Vector3.zero);
+            CargoClaims claims = field.ClaimsFor(Alliance.Blue);
+            void Put(Robot r, float x, float z) => r.Teleport(new Vector3(x, 0f, z), Quaternion.identity);
+            void Drop(Cargo c, float x, float z) => c.Release(new Vector3(x, FieldSpec.CargoRadius, z), Vector3.zero);
+
+            // Two robots with room for two each, and a full one right beside the balls.
+            Put(blues[0], -6f, -3f);
+            Put(blues[1], -6f, 2f);
+            Put(blues[2], -4f, 0.8f);
+            blues[2].Load(ours[9]);
+            blues[2].Load(ours[10]);
+            Drop(ours[0], -5f, -3f);
+            Drop(ours[1], -5f, -2f);
+            Drop(ours[2], -5f, 0f);
+            Drop(theirs, -5f, 2f);
+            yield return new WaitForFixedUpdate();
+            Assert.That(new[] { claims.Owner(ours[0]), claims.Owner(ours[1]) }, Is.All.EqualTo(blues[0]), "the nearest two");
+            Assert.That(claims.Owner(ours[2]), Is.EqualTo(blues[1]), "the other robot gets what is left, the full one nothing");
+            Assert.That(claims.Owner(theirs), Is.Null, "opponents' cargo is not shared out");
+
+            // A little closer is not enough to take over a claim, much closer is.
+            Put(blues[0], -6f, -8f);
+            Put(blues[1], -5f, 1.6f);
+            Drop(ours[0], -7f, 3.4f);
+            Drop(ours[1], -7f, 3.2f);
+            yield return new WaitForFixedUpdate();
+            Robot[] kept = { claims.Owner(ours[0]), claims.Owner(ours[1]), claims.Owner(ours[2]) };
+            Assert.That(kept.Count(r => r == blues[1]), Is.EqualTo(2), "no more than it has room for");
+
+            foreach (Cargo c in ours.Take(2)) c.HoldInHub(Vector3.zero);
+            Put(blues[0], -5f, -1.9f);
+            Put(blues[1], -5f, 2f);
+            field.ClaimsFor(Alliance.Blue).Clear();
+            yield return new WaitForFixedUpdate();
+            Assert.That(claims.Owner(ours[2]), Is.EqualTo(blues[0]), "closer");
+            Put(blues[1], -5f, 1.7f);
+            yield return new WaitForFixedUpdate();
+            Assert.That(claims.Owner(ours[2]), Is.EqualTo(blues[0]), "keeps its claim");
+            Put(blues[1], -5f, 1.2f);
+            yield return new WaitForFixedUpdate();
+            Assert.That(claims.Owner(ours[2]), Is.EqualTo(blues[1]), "clearly closer now");
+            Assert.That(field.GetComponentsInChildren<RobotAgent>(true).Any(a => a.ShareCargo), Is.False, "off unless asked for");
+        }
+
         [Test]
         public void BothAlliancesSeeTheSameThingInMirroredPositions([Values(1, 2, 3)] int seed)
         {

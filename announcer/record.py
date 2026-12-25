@@ -39,7 +39,7 @@ if a.list:
 voice = ChatterboxTTS.from_pretrained("cuda")
 print(f"loaded, {torch.cuda.max_memory_allocated() / 1e9:.1f} GB", flush=True)
 start, sound = time.time(), 0.0
-for n, (name, key, heat, text) in enumerate(lines):
+for n, (name, key, heat, text, _) in enumerate(lines):
     for take in range(a.first, a.first + a.takes):
         path = a.folder / f"{name}~{take}.wav"
         if path.exists():

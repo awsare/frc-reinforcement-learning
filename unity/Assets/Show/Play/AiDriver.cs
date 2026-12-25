@@ -24,9 +24,9 @@ namespace FrcRl.Show
             robot.Driver.enabled = true;
         }
 
-        public void Play(Robot robot, AiLevels.Level level, bool duel) => Play(robot, level.Model(duel), level.sure);
+        public void Play(Robot robot, AiLevels.Level level, bool duel) => Play(robot, level.Model(duel), level.sure, level.share);
 
-        void Play(Robot robot, ModelAsset model, bool sure)
+        void Play(Robot robot, ModelAsset model, bool sure, bool share)
         {
             if (model == null) { Script(robot); return; }
             Release(robot);
@@ -37,6 +37,7 @@ namespace FrcRl.Show
             behavior.Model = model;
             behavior.BehaviorType = BehaviorType.InferenceOnly;
             var agent = robot.GetComponent<RobotAgent>();
+            agent.ShareCargo = share;
             agent.enabled = true;
             trained.Add(agent);
         }

@@ -23,6 +23,7 @@ namespace FrcRl
         Referee referee;
         NavGrid map;
         readonly NavGrid[] mapsAvoiding = new NavGrid[2];
+        readonly CargoClaims[] claims = new CargoClaims[2];
         System.Random random;
         bool wasReset;
 
@@ -39,6 +40,9 @@ namespace FrcRl
         public NavGrid Map => map ??= new NavGrid(this);
         /// <summary>The same, but staying clear of one alliance's hangar.</summary>
         public NavGrid MapAvoiding(Alliance hangar) => mapsAvoiding[(int)hangar] ??= new NavGrid(this, HangarFor(hangar));
+
+        /// <summary>Which robot each loose ball of an alliance is meant for. Worked out when first asked.</summary>
+        public CargoClaims ClaimsFor(Alliance alliance) => claims[(int)alliance] ??= new CargoClaims(this, alliance);
 
         void Awake()
         {
@@ -102,6 +106,7 @@ namespace FrcRl
             Hub.Clear();
             referee.Clear();
             foreach (Hangar h in hangars) h.Clear();
+            foreach (CargoClaims c in claims) c?.Clear();
             foreach (Robot r in robots) r.ResetRobot();
             for (int i = 0; i < cargo.Count; i++)
                 cargo[i].Release(transform.TransformPoint(cargoStarts[i]), Vector3.zero);

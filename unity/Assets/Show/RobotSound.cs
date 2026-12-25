@@ -53,9 +53,9 @@ namespace FrcRl.Show
             float strain = robot.DriveRequest.magnitude > 1f ? Mathf.Clamp01(1f - speed / robot.DriveRequest.magnitude) * 0.5f : 0f;
             float follow = 1f - Mathf.Exp(-10f * Time.deltaTime), k = Mathf.Clamp01(speed / robot.Spec.maxSpeed);
             motor.pitch = Mathf.Lerp(motor.pitch, 0.45f + 1.35f * k + 0.25f * strain, follow);
-            motor.volume = Mathf.Lerp(motor.volume, speed < 0.05f && strain < 0.05f ? 0f : 0.08f + 0.20f * k + 0.14f * strain, follow);
+            motor.volume = Mathf.Lerp(motor.volume, speed < 0.05f && strain < 0.05f ? 0f : (0.08f + 0.20f * k + 0.14f * strain) * SoundBooth.FieldLevel, follow);
             whine.pitch = 0.3f + 1.1f * look.Flywheel;
-            whine.volume = 0.055f * look.Flywheel;
+            whine.volume = 0.055f * look.Flywheel * SoundBooth.FieldLevel;
         }
 
         void OnCollisionEnter(Collision c)

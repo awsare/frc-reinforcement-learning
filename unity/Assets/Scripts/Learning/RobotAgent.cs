@@ -33,6 +33,12 @@ namespace FrcRl
         /// </summary>
         public bool FinishClimbs { get; set; }
 
+        /// <summary>
+        /// Hides loose balls of the robot's own color that a partner is closer to, so an alliance spreads out. Partners
+        /// driven by a person or a script count too. Off in training, so a policy has not seen it before.
+        /// </summary>
+        public bool ShareCargo { get; set; }
+
         public Robot Robot => robot ? robot : robot = GetComponent<Robot>();
 
         public void Configure(BufferSensorComponent otherRobots, BufferSensorComponent looseCargo)
@@ -51,9 +57,11 @@ namespace FrcRl
                 RobotView.Other(robot, r, other);
                 others.AppendObservation(other);
             }
+            CargoClaims claims = ShareCargo ? robot.Field.ClaimsFor(robot.Alliance) : null;
             foreach (Cargo c in robot.Field.Cargo)
             {
                 if (c.State != CargoState.Free) continue;
+                if (claims != null && claims.Owner(c) is Robot owner && owner != robot) continue;
                 RobotView.Ball(robot, c, ball);
                 cargo.AppendObservation(ball);
             }

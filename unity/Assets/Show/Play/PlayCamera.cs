@@ -3,18 +3,21 @@ using UnityEngine;
 namespace FrcRl.Show
 {
     /// <summary>
-    /// The game's camera. Chase sits behind a robot and looks past it at the middle of the field. There is
-    /// also a driver station view, a broadcast view, and slow crane shots for the menu and introductions.
+    /// The game's camera. Chase sits behind a robot and looks past it at the middle of the field, far enough
+    /// back to show the floor behind the robot too. There is also a driver station view, a broadcast view,
+    /// and slow crane shots for the menu and introductions.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public class PlayCamera : MonoBehaviour
     {
+        const float FieldView = 60f;
+
         [SerializeField] CutawayWall[] walls;
         [SerializeField] Showroom stage;
 
         Camera lens;
         Vector3 smoothed, velocity, look, lookVelocity;
-        float shake, seed;
+        float shake, seed, retreat, retreatVelocity;
         bool cut = true;
         PlayView shown;
         Robot last;
@@ -68,17 +71,30 @@ namespace FrcRl.Show
         void Chase(out Vector3 position, out Quaternion rotation, out float field)
         {
             Vector3 robot = Follow(Target.transform.position, 0.10f);
-            ViewCamera.FollowPose(robot, out position, out rotation);
-            // With the hangar's beams in the way, look over them instead.
-            float over = Mathf.SmoothStep(0f, 1f, 1f - FromHangar(position) / 0.9f) * Mathf.SmoothStep(0f, 1f, FromHangar(robot) / 0.7f);
-            if (over > 0f)
-            {
-                Vector3 at = position + rotation * Vector3.forward * 4.5f;
-                position.y += 1.5f * over;
-                rotation = Quaternion.LookRotation(at - position);
-            }
+            Vector3 outward = new Vector3(robot.x, 0f, robot.z);
+            outward = outward.sqrMagnitude > 0.01f ? outward.normalized : Vector3.back;
+            // Driving toward the camera pulls it back, to show what is coming.
+            float toward = Target.Climber.OffFloor ? 0f : Mathf.Clamp01(Vector3.Dot(Target.Body.linearVelocity, outward) / 2.5f);
+            retreat = cut ? toward : Mathf.SmoothDamp(retreat, toward, ref retreatVelocity, 0.45f);
+            float behind = Mathf.Max(0.9f, Mathf.Min(2f + 1.5f * retreat, RoomBehind(robot, outward) + 0.35f));
+            float back = 3.5f + 0.72f * behind, up = 2.05f + 0.52f * behind;
+            position = robot + outward * back;
+            // With the hangar's beams in the way, look over them.
+            up += 2f * Mathf.SmoothStep(0f, 1f, 1f - FromHangar(position) / 0.9f) * Mathf.SmoothStep(0f, 1f, FromHangar(robot) / 0.7f);
+            position.y = robot.y + up;
+            // Tilted so the farthest floor worth seeing is just above the bottom of the picture.
+            float tilt = Mathf.Atan2(up, back - behind) - Mathf.Atan(0.80f * Mathf.Tan(FieldView * 0.5f * Mathf.Deg2Rad));
+            rotation = Quaternion.LookRotation(-outward) * Quaternion.Euler(tilt * Mathf.Rad2Deg, 0f, 0f);
             float speed = Target.Climber.OffFloor ? 0f : Target.Body.linearVelocity.magnitude / Target.Spec.maxSpeed;
-            field = ViewCamera.FollowFieldView + 5f * speed; // a hint of speed
+            field = FieldView + 4f * speed; // a hint of speed
+        }
+
+        /// <summary>Floor between a robot and the edge of the field, going away from the middle.</summary>
+        static float RoomBehind(Vector3 robot, Vector3 outward)
+        {
+            float x = Mathf.Abs(outward.x) > 0.001f ? (FieldSpec.HalfLength - Mathf.Abs(robot.x)) / Mathf.Abs(outward.x) : 99f;
+            float z = Mathf.Abs(outward.z) > 0.001f ? (FieldSpec.HalfWidth - Mathf.Abs(robot.z)) / Mathf.Abs(outward.z) : 99f;
+            return Mathf.Max(0f, Mathf.Min(x, z));
         }
 
         /// <summary>Distance on the floor to the nearest hangar, 0 inside it.</summary>

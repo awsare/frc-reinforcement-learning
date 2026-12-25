@@ -16,7 +16,7 @@ namespace FrcRl.EditorTools
     {
         const string Folder = "Assets/Config/Models";
 
-        [Serializable] class Entry { public string name, about, team, duel; public bool sure; }
+        [Serializable] class Entry { public string name, about, team, duel; public bool sure, share; }
         [Serializable] class Ladder { public Entry[] levels; }
 
         [MenuItem("FRC/Update Difficulty Levels")]
@@ -41,7 +41,7 @@ namespace FrcRl.EditorTools
             AssetDatabase.Refresh();
 
             AiLevels levels = SceneBuilder.Levels();
-            levels.Fill(ladder.levels.Select(l => new AiLevels.Level { name = l.name, about = l.about, team = Load(l.team), duel = Load(l.duel), sure = l.sure }).ToArray());
+            levels.Fill(ladder.levels.Select(l => new AiLevels.Level { name = l.name, about = l.about, team = Load(l.team), duel = Load(l.duel), sure = l.sure, share = l.share }).ToArray());
             EditorUtility.SetDirty(levels);
             AssetDatabase.SaveAssets();
             Debug.Log($"Difficulty: {levels.Count} levels, {wanted.Length} generations");

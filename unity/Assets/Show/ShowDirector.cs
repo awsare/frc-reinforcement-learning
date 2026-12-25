@@ -23,12 +23,20 @@ namespace FrcRl.Show
         readonly Rung[] rungs = new Rung[16];
         MaterialPropertyBlock block;
         MatchPhase lastPhase;
-        bool wasEndgame;
+        bool wasEndgame, loud = true;
 
         public SoundBooth Booth => booth;
         public Effects Effects => effects;
         /// <summary>False while the menu is up, so the demo match behind it stays quiet.</summary>
-        public bool Loud { get; set; } = true;
+        public bool Loud
+        {
+            get => loud;
+            set
+            {
+                loud = value;
+                SoundBooth.FieldLevel = loud ? 1f : 0.08f;
+            }
+        }
 
         public void Configure(Field target, Crowd audience, LightShow show, SoundBooth sounds, Effects fx, Renderer[] upper, Renderer[] lower)
         {

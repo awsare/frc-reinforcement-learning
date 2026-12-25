@@ -16,6 +16,8 @@ namespace FrcRl.Show
 
         /// <summary>0 to 1. Turns the audience down while the announcer talks.</summary>
         public float Duck { get; set; }
+        /// <summary>0 to 1. How loud robots, shots and hits are. Low behind the menu.</summary>
+        public static float FieldLevel { get; set; } = 1f;
         /// <summary>0 to 1. Set by the options menu.</summary>
         public static float Volume { get => AudioListener.volume; set => AudioListener.volume = Mathf.Clamp01(value); }
 
@@ -95,7 +97,7 @@ namespace FrcRl.Show
             s.pitch = pitch;
             s.clip = clip;
             s.loop = false;
-            s.volume = volume;
+            s.volume = volume * FieldLevel;
             s.Play();
         }
     }

@@ -130,7 +130,9 @@ The original plan was 1 robot, 3v0, 1v1, 3v3 against scripts, then self-play. Wh
 | 1. One robot, no opponents | `solo`, 10 million steps | nothing | Used |
 | 2. Three robots, no opponents | `3v0`, 2 million | `solo` | Dropped: no improvement, and no hanging |
 | 3. 3v3 against scripts, with some 1v1 fields | `3v3_scripted2`, 6 million | `solo` | Used |
-| 4. Self-play, with some 1v1 and some scripted opponents | `3v3_3`, then two runs from its 5-million-step generation | `3v3_scripted2` | Still training |
+| 4. Self-play, with some 1v1 and some scripted opponents | `3v3_3`, 5 of its 9.9 million steps | `3v3_scripted2` | Used |
+| 5. More self-play, 60% of the reward shared | `3v3_5`, 18 million | `3v3_3` | Used. The strongest robots so far |
+| 6. Learning when to hang, with cargo sharing | `3v3_6`, 5 million | `3v3_5` | Training |
 
 The observation and action layout stays fixed from stage 1, with absent robots left out of the list, so weights carry over.
 
@@ -169,7 +171,7 @@ frc-rl/
 | 3 (done) | Scripted scorer and defender, random starts | A full 3v3 scripted match runs without errors |
 | 4 (done) | Agent and **speed benchmark** | Steps per second measured in a headless build with multiple fields |
 | 5 (done) | Stage 1 | One trained robot outscores the scripted scorer (82-96 cargo points alone) |
-| 6 (**not reached**) | Stage 3 | Trained team beats scripted bots in over 80% of 200 matches |
+| 6 (reached in 128 matches, to be confirmed) | Stages 3 to 5 | Trained team beats scripted bots in over 80% of 200 matches |
 | 7 (in progress) | Stage 4 | Newest policy beats older snapshots, not just its latest opponent |
 | 8 | Strategy analysis | Heatmaps, cycle times, defense time and replays |
 
@@ -200,7 +202,7 @@ frc-rl/
 - It stopped hanging, and did not start again once the bonuses for collecting and aiming ended. Alone, that costs it almost nothing: it scores nearly as much in those seconds as a hang pays (+2.4 +-3.1 points when the script took over to hang).
 - With three robots hanging is worth more, because they share the same 11 balls. Later stages practice it on purpose at first: some matches start near the end, and a robot that begins lining up has to finish.
 
-**Milestone 6: trained teams still lose to the scripted ones in 3v3.** `3v3_scripted2` against the scripted robots, 32 matches in 3v3 and 40 in 1v1. "Usual" picks moves with some randomness, as in training; "best move" always plays the move the robot rates highest.
+**Milestone 6, first attempt: trained teams lost to the scripted ones in 3v3.** `3v3_scripted2` against the scripted robots, 32 matches in 3v3 and 40 in 1v1. "Usual" picks moves with some randomness, as in training; "best move" always plays the move the robot rates highest.
 
 | Training steps | 3v3 points, usual | 3v3 points, best move | 3v3 wins, best move | 1v1 wins, usual | 1v1 wins, best move |
 |---|---|---|---|---|---|
@@ -216,6 +218,34 @@ What did not work, and what fixed it:
 - **More self-play was not always better.** At 5 million steps `3v3_3` won 28.5 of 40 matches against the version it started from. After that its shooting got worse (1v1 accuracy 76% at 7 million, 70% at 9 million) while 3v3 points held, so it was stopped at 9.9 million.
 
 Where the points are lost in 3v3, for `3v3_3` at 7 to 9 million steps against a scripted team: 65-66% accuracy instead of 96%, about 16 hang points instead of 33, and 12-17 points given away by touching opponents in their hangar instead of about 2. The robots take more shots than the script (84-89 against 77), so collecting is not the problem.
+
+**Milestone 6, second attempt: more self-play and cargo sharing.** `3v3_5` against the scripted robots, always playing its best move, 64 matches a row on the same layouts unless noted:
+
+| Robots | Points | Opponent | Won |
+|---|---|---|---|
+| 12 million steps | 174.6 +-2.9 | 172.8 | 41 of 64 |
+| 12 million, sharing cargo | 185.6 +-2.0 | 167.3 | 53.5 of 64 |
+| 18 million, sharing cargo | 192.3 +-1.5 | 167.7 | 57.5 of 64 |
+| 18 million, sharing cargo, 64 other layouts | 195.4 +-1.6 | 167.5 | 62 of 64 |
+| Scripted team in the same place | 180.2 +-1.0 | 165.1 | 58 of 64 |
+
+These layouts were also used to choose between generations, so the final number comes from matches on new ones.
+
+**Cargo sharing.** Partners run the same policy and see the same balls, so they often went for the same one, collided and got stuck. `CargoClaims` gives each loose ball to the nearest partner with room for it and hides it from the others. This is a hand-written rule, not something they learned.
+
+| Level in the game | Points without | Points with | Robot-seconds stuck on a partner |
+|---|---|---|---|
+| Rookie | 20.8 | 24.3 (+3.5 +-1.7) | 8.9 to 3.2 |
+| Regional | 76.3 | 89.3 (+13.0 +-2.6) | 21.9 to 0.3 |
+| Championship | 121.6 | 138.8 (+17.3 +-5.1) | 47.8 to 4.1 |
+| `3v3_scripted2`, 6 million | 126.2 | 151.9 (+25.7 +-4.6) | 40.6 to 1.0 |
+| `3v3_5`, 12 million | 174.6 | 185.6 (+10.9 +-3.5) | 11.8 to 0.6 |
+
+The cost: Rookie and Regional robots follow balls into the opponents' hangar more often, which gives away 8 to 12 more points a match.
+
+**Where points are still lost**, for `3v3_5` at 12 million steps with sharing:
+- **Hanging.** About 11 points a match instead of 33. Most robots never go to their hangar. When the scripted climb took over just in time, the lead grew by 13.4 +-2.8 points and they won 64 of 64. That rule is not in the game (your choice): `3v3_6` tries to teach it instead.
+- **Accuracy.** 86% on their own cargo instead of 96%. A tenth of their shots go more than 0.5 m wide and cause 58% of the misses. Holding those back raised accuracy but not clearly the lead (+1 to +2, +-3), so it is not used.
 
 ## 5. Finding strategies
 - **Metrics:** points, cycle time, hang start time and rung, accuracy, opposing cargo held, contact time, fouls drawn and committed.
@@ -250,11 +280,11 @@ Where the points are lost in 3v3, for `3v3_3` at 7 to 9 million steps against a 
 |---|---|
 | Matches | 3v3 with two AI teammates, 1v1, solo practice, or watching the AI |
 | Controls | Controller, or keyboard and mouse. Hold to auto-aim; shots wait until the robot is lined up |
-| Difficulty | Saved training generations, set in `config/difficulty.json`. The harder levels always play their best move |
-| Cameras | Behind the robot, driver station, broadcast |
+| Difficulty | Saved training generations, set in `config/difficulty.json`. The harder levels always play their best move. Trained partners share out loose cargo, and leave you the balls nearest your robot |
+| Cameras | Behind the robot (pulls back when you drive toward it, so the floor behind you stays in view), driver station, broadcast |
 | Display | Arcade sports style: glowing score pods with a tag per robot (balls held, or points for its rung), robot card, map, and a menu with your robot on a turning stage |
 | Arena | High Definition Render Pipeline, live scoreboards, light show, sparks and confetti. About 2,900 people in the stands who sit, clap and jump up on their own, plus drivers, referees and field crew |
-| Announcer | About 300 recorded lines, chosen by what is happening. Talks almost nonstop unless turned down |
+| Announcer | About 180 recorded lines, chosen by what is happening. Calls robots by team number, sometimes with their name, and leaves quiet stretches between key moments |
 | Quality | Fast, Balanced, High, Ultra: 166, 152, 105 and 75 frames per second at 1080p on this PC, with training and test matches running at the same time |
 
 - **Code:** `Assets/Show` holds everything visual and `Assets/Show/Play` the game itself. Nothing in `Assets/Scripts` depends on either, and training leaves them out.

@@ -80,7 +80,7 @@ a.out.mkdir(parents=True, exist_ok=True)
 for old in a.out.glob("*.ogg"):
     old.unlink()
 entries, again, missing = [], [], []
-for line, key, heat, text in all_lines():
+for line, key, heat, text, show in all_lines():
     options = []
     for confidence, take, x, rate in takes.get(line, []):
         pace = len(text) / (len(x) / rate)  # letters per second; far off means mumbling or added sounds
@@ -96,7 +96,7 @@ for line, key, heat, text in all_lines():
         x, beats = spread(x, rate, 4, 0.85)
     file = re.sub(r"[^a-z0-9]+", "-", line.lower()).strip("-")
     sf.write(a.out / f"{file}.ogg", x.astype(np.float32), rate, format="OGG", subtype="VORBIS")
-    entries.append({"file": file, "key": key, "text": text, "beats": beats})
+    entries.append({"file": file, "key": key, "text": show, "beats": beats})
 (a.out / "lines.json").write_text(json.dumps({"lines": entries}, indent=1), encoding="utf-8")
 if a.retake:
     a.retake.write_text("\n".join(again), encoding="utf-8")

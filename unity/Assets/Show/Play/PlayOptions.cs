@@ -14,7 +14,7 @@ namespace FrcRl.Show
         public static int Opponents = 1, Teammates = 2;
         public static PlayView View = PlayView.Chase;
         public static Quality Quality = Quality.High;
-        public static Talk Talk = Talk.Nonstop;
+        public static Talk Talk = Talk.KeyMoments;
         public static int Volume = 8, Voice = 9;
         public static bool Captions = true, Rumble = true, Map = true;
 
@@ -34,7 +34,7 @@ namespace FrcRl.Show
                 Teammates = Get("Teammates", Mathf.Min(2, levels - 1));
                 View = (PlayView)Mathf.Clamp(Get("View", 0), 0, 2);
                 Quality = (Quality)Mathf.Clamp(Get("Quality", 2), 0, 3);
-                Talk = (Talk)Mathf.Clamp(Get("Talk", 3), 0, 3);
+                Talk = (Talk)Mathf.Clamp(Get("Announcer", 2), 0, 3);
                 Volume = Mathf.Clamp(Get("Volume", 8), 0, 10);
                 Voice = Mathf.Clamp(Get("Voice", 9), 0, 10);
                 Captions = Get("Captions", 1) == 1;
@@ -50,7 +50,7 @@ namespace FrcRl.Show
             if (!Remember) return;
             void Set(string name, int value) => PlayerPrefs.SetInt(Key + name, value);
             Set("Kind", (int)Kind); Set("Side", (int)Side); Set("Opponents", Opponents); Set("Teammates", Teammates);
-            Set("View", (int)View); Set("Quality", (int)Quality); Set("Talk", (int)Talk); Set("Volume", Volume); Set("Voice", Voice);
+            Set("View", (int)View); Set("Quality", (int)Quality); Set("Announcer", (int)Talk); Set("Volume", Volume); Set("Voice", Voice);
             Set("Captions", Captions ? 1 : 0); Set("Rumble", Rumble ? 1 : 0); Set("Map", Map ? 1 : 0);
             PlayerPrefs.Save();
         }

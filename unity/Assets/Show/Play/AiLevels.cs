@@ -14,6 +14,7 @@ namespace FrcRl.Show
             [Tooltip("Plays 3v3. Empty for the scripted robots")] public ModelAsset team;
             [Tooltip("Plays 1v1. Empty to use the same as 3v3")] public ModelAsset duel;
             [Tooltip("Always takes the action it rates best. Otherwise it picks with some chance, as in training, which plays weaker")] public bool sure;
+            [Tooltip("Partners share out the loose balls, so they do not all go for the same one")] public bool share;
 
             public ModelAsset Model(bool forDuel) => forDuel && duel ? duel : team;
         }
