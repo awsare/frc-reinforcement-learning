@@ -13,6 +13,9 @@ namespace FrcRl.Show
             public string name, about;
             [Tooltip("Plays 3v3. Empty for the scripted robots")] public ModelAsset team;
             [Tooltip("Plays 1v1. Empty to use the same as 3v3")] public ModelAsset duel;
+            [Tooltip("Always takes the action it rates best. Otherwise it picks with some chance, as in training, which plays weaker")] public bool sure;
+
+            public ModelAsset Model(bool forDuel) => forDuel && duel ? duel : team;
         }
 
         [SerializeField] Level[] levels = { new Level { name = "Scripted", about = "Follows hand-written rules instead of training. Steady, but predictable." } };
@@ -21,6 +24,5 @@ namespace FrcRl.Show
         public Level this[int i] => levels[Mathf.Clamp(i, 0, levels.Length - 1)];
         public void Fill(Level[] all) => levels = all;
 
-        public ModelAsset Model(int level, bool duel) => duel && this[level].duel ? this[level].duel : this[level].team;
     }
 }

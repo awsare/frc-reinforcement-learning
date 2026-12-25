@@ -16,7 +16,7 @@ namespace FrcRl.EditorTools
     {
         const string Folder = "Assets/Config/Models";
 
-        [Serializable] class Entry { public string name, about, team, duel; }
+        [Serializable] class Entry { public string name, about, team, duel; public bool sure; }
         [Serializable] class Ladder { public Entry[] levels; }
 
         [MenuItem("FRC/Update Difficulty Levels")]
@@ -25,6 +25,9 @@ namespace FrcRl.EditorTools
             string home = Environment.GetEnvironmentVariable("FRC_HOME");
             if (string.IsNullOrEmpty(home)) home = Path.GetFullPath(Path.Combine(Application.dataPath, "../.."));
             var ladder = JsonUtility.FromJson<Ladder>(File.ReadAllText(Path.Combine(home, "config/difficulty.json")));
+            // Robots with the same model share the setting of whichever played first.
+            foreach (var use in ladder.levels.SelectMany(l => new[] { (model: l.team, l.sure), (model: l.duel, l.sure) }).Where(u => !string.IsNullOrEmpty(u.model)).GroupBy(u => u.model))
+                if (use.Select(u => u.sure).Distinct().Count() > 1) throw new Exception($"{use.Key} is in two levels with different settings for 'sure'");
             Directory.CreateDirectory(Folder);
             string[] wanted = ladder.levels.SelectMany(l => new[] { l.team, l.duel }).Where(m => !string.IsNullOrEmpty(m)).Distinct().ToArray();
             foreach (string model in wanted)
@@ -38,7 +41,7 @@ namespace FrcRl.EditorTools
             AssetDatabase.Refresh();
 
             AiLevels levels = SceneBuilder.Levels();
-            levels.Fill(ladder.levels.Select(l => new AiLevels.Level { name = l.name, about = l.about, team = Load(l.team), duel = Load(l.duel) }).ToArray());
+            levels.Fill(ladder.levels.Select(l => new AiLevels.Level { name = l.name, about = l.about, team = Load(l.team), duel = Load(l.duel), sure = l.sure }).ToArray());
             EditorUtility.SetDirty(levels);
             AssetDatabase.SaveAssets();
             Debug.Log($"Difficulty: {levels.Count} levels, {wanted.Length} generations");

@@ -24,13 +24,16 @@ namespace FrcRl.Show
             robot.Driver.enabled = true;
         }
 
-        public void Play(Robot robot, ModelAsset model)
+        public void Play(Robot robot, AiLevels.Level level, bool duel) => Play(robot, level.Model(duel), level.sure);
+
+        void Play(Robot robot, ModelAsset model, bool sure)
         {
             if (model == null) { Script(robot); return; }
             Release(robot);
             robot.PlayedByPolicy = true;
             var behavior = robot.GetComponent<BehaviorParameters>();
             behavior.InferenceDevice = InferenceDevice.Burst;
+            behavior.DeterministicInference = sure; // before the model: robots with the same one share the first robot's setting
             behavior.Model = model;
             behavior.BehaviorType = BehaviorType.InferenceOnly;
             var agent = robot.GetComponent<RobotAgent>();

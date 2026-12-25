@@ -102,7 +102,7 @@ namespace FrcRl.Show
             Ui.Show(display.Root, false);
             // The best robots play behind the menu.
             field.ResetField();
-            foreach (Robot r in field.Robots) ai.Play(r, levels.Model(levels.Count - 1, false));
+            foreach (Robot r in field.Robots) ai.Play(r, levels[levels.Count - 1], false);
             MainMenu();
         }
 
@@ -303,7 +303,7 @@ namespace FrcRl.Show
             field.enabled = true;
             driver.Active = true;
             foreach (Robot r in field.Robots)
-                if (r != mine) ai.Play(r, levels.Model(r.Alliance == (mine ? mine.Alliance : Alliance.Blue) ? PlayOptions.Teammates : PlayOptions.Opponents, kind == MatchKind.Duel));
+                if (r != mine) ai.Play(r, levels[r.Alliance == (mine ? mine.Alliance : Alliance.Blue) ? PlayOptions.Teammates : PlayOptions.Opponents], kind == MatchKind.Duel);
             show.Booth.StartHorn();
             display.Count("GO!", "", 0.8f);
             Stage = GameStage.Playing;

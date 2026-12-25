@@ -230,13 +230,23 @@ namespace FrcRl.Tests
                 yield return Reach(GameStage.Intro, true);
                 for (int f = 0; f < 400 && game.Stage != GameStage.Playing; f++) yield return f % 20 < 3 ? Press(GamepadButton.South) : null;
                 Robot rival = field.Robots.First(r => r != game.Player);
-                Assert.That(rival.PlayedByPolicy, Is.EqualTo(levels.Model(i, true) != null), levels[i].name);
+                Assert.That(rival.PlayedByPolicy, Is.EqualTo(levels[i].Model(true) != null), levels[i].name);
                 game.Player.Teleport(new Vector3(-7.4f, 0f, -1.5f), Quaternion.identity); // out of the way
                 float far = 0f;
                 Vector3 last = rival.Body.position;
                 for (float until = Time.time + 20f; Time.time < until;) { yield return null; far += Vector3.Distance(last, rival.Body.position); last = rival.Body.position; }
                 report.Add($"{levels[i].name}: {far:0} m, {field.Match.CargoPoints(Alliance.Red)} points in 20 s");
                 Assert.That(far, Is.GreaterThan(5f), $"{levels[i].name} should drive around");
+                if (!rival.PlayedByPolicy) continue;
+                // Asked again and again about the same moment, a sure robot always answers the same.
+                var answers = new HashSet<RobotCommand>();
+                for (int k = 0; k < 5; k++)
+                {
+                    rival.GetComponent<RobotAgent>().RequestDecision();
+                    Unity.MLAgents.Academy.Instance.EnvironmentStep();
+                    answers.Add(rival.Command);
+                }
+                Assert.That(answers.Count == 1, Is.EqualTo(levels[i].sure), $"{levels[i].name} gave {answers.Count} answers");
             }
             Debug.Log("RESULT levels: " + string.Join("; ", report));
         }

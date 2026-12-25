@@ -17,19 +17,24 @@ MonoBehaviour:
     about: Trained alone for 2.2 million steps. Has just learned to aim, and misses a lot.
     team: {fileID: 5022602860645237092, guid: a4f4a60d73c607e45ae7c1aaaff7048c, type: 3}
     duel: {fileID: 0}
+    sure: 0
   - name: Regional
     about: After 1 million steps of real matches. Scores from close by and gives away fouls.
     team: {fileID: 5022602860645237092, guid: 391feaf5a8b1eee408fcaa6f47186de1, type: 3}
     duel: {fileID: 0}
+    sure: 0
   - name: Championship
     about: After 4 million steps of real matches. Faster cycles, better aim, and hangs now and then.
     team: {fileID: 5022602860645237092, guid: 884a84f3dbd2fc642b60ad8e7864f9c1, type: 3}
     duel: {fileID: 0}
+    sure: 1
   - name: Einstein
     about: After 6 million steps of real matches. The best robots trained so far.
     team: {fileID: 5022602860645237092, guid: e0d2a6758dfa6154883b33da40f96757, type: 3}
     duel: {fileID: 0}
+    sure: 1
   - name: Scripted
     about: Follows hand-written rules instead of training. Hangs, and one of them defends.
     team: {fileID: 0}
     duel: {fileID: 0}
+    sure: 0
