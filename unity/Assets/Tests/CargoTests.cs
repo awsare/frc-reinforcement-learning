@@ -39,6 +39,36 @@ namespace FrcRl.Tests
         }
 
         [UnityTest]
+        public IEnumerator BouncesDieOut([Values(0.3f, 1.5f, 3.2f)] float height)
+        {
+            ClearCargo();
+            Cargo ball = field.Cargo[0];
+            ball.Release(new Vector3(-4.5f, height + FieldSpec.CargoRadius, 0f), new Vector3(0.6f, 0f, 0.2f));
+            float time = 0f, lastBounce = 0f, peak = 0f, lastPeak = height;
+            int bounces = 0;
+            bool rising = false, grew = false;
+            string peaks = "";
+            yield return Seconds(12f, () =>
+            {
+                time += Time.fixedDeltaTime;
+                float h = ball.Body.position.y - FieldSpec.CargoRadius, v = ball.Body.linearVelocity.y;
+                if (Mathf.Abs(v) > 0.05f) lastBounce = time;
+                if (v > 0.05f && !rising) { rising = true; bounces++; peak = 0f; }
+                if (rising) peak = Mathf.Max(peak, h);
+                if (v < -0.05f && rising)
+                {
+                    rising = false;
+                    peaks += $" {peak:0.000}";
+                    if (peak > lastPeak + 0.002f) grew = true;
+                    lastPeak = peak;
+                }
+            });
+            Debug.Log($"RESULT dropped from {height} m: {bounces} bounces, still after {lastBounce:0.0} s, peaks{(peaks.Length > 160 ? peaks.Substring(0, 160) : peaks)}");
+            Assert.That(lastBounce, Is.LessThan(10f), "should be still by now");
+            Assert.That(grew, Is.False, "no bounce should be higher than the one before");
+        }
+
+        [UnityTest]
         public IEnumerator StartsWithElevenOfEachColorAtRest()
         {
             var before = field.Cargo.Select(c => c.Body.position).ToArray();

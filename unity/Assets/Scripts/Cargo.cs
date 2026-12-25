@@ -10,11 +10,16 @@ namespace FrcRl
         [SerializeField] Alliance alliance;
         [Tooltip("Slowdown while rolling on carpet, m/s^2")]
         [SerializeField] float rollingDeceleration = 0.35f;
+        [Tooltip("Most of its height a ball can keep in a bounce off the carpet")]
+        [SerializeField] float bounceShare = 0.83f;
+        [Tooltip("Extra height the carpet absorbs from every bounce, m. This is what brings small bounces to rest")]
+        [SerializeField] float carpetLoss = 0.03f;
 
         Rigidbody body;
         SphereCollider sphere;
         Renderer visual;
         Transform home;
+        float peak, lastRise;
 
         public Alliance Alliance => alliance;
         public CargoState State { get; private set; } = CargoState.Free;
@@ -32,6 +37,7 @@ namespace FrcRl
             visual = GetComponentInChildren<Renderer>();
             home = transform.parent;
             PreviousPosition = transform.position;
+            peak = transform.position.y;
         }
 
         public void SetAlliance(Alliance value) => alliance = value;
@@ -51,6 +57,8 @@ namespace FrcRl
             body.angularVelocity = Vector3.zero;
             State = CargoState.Free;
             PreviousPosition = position;
+            peak = position.y;
+            lastRise = velocity.y;
             ReleasedBy = releasedBy;
             ReleasedAt = releasedBy ? Time.fixedTime : float.NegativeInfinity;
         }
@@ -86,6 +94,7 @@ namespace FrcRl
         public void Step(float dt, float floorHeight)
         {
             PreviousPosition = body.position;
+            LimitBounce(dt, floorHeight + FieldSpec.CargoRadius);
             if (body.IsSleeping() || body.position.y > floorHeight + FieldSpec.CargoRadius + 0.02f) return;
 
             Vector3 v = body.linearVelocity;
@@ -94,6 +103,25 @@ namespace FrcRl
             float keep = Mathf.Max(0f, 1f - rollingDeceleration * dt / speed);
             body.linearVelocity = new Vector3(v.x * keep, v.y, v.z * keep);
             body.angularVelocity *= keep;
+        }
+
+        /// <summary>
+        /// Keeps bounces shrinking. Gravity is added in steps, which gives each bounce a little extra
+        /// speed. Large bounces hide it, but small ones would go on forever.
+        /// </summary>
+        void LimitBounce(float dt, float restHeight)
+        {
+            Vector3 v = body.linearVelocity;
+            float y = body.position.y;
+            peak = Mathf.Max(peak, y);
+            if (lastRise < 0f && v.y > 0f && y < restHeight + 0.02f + 2f * v.y * dt)
+            {
+                float allowed = (peak - restHeight) * bounceShare - carpetLoss - (y - restHeight);
+                v.y = Mathf.Min(v.y, allowed > 0f ? Mathf.Sqrt(2f * -Physics.gravity.y * allowed) : 0f);
+                body.linearVelocity = v;
+                peak = y;
+            }
+            lastRise = v.y;
         }
     }
 }
