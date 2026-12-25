@@ -1,21 +1,33 @@
 # Stage 5: 3v3 self-play, the main experiment. Both alliances are played by the policy: one side learns while
 # the other uses a saved version of it, and they swap. See PLAN.md for what the rewards mean.
-# mlagents-learn config/3v3.yaml --run-id 3v3 --initialize-from 3v3_scripted
+# mlagents-learn config/3v3.yaml --run-id 3v3_5
 #
-# Rewards are the real score difference plus winning, nothing else. Fouls cost exactly the points they give
-# away, so any strategy within the rules is fine, including heavy defense.
+# Rewards are real match points and winning, nothing else. Each robot gets 60% of the change in score difference
+# and 40% of the points it makes or gives away itself. Its own points and fouls therefore count in full, those
+# of partners and opponents at 60%, and winning is worth 10 points.
+#
+# How this setup came about (each run is kept in results/):
+#   3v3      learning rate 0.0003: robots got worse again, from 116 points against the scripts to 98
+#   3v3_2    stopped after a few minutes to save memory, nothing saved
+#   3v3_3    learning rate 0.0001, team_share rising to 1.0: better until 5M steps, then shooting got worse
+#   3v3_4    from 3v3_3 at 5M, team_share 1.0 and larger batches: shooting held, but little progress in 2.5M steps
+#   3v3_5    from 3v3_3 at 5M, team_share kept at 0.6: kept improving, so this one is the final run
+#
+# Of the 64 fields per program, 12 play one against one, and 32 have a scripted side. Beating copies of itself
+# says little about how good a robot is, so those show real progress and keep it from forgetting other opponents.
 behaviors:
   Robot:
     trainer_type: poca
+    init_path: results/3v3_3/Robot/Robot-4999996.pt
     hyperparameters:
-      batch_size: 4096
-      buffer_size: 81920
-      learning_rate: 0.0003
+      batch_size: 2048
+      buffer_size: 40960
+      learning_rate: 0.00008      # falls to 0 by the end
       beta: 0.005
       epsilon: 0.2
       lambd: 0.95
       num_epoch: 3
-      learning_rate_schedule: constant
+      learning_rate_schedule: linear
     network_settings:
       normalize: true
       hidden_units: 256
@@ -24,8 +36,8 @@ behaviors:
       extrinsic:
         gamma: 0.995
         strength: 1.0
-    time_horizon: 256
-    max_steps: 50000000
+    time_horizon: 128
+    max_steps: 18000000
     summary_freq: 50000
     checkpoint_interval: 500000   # save a generation this often
     keep_checkpoints: 10000       # and never delete one
@@ -39,12 +51,17 @@ behaviors:
 
 environment_parameters:
   point_value: 0.1                # the same scale as earlier stages, so what they learned still fits
-  win_value: 5.0                  # winning is worth as much as 50 points
+  team_share: 0.6                 # 0 rewards a robot for its own points only, 1 for the score difference only
+  win_value: 1.0                  # worth as much as 10 points
+  endgame_practice:               # share of matches that start near the end
+    curriculum:
+      - {name: some endgames, value: 0.2, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.3, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: whole matches, value: 0.0}
 
 env_settings:
   env_path: build/windows/FrcRl.exe
-  num_envs: 4
-  env_args: ["-fields", "32", "-blue", "3", "-red", "3"]
+  num_envs: 2                     # two programs with 64 fields are as fast as four with 32, and need less memory
+  env_args: ["-fields", "64", "-blue", "3", "-red", "3", "-duels", "12", "-scriptedFields", "32", "-oneByOne"]
 
 engine_settings:
   no_graphics: true

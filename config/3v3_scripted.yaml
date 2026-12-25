@@ -1,7 +1,12 @@
 # Stage 4: three robots against three scripted ones. The first stage with fouls, contact and somebody to beat.
-# mlagents-learn config/3v3_scripted.yaml --run-id 3v3_scripted --initialize-from 1v1
+# Some fields play one against one instead, so that the same robots learn that too.
+# mlagents-learn config/3v3_scripted.yaml --run-id 3v3_scripted2 --initialize-from solo
 #
-# Rewards are the real score difference plus winning. Fouls cost exactly the points they give away.
+# Rewards are real match points. In a team it is hard to tell whose doing a point was, and rewarding everybody
+# for everything made robots forget how to shoot. So each robot is first rewarded for its own cargo, hangs and
+# fouls, and the share that comes from the whole team's score difference then grows (team_share).
+# To get hanging going there is help at first: some matches start near the end, a climb once started is
+# finished, and hangs count extra. All of it fades away.
 behaviors:
   Robot:
     trainer_type: poca
@@ -23,19 +28,38 @@ behaviors:
         gamma: 0.995
         strength: 1.0
     time_horizon: 128
-    max_steps: 7000000
+    max_steps: 6000000
     summary_freq: 50000
     checkpoint_interval: 250000   # save a generation this often
     keep_checkpoints: 10000       # and never delete one
 
 environment_parameters:
   point_value: 0.1                # the same scale as earlier stages, so what they learned still fits
-  win_value: 5.0                  # winning is worth as much as 50 points
+  win_value: 0.0                  # the script wins nearly every match at first, which teaches nothing
+  team_share:                     # 0 rewards a robot for its own points only, 1 for the score difference only
+    curriculum:
+      - {name: own points, value: 0.0, completion_criteria: &at {measure: progress, behavior: Robot, threshold: 0.5, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: a little of the team's, value: 0.2, completion_criteria: {<<: *at, threshold: 0.75}}
+      - {name: more of the team's, value: 0.4}
+  endgame_practice:               # share of matches that start near the end
+    curriculum:
+      - {name: many endgames, value: 0.5, completion_criteria: {<<: *at, threshold: 0.5}}
+      - {name: some endgames, value: 0.25, completion_criteria: {<<: *at, threshold: 0.75}}
+      - {name: whole matches, value: 0.0}
+  finish_climbs:                  # 1 while a robot that starts to climb cannot call it off
+    curriculum:
+      - {name: climbs are finished, value: 1.0, completion_criteria: {<<: *at, threshold: 0.35}}
+      - {name: free to stop, value: 0.0}
+  hang_bonus:                     # hanging earns the robot this share of its points on top
+    curriculum:
+      - {name: hangs count double, value: 1.0, completion_criteria: {<<: *at, threshold: 0.3}}
+      - {name: hangs count extra, value: 0.5, completion_criteria: {<<: *at, threshold: 0.45}}
+      - {name: only real points, value: 0.0}
 
 env_settings:
   env_path: build/windows/FrcRl.exe
   num_envs: 4
-  env_args: ["-fields", "32", "-blue", "3", "-red", "3", "-redScripts"]
+  env_args: ["-fields", "32", "-blue", "3", "-red", "3", "-redScripts", "-duels", "6", "-oneByOne"]
 
 engine_settings:
   no_graphics: true

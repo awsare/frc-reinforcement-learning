@@ -1,0 +1,83 @@
+# Stage 6, second try: learning to hang, with harder practice. Still 3v3 self-play, still no copying of the script.
+# mlagents-learn config/3v3_hang.yaml --run-id 3v3_7
+# Stopped at 1.3M of 3.5M steps. At 1M the robots hung more (16 points a match instead of 11), but their lead over the
+# scripts had halved, partly because they had also got worse at scoring cargo before the endgame.
+#
+# The first try (config/3v3_endgame.yaml, run 3v3_6) was stopped at 1.5M steps: hanging had not clearly improved
+# after 1M. A robot only saw about 1,200 endgames in a million steps. This run goes on from there, with more practice:
+#   At first 90% of matches start with 18 to 32 seconds left, about when a robot has to leave to climb all the way.
+#   A third of the robots then start in their hangar, so that a full climb is seen often.
+#   Hang points count three times, and a robot that starts lining up to climb has to finish.
+# All of that help is gone after 70% of the run. The last million steps are whole matches with real match points and
+# winning, nothing else, so in the end when to hang is up to the robots.
+behaviors:
+  Robot:
+    trainer_type: poca
+    init_path: results/3v3_6/Robot/Robot-1499932.pt
+    hyperparameters:
+      batch_size: 2048
+      buffer_size: 40960
+      learning_rate: 0.00008      # falls to 0 by the end
+      beta: 0.005
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: true
+      hidden_units: 256
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.998
+        strength: 1.0
+    time_horizon: 128
+    max_steps: 3500000
+    summary_freq: 50000
+    checkpoint_interval: 500000   # save a generation this often
+    keep_checkpoints: 10000       # and never delete one
+    self_play:
+      save_steps: 200000
+      team_change: 800000
+      swap_steps: 80000
+      window: 20
+      play_against_latest_model_ratio: 0.5
+      initial_elo: 1200.0
+
+environment_parameters:
+  point_value: 0.1
+  team_share: 0.6                 # 0 rewards a robot for its own points only, 1 for the score difference only
+  win_value: 1.0                  # worth as much as 10 points
+  endgame_practice:               # share of matches that start late
+    curriculum:
+      - {name: nearly all, value: 0.9, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.4, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: half, value: 0.5, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.6, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: few, value: 0.2, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.7, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: none, value: 0.0}
+  practice_shortest: 18.0         # seconds left when a match that starts late begins
+  practice_longest:               # later on robots also play a while before it is time to leave
+    curriculum:
+      - {name: close, value: 32.0, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.4, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: longer, value: 60.0}
+  practice_in_hangar:             # share of robots that then start in their hangar
+    curriculum:
+      - {name: a third, value: 0.33, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.4, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: none, value: 0.0}
+  hang_bonus:                     # extra for a robot's own hang points: 2 makes them count three times
+    curriculum:
+      - {name: triple, value: 2.0, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.35, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: double, value: 1.0, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.5, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: half as much again, value: 0.5, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.6, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: none, value: 0.0}
+  finish_climbs:                  # 1: a robot that starts lining up to climb cannot call it off
+    curriculum:
+      - {name: has to finish, value: 1.0, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.35, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: free choice, value: 0.0}
+
+env_settings:
+  env_path: build/windows/FrcRl.exe
+  num_envs: 2
+  env_args: ["-fields", "64", "-blue", "3", "-red", "3", "-duels", "12", "-scriptedFields", "32", "-oneByOne", "-shareCargo"]
+
+engine_settings:
+  no_graphics: true

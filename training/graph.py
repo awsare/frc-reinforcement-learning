@@ -15,12 +15,21 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Logged name, title, unit, what it means
 CHARTS = [
+    ("Match against scripts/Win rate", "Win rate against the scripts", "%", "Three against three, in the fields kept for this"),
+    ("Match against scripts/Total points", "Points against the scripts", "", "Three against three: cargo, hanging and fouls"),
+    ("Match against scripts/Opponent points", "Points the scripts score", "", "Three against three. Lower means better defense"),
+    ("Duel against scripts/Win rate", "Win rate one against one", "%", "Against a scripted robot"),
+    ("Duel against scripts/Total points", "Points one against one", "", "Against a scripted robot"),
+    ("Duel/Win rate", "Win rate one against one", "%", "Against a scripted robot"),
+    ("Duel/Total points", "Points one against one", "", "Per robot, per match"),
     ("Match/Total points", "Total points", "", "Per alliance, per match: cargo, hanging and fouls"),
     ("Match/Win rate", "Win rate", "%", "Against the scripted robots"),
     ("Practice/Hang points", "Hang points in practice", "", "In matches that start with little time left"),
     ("Self-play/ELO", "Skill rating", "", "Elo against its own earlier generations"),
     ("Match/Cargo points", "Cargo points", "", "Per alliance, per match"),
-    ("Match/Shooting accuracy", "Shooting accuracy", "%", "Shots that scored"),
+    ("Match/Accuracy with own cargo", "Shooting accuracy", "%", "Shots with cargo of its own color that scored"),
+    ("Match/Shooting accuracy", "Shooting accuracy, all shots", "%", "Also counts opponents' cargo thrown away as misses"),
+    ("Match/Opponents' cargo thrown away", "Opponents' cargo thrown away", "", "Balls shot away from the hub per match"),
     ("Match/Aim error", "Aim error", "", "Metres off the middle of the hub, per shot. Lower is better"),
     ("Match/Cargo collected", "Cargo collected", "", "Own-color balls picked up per match"),
     ("Match/Hang points", "Hang points", "", "Per alliance, per match"),
@@ -36,6 +45,12 @@ def read(folder):
     log = EventAccumulator(str(folder), size_guidance={"scalars": 0})
     log.Reload()
     return {tag: [(e.step, e.value) for e in log.Scalars(tag)] for tag in log.Tags()["scalars"]}
+
+
+def smooth(points, around=5):
+    """Averages every point with its neighbors. A win rate from only a few matches jumps between 0 and 100%."""
+    return [(step, sum(v for _, v in points[max(0, i - around):i + around + 1]) / len(points[max(0, i - around):i + around + 1]))
+            for i, (step, _) in enumerate(points)]
 
 
 PAGE = """<!doctype html>
@@ -124,8 +139,14 @@ if __name__ == "__main__":
     if not logged:
         raise SystemExit(f"nothing logged yet in {folder / 'Robot'}")
     references = {name.strip(): float(value) for name, value in (r.split("=") for r in o.reference)}
-    charts = [{"title": title, "unit": unit, "about": about, "points": logged[tag], "reference": references.get(title),
-               "fromZero": tag.startswith("Match/")}
+    if "Self-play/ELO" in logged:  # then only the fields marked "against scripts" have scripted robots
+        CHARTS = [(tag, *([f"{title} in self-play", unit, "Against its own earlier generations"] if tag.startswith("Duel/") or tag in ("Match/Win rate", "Match/Opponent points")
+                          else [title, unit, about])) for tag, title, unit, about in CHARTS]
+        if "Match against scripts/Win rate" in logged:
+            CHARTS = [c for c in CHARTS if c[0] != "Self-play/ELO"]  # it also counts matches against the scripts, so it means little
+    charts = [{"title": title, "unit": unit, "about": about + (". Averaged over neighboring points" if "Win rate" in title else ""),
+               "points": smooth(logged[tag]) if "Win rate" in title else logged[tag], "reference": references.get(title),
+               "fromZero": not tag.startswith(("Environment", "Self-play"))}
               for tag, title, unit, about in CHARTS if logged.get(tag)]
     if (folder / "generations.csv").exists():
         from report import averages

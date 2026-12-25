@@ -1,0 +1,72 @@
+# Stage 6: more hanging and better aim, starting from the best robots of stage 5. Still 3v3 self-play.
+# mlagents-learn config/3v3_endgame.yaml --run-id 3v3_6
+# Stopped at 1.5M of 5M steps: hanging had not clearly improved at 1M. See config/3v3_hang.yaml for what came next.
+#
+# In stage 5 the robots learned to score more cargo, but hung less and less. Likely reasons, and what is different here:
+#   Matches that started near the end were 20% of all matches but only 4% of the time, and stopped after a third
+#   of the run. Now they start earlier, take up about a third of the time at first, and fade out by 70%.
+#   They also put half the robots in their hangar already. Now all robots start out on the field, because
+#   leaving in time is the part they did not learn.
+#   A reward lost half its worth in 14 seconds, about as long as a full climb takes. Now it takes 35 seconds.
+# Partners share out loose cargo now (-shareCargo), so they no longer all go for the same ball.
+# Hang points count double at first. That extra is gone by 60% of the run. From 70% on, everything is as in stage 5:
+# whole matches, real match points and winning, nothing else.
+behaviors:
+  Robot:
+    trainer_type: poca
+    init_path: results/3v3_5/Robot/Robot-18000361.pt
+    hyperparameters:
+      batch_size: 2048
+      buffer_size: 40960
+      learning_rate: 0.00008      # falls to 0 by the end
+      beta: 0.005
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: true
+      hidden_units: 256
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.998
+        strength: 1.0
+    time_horizon: 128
+    max_steps: 5000000
+    summary_freq: 50000
+    checkpoint_interval: 500000   # save a generation this often
+    keep_checkpoints: 10000       # and never delete one
+    self_play:
+      save_steps: 200000
+      team_change: 800000
+      swap_steps: 80000
+      window: 20
+      play_against_latest_model_ratio: 0.5
+      initial_elo: 1200.0
+
+environment_parameters:
+  point_value: 0.1
+  team_share: 0.6                 # 0 rewards a robot for its own points only, 1 for the score difference only
+  win_value: 1.0                  # worth as much as 10 points
+  practice_shortest: 35.0         # seconds left when a match that starts late begins
+  practice_longest: 60.0
+  practice_in_hangar: 0.0         # share of robots that then start in their hangar
+  endgame_practice:               # share of matches that start late
+    curriculum:
+      - {name: many, value: 0.6, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.45, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: some, value: 0.3, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.7, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: none, value: 0.0}
+  hang_bonus:                     # extra for a robot's own hang points: 1 makes them count double
+    curriculum:
+      - {name: double, value: 1.0, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.3, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: half as much, value: 0.5, completion_criteria: {measure: progress, behavior: Robot, threshold: 0.6, min_lesson_length: 1, signal_smoothing: false}}
+      - {name: none, value: 0.0}
+
+env_settings:
+  env_path: build/windows/FrcRl.exe
+  num_envs: 2
+  env_args: ["-fields", "64", "-blue", "3", "-red", "3", "-duels", "12", "-scriptedFields", "32", "-oneByOne", "-shareCargo"]
+
+engine_settings:
+  no_graphics: true
