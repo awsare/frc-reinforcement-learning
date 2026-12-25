@@ -42,8 +42,8 @@ namespace FrcRl
             int seconds = Mathf.CeilToInt(match.TimeLeft);
             Fill(new Rect(middle - 60f, 12f, 120f, 50f), match.IsEndgame ? new Color(0.75f, 0.45f, 0f) : new Color(0f, 0f, 0f, 0.7f));
             GUI.Label(new Rect(middle - 60f, 12f, 120f, 50f), $"{seconds / 60}:{seconds % 60:00}", big);
-            ScorePanel(new Rect(middle - 214f, 12f, 150f, 50f), Alliance.Blue, BlueColor);
-            ScorePanel(new Rect(middle + 64f, 12f, 150f, 50f), Alliance.Red, RedColor);
+            ScorePanel(new Rect(middle - 264f, 12f, 200f, 50f), Alliance.Blue, BlueColor);
+            ScorePanel(new Rect(middle + 64f, 12f, 200f, 50f), Alliance.Red, RedColor);
 
             if (match.Phase == MatchPhase.Finished)
             {
@@ -55,15 +55,24 @@ namespace FrcRl
             Robot robot = driver.Robot;
             string held = robot.Held.Count == 0 ? "none" : "";
             foreach (Cargo c in robot.Held) held += (held.Length > 0 ? ", " : "") + c.Alliance.ToString().ToLower();
-            Rect panel = new Rect(12f, 12f, 330f, 264f);
-            Fill(panel, new Color(0f, 0f, 0f, 0.6f));
-            GUI.Label(new Rect(panel.x + 12f, panel.y + 8f, panel.width - 20f, panel.height - 12f),
-                $"Driving {robot.Alliance.ToString().ToLower()}   {robot.Body.linearVelocity.magnitude:0.0} m/s\n" +
+            string words =
+                $"{(driver.Manual ? "Driving" : "Watching")} {robot.name}   {robot.Body.linearVelocity.magnitude:0.0} m/s\n{Script(robot)}\n" +
                 $"Holding  {held}\nHang  {HangStatus(robot)}\n\n" +
-                "WASD  drive, relative to the view\nQ / E  turn        H  face the hub\nLeft Shift  hold to intake\n" +
+                (driver.Manual ? "WASD  drive, relative to the view\nQ / E  turn        H  face the hub\nLeft Shift  hold to intake\n" +
                 "Space  shoot upper    F  shoot lower\nX  eject\n" +
-                "G  hold to hang, keep holding to go higher\nB  hold for the low rung\n\n" +
-                "C  change view     Tab  switch robot\nT  skip to endgame    R  restart", text);
+                "G  hold to hang, keep holding to go higher\nB  hold for the low rung\n\n" : "Scripted robots are playing.\nPress M to drive this one yourself.\n\n") +
+                "M  take over or hand back    Tab  next robot\nC  change view    R  restart\nT  skip to endgame";
+            const float Width = 330f;
+            float height = text.CalcHeight(new GUIContent(words), Width - 24f);
+            Fill(new Rect(12f, 12f, Width, height + 16f), new Color(0f, 0f, 0f, 0.6f));
+            GUI.Label(new Rect(24f, 20f, Width - 24f, height), words, text);
+        }
+
+        static string Script(Robot robot)
+        {
+            ScriptedDriver script = robot.Driver;
+            if (script == null || !script.enabled) return "You have control";
+            return $"Scripted {script.Role.ToString().ToLower()}: {script.Activity}";
         }
 
         string HangStatus(Robot robot)

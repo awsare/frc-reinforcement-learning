@@ -13,12 +13,16 @@ namespace FrcRl
     {
         [Tooltip("Seed for shot error and hub exits, so runs can be repeated")]
         [SerializeField] int seed = 1;
+        [Tooltip("Start each match from a random layout instead of the drawn one")]
+        [SerializeField] bool randomStart;
 
         readonly List<Cargo> cargo = new List<Cargo>();
         readonly List<Robot> robots = new List<Robot>();
         readonly List<Vector3> cargoStarts = new List<Vector3>();
         readonly Hangar[] hangars = { new Hangar(Alliance.Blue), new Hangar(Alliance.Red) };
         Referee referee;
+        NavGrid map;
+        readonly NavGrid[] mapsAvoiding = new NavGrid[2];
         System.Random random;
 
         public Hub Hub { get; private set; }
@@ -26,7 +30,14 @@ namespace FrcRl
         public IReadOnlyList<Cargo> Cargo => cargo;
         public IReadOnlyList<Robot> Robots => robots;
         public Hangar HangarFor(Alliance alliance) => hangars[(int)alliance];
+        public Referee Referee => referee;
         public event Action<Cargo, Goal> CargoScored;
+        public event Action WasReset;
+        public bool RandomStart { get => randomStart; set => randomStart = value; }
+        /// <summary>Path finding for scripted robots. Built when first used.</summary>
+        public NavGrid Map => map ??= new NavGrid(this);
+        /// <summary>The same, but staying clear of one alliance's hangar.</summary>
+        public NavGrid MapAvoiding(Alliance hangar) => mapsAvoiding[(int)hangar] ??= new NavGrid(this, HangarFor(hangar));
 
         void Awake()
         {
@@ -44,6 +55,20 @@ namespace FrcRl
         {
             robots.Add(robot);
             robot.JoinField(this, robots.Count - 1);
+        }
+
+        /// <summary>Takes a robot out of play, for matches with fewer than six.</summary>
+        public void RemoveRobot(Robot robot)
+        {
+            robot.Climber.ResetClimber();
+            robots.Remove(robot);
+            robot.gameObject.SetActive(false);
+            for (int i = 0; i < robots.Count; i++) robots[i].SetIndex(i);
+        }
+
+        void Start()
+        {
+            if (randomStart) ResetField();
         }
 
         public void Seed(int value) => random = new System.Random(value);
@@ -78,7 +103,53 @@ namespace FrcRl
             foreach (Robot r in robots) r.ResetRobot();
             for (int i = 0; i < cargo.Count; i++)
                 cargo[i].Release(transform.TransformPoint(cargoStarts[i]), Vector3.zero);
+            if (randomStart) Scatter();
             Match.Begin(this);
+            WasReset?.Invoke();
+        }
+
+        /// <summary>
+        /// Random "autonomous just ended" layout: robots anywhere on their own half holding up to two of
+        /// their cargo, and the rest of the cargo anywhere a robot can reach.
+        /// </summary>
+        void Scatter()
+        {
+            var robotSpots = new List<Vector3>();
+            var cargoSpots = new List<Vector3>();
+            var loose = new List<Cargo>(cargo);
+            foreach (Robot r in robots)
+            {
+                float side = r.Alliance == Alliance.Blue ? -1f : 1f;
+                Vector3 spot = FreeSpot(1.5f, FieldSpec.HalfLength, side, robotSpots, 1.4f, null, 0f);
+                robotSpots.Add(spot);
+                r.Teleport(transform.TransformPoint(spot), Quaternion.Euler(0f, 360f * Random01(), 0f));
+                for (int preload = (int)(Random01() * 2.999f); preload > 0; preload--)
+                {
+                    Cargo ball = loose.Find(c => c.Alliance == r.Alliance);
+                    loose.Remove(ball);
+                    r.Load(ball);
+                }
+            }
+            foreach (Cargo c in loose)
+            {
+                Vector3 spot = FreeSpot(0f, FieldSpec.HalfLength, Random01() < 0.5f ? -1f : 1f, robotSpots, 0.85f, cargoSpots, 0.4f);
+                cargoSpots.Add(spot);
+                c.Release(transform.TransformPoint(spot + Vector3.up * FieldSpec.CargoRadius), Vector3.zero);
+            }
+        }
+
+        Vector3 FreeSpot(float nearX, float farX, float side, List<Vector3> robotSpots, float robotGap, List<Vector3> cargoSpots, float cargoGap)
+        {
+            Vector3 spot = Vector3.zero;
+            for (int attempt = 0; attempt < 1000; attempt++)
+            {
+                spot = new Vector3(side * Mathf.Lerp(nearX, farX, Random01()), 0f, Mathf.Lerp(-FieldSpec.HalfWidth, FieldSpec.HalfWidth, Random01()));
+                if (!Map.IsFree(spot)) continue;
+                if (robotSpots.Exists(p => Vector3.Distance(p, spot) < robotGap)) continue;
+                if (cargoSpots != null && cargoSpots.Exists(p => Vector3.Distance(p, spot) < cargoGap)) continue;
+                break;
+            }
+            return spot;
         }
 
         /// <summary>True if no robot or loose ball is within a radius of a point.</summary>

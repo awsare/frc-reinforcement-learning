@@ -125,5 +125,34 @@ namespace FrcRl.Tests
             Assert.That(blue.Climber.Rung, Is.EqualTo(Rung.Mid));
             Hold();
         }
+
+        [UnityTest]
+        public IEnumerator TakingOverAndHandingBackFromTheKeyboard()
+        {
+            var driver = Object.FindAnyObjectByType<KeyboardDriver>();
+            Assert.That(driver.Manual, Is.True);
+            yield return Tap(Key.M);
+            Assert.That(driver.Manual, Is.False, "M should hand the robot back");
+            Assert.That(blue.Driver.enabled, Is.True);
+
+            float fastest = 0f;
+            for (int i = 0; i < 100; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                fastest = Mathf.Max(fastest, blue.Body.linearVelocity.magnitude);
+            }
+            Assert.That(fastest, Is.GreaterThan(1f), "the script should drive with no keys held");
+
+            yield return Tap(Key.M);
+            Assert.That(driver.Manual, Is.True, "M should take over again");
+            Assert.That(blue.Driver.enabled, Is.False);
+            yield return Seconds(1.5f);
+            Assert.That(blue.Body.linearVelocity.magnitude, Is.LessThan(0.1f), "with no keys held it should stop");
+
+            yield return Tap(Key.Tab);
+            Assert.That(driver.Robot, Is.EqualTo(red));
+            Assert.That(blue.Driver.enabled, Is.True, "Tab should give the first robot back to its script");
+            Assert.That(red.Driver.enabled, Is.False, "and take over the next one");
+        }
     }
 }

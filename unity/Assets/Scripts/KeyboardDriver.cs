@@ -4,7 +4,10 @@ using UnityEngine.InputSystem;
 
 namespace FrcRl
 {
-    /// <summary>Drives one robot from the keyboard. Directions are relative to the current camera view.</summary>
+    /// <summary>
+    /// Picks a robot to follow and can take it over from its script. Directions are relative to the
+    /// current camera view.
+    /// </summary>
     [DefaultExecutionOrder(-10)]
     public class KeyboardDriver : MonoBehaviour
     {
@@ -14,6 +17,16 @@ namespace FrcRl
         [SerializeField] float turnRate = 3.5f;
 
         public Robot Robot => robot;
+
+        /// <summary>True while the keyboard drives the robot instead of its script.</summary>
+        public bool Manual { get; private set; }
+
+        public void SetManual(bool manual)
+        {
+            Manual = manual;
+            robot.Command = default;
+            if (robot.Driver) robot.Driver.enabled = !manual;
+        }
 
         public void Configure(Robot target, Field owner)
         {
@@ -28,6 +41,8 @@ namespace FrcRl
             if (keys.rKey.wasPressedThisFrame) field.ResetField();
             if (keys.tKey.wasPressedThisFrame) field.Match.SkipTo(field.Match.EndgameLength);
             if (keys.tabKey.wasPressedThisFrame) SwitchRobot();
+            if (keys.mKey.wasPressedThisFrame) SetManual(!Manual);
+            if (!Manual) return;
 
             Camera view = Camera.main;
             Vector3 right = view ? view.transform.right : Vector3.right;
@@ -51,17 +66,18 @@ namespace FrcRl
 
         void SwitchRobot()
         {
-            robot.Command = default;
+            bool manual = Manual;
+            if (manual) SetManual(false);
             var robots = field.Robots.ToList();
             robot = robots[(robots.IndexOf(robot) + 1) % robots.Count];
+            if (manual) SetManual(true);
         }
 
         static float Axis(bool positive, bool negative) => (positive ? 1f : 0f) - (negative ? 1f : 0f);
 
         float TurnTowardHub()
         {
-            Vector3 toHub = field.Hub.transform.position - robot.Body.position;
-            float error = Vector3.SignedAngle(robot.Body.rotation * Vector3.forward, new Vector3(toHub.x, 0f, toHub.z), Vector3.up);
+            float error = Vector3.SignedAngle(robot.Body.rotation * Vector3.forward, robot.AimDirection(Goal.Upper), Vector3.up);
             return Mathf.Clamp(error * Mathf.Deg2Rad * 8f, -robot.Spec.maxYawRate, robot.Spec.maxYawRate);
         }
     }

@@ -530,6 +530,7 @@ namespace FrcRl.EditorTools
             }
             var climber = root.AddComponent<Climber>();
             root.AddComponent<Robot>().Configure(alliance, spec, slots, arm);
+            root.AddComponent<ScriptedDriver>();
             var arms = new Transform[4];
             for (int i = 0; i < arms.Length; i++)
             {
@@ -561,8 +562,13 @@ namespace FrcRl.EditorTools
             light.transform.rotation = Quaternion.Euler(58f, -28f, 0f);
 
             var field = (GameObject)PrefabUtility.InstantiatePrefab(fieldPrefab);
-            Robot driven = PlaceRobot(field.transform, blueRobot, "Blue robot (keyboard)", 249f);
-            PlaceRobot(field.transform, redRobot, "Red robot (parked)", 339f);
+            field.GetComponent<Field>().RandomStart = true;
+            Robot driven = PlaceRobot(field.transform, blueRobot, "blue 1", 249f, BotRole.Scorer);
+            PlaceRobot(field.transform, blueRobot, "blue 2", 159f, BotRole.Scorer);
+            PlaceRobot(field.transform, blueRobot, "blue 3", 204f, BotRole.Scorer);
+            PlaceRobot(field.transform, redRobot, "red 1", 339f, BotRole.Scorer);
+            PlaceRobot(field.transform, redRobot, "red 2", 69f, BotRole.Scorer);
+            PlaceRobot(field.transform, redRobot, "red 3", 24f, BotRole.Defender);
 
             var cam = new GameObject("Camera").AddComponent<Camera>();
             cam.tag = "MainCamera";
@@ -580,11 +586,12 @@ namespace FrcRl.EditorTools
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 
-        static Robot PlaceRobot(Transform field, GameObject prefab, string name, float tarmacAngle)
+        static Robot PlaceRobot(Transform field, GameObject prefab, string name, float angle, BotRole role)
         {
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, field);
             go.name = name;
-            Vector3 outward = F.Direction(tarmacAngle);
+            go.GetComponent<ScriptedDriver>().Role = role;
+            Vector3 outward = F.Direction(angle);
             go.transform.SetLocalPositionAndRotation(outward * 1.95f, Quaternion.LookRotation(outward));
             return go.GetComponent<Robot>();
         }

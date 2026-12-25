@@ -16,6 +16,8 @@ namespace FrcRl.Tests
         protected Robot blue, red;
 
         protected virtual bool KeepKeyboard => false;
+        /// <summary>Most tests use one robot per alliance, moved only by the test.</summary>
+        protected virtual bool KeepScripts => false;
 
         [UnitySetUp]
         public IEnumerator LoadField()
@@ -26,12 +28,56 @@ namespace FrcRl.Tests
             field = UnityEngine.Object.FindAnyObjectByType<Field>();
             blue = field.Robots.First(r => r.Alliance == Alliance.Blue);
             red = field.Robots.First(r => r.Alliance == Alliance.Red);
-            if (!KeepKeyboard) UnityEngine.Object.Destroy(UnityEngine.Object.FindAnyObjectByType<KeyboardDriver>().gameObject);
+            var keyboard = UnityEngine.Object.FindAnyObjectByType<KeyboardDriver>();
+            if (!KeepScripts)
+            {
+                foreach (Robot r in field.Robots.ToArray())
+                {
+                    r.Driver.enabled = false;
+                    if (r != blue && r != red) field.RemoveRobot(r);
+                }
+                field.RandomStart = false;
+            }
+            if (KeepKeyboard) keyboard.SetManual(true);
+            else UnityEngine.Object.Destroy(keyboard.gameObject);
             yield return null;
+            field.ResetField();
         }
 
         [TearDown]
         public void RestoreClock() => Time.captureDeltaTime = 0f;
+
+        readonly int[] stepsOutside = new int[22];
+        protected float deepest;
+
+        /// <summary>Fails if anything has left the field or a robot is not where a robot can be.</summary>
+        protected void CheckBounds()
+        {
+            for (int i = 0; i < field.Cargo.Count; i++)
+            {
+                Cargo c = field.Cargo[i];
+                Vector3 p = c.Body.position;
+                float outside = Mathf.Max(Mathf.Abs(p.x) - FieldSpec.HalfLength, Mathf.Abs(p.z) - FieldSpec.HalfWidth, -p.y, p.y - 8f);
+                bool isOut = c.State == CargoState.Free && !(outside <= 0f); // written this way so NaN counts as out
+                stepsOutside[i] = isOut ? stepsOutside[i] + 1 : 0;
+                deepest = Mathf.Max(deepest, isOut ? outside : 0f);
+                // A hard hit can press the centre just past a surface, but it must come straight back.
+                if (stepsOutside[i] > 3 || (isOut && !(outside < 0.2f))) Assert.Fail($"{c.name} left the field at {p}");
+            }
+            foreach (Robot r in field.Robots)
+            {
+                Vector3 p = r.Body.position;
+                if (Mathf.Abs(p.x) > FieldSpec.HalfLength || Mathf.Abs(p.z) > FieldSpec.HalfWidth || new Vector2(p.x, p.z).magnitude < 1.2f)
+                    Assert.Fail($"{r.name} is somewhere impossible: {p}");
+                if (r.Climber.OffFloor) continue;
+                if (Mathf.Abs(p.y) > 0.01f || Vector3.Angle(r.Body.rotation * Vector3.up, Vector3.up) > 0.5f)
+                    Assert.Fail($"{r.name} is not level on the floor: {p}, {r.Body.rotation.eulerAngles}");
+            }
+        }
+
+        protected string Perched() => string.Join("; ", field.Cargo
+            .Where(c => c.State == CargoState.Free && c.Body.position.y > 0.22f)
+            .Select(c => $"{c.name} at {c.Body.position.ToString("0.00")} moving {c.Body.linearVelocity.magnitude:0.00}"));
 
         protected static IEnumerator Steps(int count, Action each = null)
         {

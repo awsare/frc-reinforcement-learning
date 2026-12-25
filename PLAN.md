@@ -25,7 +25,7 @@ Values marked *(assumed)* are starting guesses to tune. Other game numbers come 
 
 ### Cargo
 - 11 red and 11 blue. 0.24 m diameter, 0.27 kg.
-- A dropped ball should rebound to 0.64-0.76 m from 0.91 m. This is an automated physics test.
+- A dropped ball should rebound to 0.64-0.76 m from 0.91 m. This is an automated physics test. Bounces shrink until the ball rests, about 6 s after a 1.5 m drop.
 - Scored cargo is held inside the hub, then released from a random exit: about 7 s after an upper goal, 5 s after a lower goal. We script this instead of simulating the agitator.
 - Points always go to the alliance matching the **ball's color**, whoever shot it.
 
@@ -70,7 +70,7 @@ A robot that rams an opponent just to draw a launch pad or hangar foul gets noth
 Tipping, damage and entanglement are left out. Robots cannot tip over.
 
 ### Match start
-There is no autonomous period, so each match starts from a randomized "just after auto" state: random robot poses on each alliance's side, random cargo positions, and 0-2 balls preloaded. All 22 balls stay in play.
+There is no autonomous period, so each match starts from a randomized "just after auto" state: random robot poses on each alliance's side, random cargo positions, and 0-2 balls preloaded. All 22 balls stay in play. A seed repeats the same start, but not exactly the same match.
 
 ## 2. RL design
 
@@ -80,7 +80,7 @@ There is no autonomous period, so each match starts from a randomized "just afte
 - Impossible actions, such as shooting while empty or climbing outside the hangar, are masked.
 
 ### Observations
-- **Self:** pose, velocity, stored ball colors, shooter readiness, pin timer, on-pad flag, rung and climb progress.
+- **Self:** pose, velocity, stored ball colors, shooter readiness, pin timer (the referee's own), on-pad flag, rung and climb progress.
 - **Match:** time left, score difference, cargo currently in the hub, which rungs are free.
 - **Other 5 robots** and **all 22 cargo:** relative position, velocity, and team or color. These go through ML-Agents `BufferSensor`s, which handle variable-length lists.
 - Blue sees the field rotated 180 degrees, so both alliances share one policy.
@@ -99,6 +99,20 @@ We never reward defense directly. If it appears, it is because it wins matches.
 - `poca` trainer: its critic judges the whole team, which helps with "who deserves credit?"
 - Both alliances share a behavior name but have different team IDs. Opponents are drawn from past snapshots.
 - Starting discount 0.995, a horizon of about 20 s, meant to cover one scoring cycle *(assumed)*.
+
+### Scripted robots
+Hand-written yardsticks that use the same commands and decision rate as the policies will.
+- **Scorer:** collects its own cargo, shoots from within about 3 m, and hangs as late as it safely can. Two go for traversal and the third takes low.
+- **Defender:** gets between the most dangerous opponent and the hub and pushes, backing off before a pin is called.
+
+| Measured | Result |
+|---|---|
+| Lone scorer, no opponents | 82-96 cargo points a match |
+| Three scorers in 3v3 | 138-156 cargo points, limited by how fast the hub returns cargo |
+| Lone scorer against a defender | about 18-24 cargo points instead of about 90 |
+| 3v3, swapping one of three scorers for a defender | opponent scores 27 less, own side 43 less; wins 1 of 12 |
+
+So scripted defense works one on one but does not pay off in 3v3. Whether trained robots find a defense that does is one of the main questions.
 
 ### Curriculum
 Each stage starts from the previous stage's weights.
@@ -124,7 +138,7 @@ Checked on this PC: RTX 2070 Super (8 GB), i7-10700K, 16 GB RAM. Unity 6000.7.1f
 
 ```
 frc-rl/
-  unity/Assets/Scripts/   Field, Cargo, Hub, Hangar, Robot, Climber, Match, Referee, Agent
+  unity/Assets/Scripts/   Field, Cargo, Hub, Hangar, Robot, Climber, Match, Referee, NavGrid, ScriptedDriver, Agent
   unity/Assets/Tests/     physics and rules tests
   config/                 one training YAML per curriculum stage
   analysis/               match logs to metrics and heatmaps
@@ -136,10 +150,10 @@ frc-rl/
 | # | Build | Done when |
 |---|---|---|
 | 1 (done) | Field, cargo, one robot you can drive | Keyboard driving, pickup and scoring work; bounce and pushing tests pass |
-| 2 (built, awaiting your check) | Hub recycling, score, clock, fouls, hanging, follow camera | Tests cover every v1 rule, and cargo count is always 22 |
-| 3 | Scripted cycler and defender bots | A full 3v3 scripted match runs without errors |
+| 2 (done) | Hub recycling, score, clock, fouls, hanging, follow camera | Tests cover every v1 rule, and cargo count is always 22 |
+| 3 (built, awaiting your check) | Scripted scorer and defender, random starts | A full 3v3 scripted match runs without errors |
 | 4 | Agent and **speed benchmark** | Steps per second measured in a headless build with multiple fields |
-| 5 | Stages 1-2 | One trained robot outscores the scripted cycler |
+| 5 | Stages 1-2 | One trained robot outscores the scripted scorer (82-96 cargo points alone) |
 | 6 | Stages 3-4 | Trained team beats scripted bots in over 80% of 200 matches |
 | 7 | Stage 5 | Newest policy beats older snapshots, not just its latest opponent |
 | 8 | Strategy analysis | Heatmaps, cycle times, defense time and replays |

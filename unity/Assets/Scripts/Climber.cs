@@ -153,6 +153,8 @@ namespace FrcRl
             const float insideFrontLegs = 2.25f;
             if (here.x > insideFrontLegs + 0.1f && Mathf.Abs(yawError) > 8f)
                 error = new Vector2(0f, FieldSpec.HangarWidth * 0.5f - here.y);
+            else if (Goal != Rung.Low && here.x > 2.75f && Mathf.Abs(error.y) > 0.08f)
+                error.x = 0f; // get in lane before driving in, to clear a partner already hanging
             else if (Goal == Rung.Low && here.x < insideFrontLegs + 0.1f && Mathf.Abs(error.y) > 0.06f)
                 error.x = Mathf.Min(0f, insideFrontLegs - here.x);
 

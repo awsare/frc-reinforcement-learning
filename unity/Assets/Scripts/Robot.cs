@@ -50,6 +50,9 @@ namespace FrcRl
         public bool ShooterReady => Time.fixedTime >= nextShot;
         public RobotCommand Command { get; set; }
         public Climber Climber { get; private set; }
+        public Field Field => field;
+        /// <summary>The script that can drive this robot, if it has one.</summary>
+        public ScriptedDriver Driver { get; private set; }
         /// <summary>Position in the field's robot list.</summary>
         public int Index { get; private set; }
 
@@ -88,6 +91,7 @@ namespace FrcRl
             Index = index;
             Climber = GetComponent<Climber>();
             Climber.JoinField(this, owner);
+            Driver = GetComponent<ScriptedDriver>();
             startPosition = owner.transform.InverseTransformPoint(transform.position);
             startRotation = transform.localRotation;
         }
@@ -112,6 +116,9 @@ namespace FrcRl
             lastVelocity = lastForce = push = Vector3.zero;
             lastSpin = lastTorque = twist = 0f;
         }
+
+        /// <summary>For when robots are removed and the list closes up.</summary>
+        public void SetIndex(int index) => Index = index;
 
         /// <summary>Called by the field once per physics step.</summary>
         public void Step(float dt)
@@ -279,16 +286,7 @@ namespace FrcRl
         /// </summary>
         Vector3 LaunchVelocity(Vector3 muzzle, Goal goal)
         {
-            Vector3 toHub = field.Hub.transform.position - muzzle;
-            float distance = new Vector2(toHub.x, toHub.z).magnitude;
-            float rim = goal == Goal.Upper ? FieldSpec.UpperRimHeight : FieldSpec.LowerRimHeight;
-            float rise = goal == Goal.Upper ? 0.35f + 0.12f * distance : 0.25f + 0.03f * distance;
-            float start = muzzle.y - field.transform.position.y;
-            float apex = Mathf.Max(rim, start) + rise;
-            float g = -Physics.gravity.y;
-            float up = Mathf.Sqrt(2f * g * (apex - start));
-            float time = up / g + Mathf.Sqrt(2f * (apex - rim) / g);
-
+            float time = FlightTime(muzzle, goal, out float distance, out float up);
             Vector3 forward = body.rotation * Vector3.forward;
             Vector3 robotVelocity = body.linearVelocity;
             float outward = distance / time - Vector3.Dot(robotVelocity, forward);
@@ -298,6 +296,31 @@ namespace FrcRl
             float yaw = field.Gaussian() * (spec.yawError + spec.yawErrorPerSpeed * robotSpeed);
             float scale = 1f + field.Gaussian() * (spec.speedError + spec.speedErrorPerSpeed * robotSpeed);
             return robotVelocity + Quaternion.AngleAxis(yaw, Vector3.up) * shot * scale;
+        }
+
+        /// <summary>Seconds in the air for a shot at a goal, with the horizontal distance and upward launch speed.</summary>
+        float FlightTime(Vector3 muzzle, Goal goal, out float distance, out float up)
+        {
+            Vector3 toHub = field.Hub.transform.position - muzzle;
+            distance = new Vector2(toHub.x, toHub.z).magnitude;
+            float rim = goal == Goal.Upper ? FieldSpec.UpperRimHeight : FieldSpec.LowerRimHeight;
+            float rise = goal == Goal.Upper ? 0.35f + 0.12f * distance : 0.25f + 0.03f * distance;
+            float start = muzzle.y - field.transform.position.y;
+            float apex = Mathf.Max(rim, start) + rise;
+            float g = -Physics.gravity.y;
+            up = Mathf.Sqrt(2f * g * (apex - start));
+            return up / g + Mathf.Sqrt(2f * (apex - rim) / g);
+        }
+
+        /// <summary>Which way to face to hit a goal from here, leading the shot if the robot is moving.</summary>
+        public Vector3 AimDirection(Goal goal)
+        {
+            Vector3 toHub = field.Hub.transform.position - body.position;
+            toHub.y = 0f;
+            float time = FlightTime(body.position + Vector3.up * spec.muzzleHeight, goal, out _, out _);
+            Vector3 shot = toHub / time - body.linearVelocity;
+            shot.y = 0f;
+            return shot;
         }
     }
 }

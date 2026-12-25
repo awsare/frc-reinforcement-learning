@@ -31,6 +31,13 @@ namespace FrcRl
 
         public void Clear() => pairs.Clear();
 
+        /// <summary>Seconds until one robot is next called for pinning another. Infinite if it is not pinning.</summary>
+        public float TimeToPinCall(Robot pinner, Robot pinned)
+        {
+            if (!pairs.TryGetValue(pinner.Index * 64 + pinned.Index, out Pair pair) || !pair.pinning) return float.PositiveInfinity;
+            return PinLimit * (pair.pinCalls + 1) - pair.pinTime;
+        }
+
         public void Step(float dt)
         {
             foreach (Robot offender in field.Robots)
