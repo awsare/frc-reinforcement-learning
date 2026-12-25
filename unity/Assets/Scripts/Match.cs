@@ -26,6 +26,7 @@ namespace FrcRl
         public bool RobotsEnabled => Phase == MatchPhase.Playing;
         public bool IsEndgame => Phase == MatchPhase.Playing && TimeLeft <= endgameLength;
         public float EndgameLength => endgameLength;
+        public float Length => length;
 
         /// <summary>Alliance that receives the points, how many, and why.</summary>
         public event Action<Alliance, int, string> FoulCalled;

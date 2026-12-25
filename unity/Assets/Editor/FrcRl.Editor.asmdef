@@ -1,1 +1,1 @@
-{ "name": "FrcRl.Editor", "rootNamespace": "FrcRl.EditorTools", "references": ["FrcRl"], "includePlatforms": ["Editor"], "autoReferenced": true }
+{ "name": "FrcRl.Editor", "rootNamespace": "FrcRl.EditorTools", "references": ["FrcRl", "Unity.ML-Agents"], "includePlatforms": ["Editor"], "autoReferenced": true }

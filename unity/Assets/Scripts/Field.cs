@@ -24,6 +24,7 @@ namespace FrcRl
         NavGrid map;
         readonly NavGrid[] mapsAvoiding = new NavGrid[2];
         System.Random random;
+        bool wasReset;
 
         public Hub Hub { get; private set; }
         public Match Match { get; private set; }
@@ -68,7 +69,7 @@ namespace FrcRl
 
         void Start()
         {
-            if (randomStart) ResetField();
+            if (randomStart && !wasReset) ResetField();
         }
 
         public void Seed(int value) => random = new System.Random(value);
@@ -97,6 +98,7 @@ namespace FrcRl
 
         public void ResetField()
         {
+            wasReset = true;
             Hub.Clear();
             referee.Clear();
             foreach (Hangar h in hangars) h.Clear();

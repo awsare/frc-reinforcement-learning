@@ -1,4 +1,6 @@
 using System.Linq;
+using Unity.MLAgents.Policies;
+using Unity.MLAgents.Sensors;
 using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -17,6 +19,7 @@ namespace FrcRl.EditorTools
     {
         public const string Generated = "Assets/Generated";
         public const string ScenePath = Generated + "/Match.unity";
+        public const string TrainingScenePath = Generated + "/Training.unity";
         const string SpecPath = "Assets/Config/RobotSpec.asset";
 
         static Material carpet, darkMetal, metal, truss, clear, white, blue, red, blueTape, redTape, black, yellow, orange, green;
@@ -43,6 +46,7 @@ namespace FrcRl.EditorTools
 
             GameObject field = BuildField(BuildCargo(Alliance.Blue), BuildCargo(Alliance.Red));
             GameObject blueRobot = BuildRobot(Alliance.Blue, spec), redRobot = BuildRobot(Alliance.Red, spec);
+            BuildTrainingScene(field, blueRobot, redRobot);
             BuildScene(field, blueRobot, redRobot);
             AssetDatabase.SaveAssets();
             Debug.Log("SceneBuilder: done");
@@ -531,6 +535,7 @@ namespace FrcRl.EditorTools
             var climber = root.AddComponent<Climber>();
             root.AddComponent<Robot>().Configure(alliance, spec, slots, arm);
             root.AddComponent<ScriptedDriver>();
+            AddAgent(root, alliance);
             var arms = new Transform[4];
             for (int i = 0; i < arms.Length; i++)
             {
@@ -545,7 +550,28 @@ namespace FrcRl.EditorTools
             return SavePrefab(root);
         }
 
-        // ---- Scene ----
+        /// <summary>Everything a policy needs to drive the robot, switched off until training or a trained model uses it.</summary>
+        static void AddAgent(GameObject robot, Alliance alliance)
+        {
+            var behavior = robot.AddComponent<BehaviorParameters>();
+            behavior.BehaviorName = RobotAgent.Behavior;
+            behavior.TeamId = (int)alliance;
+            behavior.BrainParameters.VectorObservationSize = RobotView.SelfSize;
+            behavior.BrainParameters.ActionSpec = RobotAgent.Actions;
+            BufferSensorComponent List(string name, int size, int most)
+            {
+                var sensor = robot.AddComponent<BufferSensorComponent>();
+                sensor.SensorName = name;
+                sensor.ObservableSize = size;
+                sensor.MaxNumObservables = most;
+                return sensor;
+            }
+            var agent = robot.AddComponent<RobotAgent>();
+            agent.Configure(List("Robots", RobotView.OtherSize, RobotView.MaxOthers), List("Cargo", RobotView.CargoSize, RobotView.MaxCargo));
+            agent.enabled = false;
+        }
+
+        // ---- Scenes ----
 
         static void BuildScene(GameObject fieldPrefab, GameObject blueRobot, GameObject redRobot)
         {
@@ -561,14 +587,7 @@ namespace FrcRl.EditorTools
             light.shadowStrength = 0.6f;
             light.transform.rotation = Quaternion.Euler(58f, -28f, 0f);
 
-            var field = (GameObject)PrefabUtility.InstantiatePrefab(fieldPrefab);
-            field.GetComponent<Field>().RandomStart = true;
-            Robot driven = PlaceRobot(field.transform, blueRobot, "blue 1", 249f, BotRole.Scorer);
-            PlaceRobot(field.transform, blueRobot, "blue 2", 159f, BotRole.Scorer);
-            PlaceRobot(field.transform, blueRobot, "blue 3", 204f, BotRole.Scorer);
-            PlaceRobot(field.transform, redRobot, "red 1", 339f, BotRole.Scorer);
-            PlaceRobot(field.transform, redRobot, "red 2", 69f, BotRole.Scorer);
-            PlaceRobot(field.transform, redRobot, "red 3", 24f, BotRole.Defender);
+            GameObject field = PlaceField(fieldPrefab, blueRobot, redRobot, out Robot driven);
 
             var cam = new GameObject("Camera").AddComponent<Camera>();
             cam.tag = "MainCamera";
@@ -580,10 +599,36 @@ namespace FrcRl.EditorTools
             var keyboard = controls.AddComponent<KeyboardDriver>();
             keyboard.Configure(driven, field.GetComponent<Field>());
             cam.gameObject.AddComponent<ViewCamera>().Configure(keyboard, field.GetComponentsInChildren<CutawayWall>());
-            controls.AddComponent<Hud>().Configure(field.GetComponent<Field>(), keyboard);
+            var generations = controls.AddComponent<GenerationPicker>();
+            generations.Configure(field.GetComponent<Field>(), keyboard);
+            controls.AddComponent<Hud>().Configure(field.GetComponent<Field>(), keyboard, generations);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        /// <summary>No camera or controls, just a field to copy. Training runs without a window.</summary>
+        static void BuildTrainingScene(GameObject fieldPrefab, GameObject blueRobot, GameObject redRobot)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            GameObject field = PlaceField(fieldPrefab, blueRobot, redRobot, out _);
+            field.name = "Field to copy";
+            field.SetActive(false);
+            new GameObject("Training").AddComponent<TrainingArena>().Configure(field);
+            EditorSceneManager.SaveScene(scene, TrainingScenePath);
+        }
+
+        static GameObject PlaceField(GameObject fieldPrefab, GameObject blueRobot, GameObject redRobot, out Robot first)
+        {
+            var field = (GameObject)PrefabUtility.InstantiatePrefab(fieldPrefab);
+            field.GetComponent<Field>().RandomStart = true;
+            first = PlaceRobot(field.transform, blueRobot, "blue 1", 249f, BotRole.Scorer);
+            PlaceRobot(field.transform, blueRobot, "blue 2", 159f, BotRole.Scorer);
+            PlaceRobot(field.transform, blueRobot, "blue 3", 204f, BotRole.Scorer);
+            PlaceRobot(field.transform, redRobot, "red 1", 339f, BotRole.Scorer);
+            PlaceRobot(field.transform, redRobot, "red 2", 69f, BotRole.Scorer);
+            PlaceRobot(field.transform, redRobot, "red 3", 24f, BotRole.Defender);
+            return field;
         }
 
         static Robot PlaceRobot(Transform field, GameObject prefab, string name, float angle, BotRole role)

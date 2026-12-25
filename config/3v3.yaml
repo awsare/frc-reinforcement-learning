@@ -1,0 +1,47 @@
+# 3v3 self-play, the main experiment. See PLAN.md for what the rewards mean.
+# Fastest on this PC with 4 programs of 32 fields each.
+behaviors:
+  Robot:
+    trainer_type: poca
+    hyperparameters:
+      batch_size: 4096
+      buffer_size: 81920
+      learning_rate: 0.0003
+      beta: 0.005
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: constant
+    network_settings:
+      normalize: true
+      hidden_units: 256
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.995
+        strength: 1.0
+    time_horizon: 256
+    max_steps: 50000000
+    summary_freq: 50000
+    checkpoint_interval: 500000   # save a generation this often
+    keep_checkpoints: 10000       # and never delete one
+    self_play:
+      save_steps: 200000
+      team_change: 800000
+      swap_steps: 80000
+      window: 20
+      play_against_latest_model_ratio: 0.5
+      initial_elo: 1200.0
+
+environment_parameters:
+  point_value: 0.02
+  win_value: 1.0
+  pickup_bonus: 0.0
+
+env_settings:
+  env_path: build/windows/FrcRl.exe
+  num_envs: 4
+  env_args: ["-fields", "32", "-blue", "3", "-red", "3"]
+
+engine_settings:
+  no_graphics: true

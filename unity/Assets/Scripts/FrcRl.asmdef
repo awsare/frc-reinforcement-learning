@@ -1,1 +1,1 @@
-{ "name": "FrcRl", "rootNamespace": "FrcRl", "references": ["Unity.InputSystem"], "autoReferenced": true }
+{ "name": "FrcRl", "rootNamespace": "FrcRl", "references": ["Unity.InputSystem", "Unity.ML-Agents", "Unity.InferenceEngine"], "autoReferenced": true }

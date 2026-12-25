@@ -1,0 +1,198 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using Unity.MLAgents.Actuators;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace FrcRl.Tests
+{
+    /// <summary>What a policy sees and what its choices do.</summary>
+    public class ViewTests : FieldTest
+    {
+        protected override bool KeepScripts => true;
+
+        [SetUp]
+        public void StopScripts()
+        {
+            foreach (Robot r in field.Robots) r.Driver.enabled = false;
+        }
+
+        static float[] Self(Robot r)
+        {
+            var into = new float[RobotView.SelfSize];
+            RobotView.Self(r, into);
+            return into;
+        }
+
+        static float[] Other(Robot r, Robot o)
+        {
+            var into = new float[RobotView.OtherSize];
+            RobotView.Other(r, o, into);
+            return into;
+        }
+
+        static float[] Ball(Robot r, Cargo c)
+        {
+            var into = new float[RobotView.CargoSize];
+            RobotView.Ball(r, c, into);
+            return into;
+        }
+
+        static void Same(float[] a, float[] b, string what)
+        {
+            for (int i = 0; i < a.Length; i++) Assert.That(a[i], Is.EqualTo(b[i]).Within(0.002f), $"{what}, value {i}");
+        }
+
+        [Test]
+        public void BothAlliancesSeeTheSameThingInMirroredPositions([Values(1, 2, 3)] int seed)
+        {
+            field.Seed(seed);
+            field.ResetField();
+            Robot[] blues = field.Robots.Where(r => r.Alliance == Alliance.Blue).ToArray(), reds = field.Robots.Where(r => r.Alliance == Alliance.Red).ToArray();
+            foreach (Robot r in field.Robots) while (r.Held.Count > 0) { r.ResetRobot(); }
+            var random = new System.Random(seed);
+            Vector3 Somewhere(float height) => new Vector3((float)random.NextDouble() * 12f - 6f, height, (float)random.NextDouble() * 6f - 3f);
+            Vector3 Turned(Vector3 v) => new Vector3(-v.x, v.y, -v.z);
+
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 at = Somewhere(0f), moving = Somewhere(0f) * 0.3f;
+                Quaternion facing = Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f);
+                blues[i].Teleport(at, facing);
+                reds[i].Teleport(Turned(at), Quaternion.Euler(0f, 180f, 0f) * facing);
+                blues[i].Body.linearVelocity = moving;
+                reds[i].Body.linearVelocity = Turned(moving);
+            }
+            Cargo[] blueCargo = field.Cargo.Where(c => c.Alliance == Alliance.Blue).ToArray(), redCargo = field.Cargo.Where(c => c.Alliance == Alliance.Red).ToArray();
+            for (int i = 0; i < blueCargo.Length; i++)
+            {
+                Vector3 at = Somewhere(0.5f), moving = Somewhere(1f);
+                blueCargo[i].Release(at, moving);
+                redCargo[i].Release(Turned(at), Turned(moving));
+            }
+            blues[0].Load(blueCargo[0]);
+            blues[0].Load(redCargo[1]);
+            reds[0].Load(redCargo[0]);
+            reds[0].Load(blueCargo[1]);
+            blueCargo[2].HoldInHub(Vector3.zero);
+            redCargo[2].HoldInHub(Vector3.zero);
+
+            for (int i = 0; i < 3; i++)
+            {
+                Same(Self(blues[i]), Self(reds[i]), $"robot {i} itself");
+                for (int j = 0; j < 3; j++)
+                {
+                    if (i != j) Same(Other(blues[i], blues[j]), Other(reds[i], reds[j]), $"robot {i} seeing partner {j}");
+                    Same(Other(blues[i], reds[j]), Other(reds[i], blues[j]), $"robot {i} seeing opponent {j}");
+                }
+                for (int j = 3; j < 11; j++)
+                {
+                    Same(Ball(blues[i], blueCargo[j]), Ball(reds[i], redCargo[j]), $"robot {i} seeing its own cargo {j}");
+                    Same(Ball(blues[i], redCargo[j]), Ball(reds[i], blueCargo[j]), $"robot {i} seeing opposing cargo {j}");
+                }
+            }
+        }
+
+        class Mask : IDiscreteActionMask
+        {
+            public readonly Dictionary<(int, int), bool> allowed = new Dictionary<(int, int), bool>();
+            public void SetActionEnabled(int branch, int action, bool isEnabled) => allowed[(branch, action)] = isEnabled;
+        }
+
+        static Mask MaskFor(Robot r)
+        {
+            var mask = new Mask();
+            r.GetComponent<RobotAgent>().WriteDiscreteActionMask(mask);
+            return mask;
+        }
+
+        [Test]
+        public void ChoicesThatWouldDoNothingAreRuledOut()
+        {
+            Robot robot = field.Robots[0];
+            robot.ResetRobot();
+            robot.Teleport(InHangar(Alliance.Blue, 1.7f, 1.4f), Facing(Vector3.right));
+            Mask empty = MaskFor(robot);
+            Assert.That(empty.allowed[(0, 1)], Is.True, "an empty robot can intake");
+            Assert.That(empty.allowed[(1, 1)], Is.False, "but has nothing to shoot");
+            Assert.That(empty.allowed[(2, 2)], Is.False, "and cannot hang before the endgame");
+
+            foreach (Cargo c in field.Cargo.Where(c => c.State == CargoState.Free).Take(2)) robot.Load(c);
+            field.Match.SkipTo(20f);
+            Mask full = MaskFor(robot);
+            Assert.That(full.allowed[(0, 1)], Is.False, "a full robot cannot intake");
+            Assert.That(full.allowed[(1, 1)] && full.allowed[(1, 2)] && full.allowed[(1, 3)], Is.True);
+            Assert.That(full.allowed[(2, 1)] && full.allowed[(2, 2)], Is.True, "in its hangar in the endgame it can hang");
+        }
+
+        /// <summary>
+        /// A few lines standing in for a policy, given only what a policy gets. If this can play, the view
+        /// and the choices carry enough to learn from.
+        /// </summary>
+        static void PlayFromView(Robot robot, Field field)
+        {
+            float[] self = Self(robot), best = null;
+            foreach (Cargo c in field.Cargo)
+            {
+                if (c.State != CargoState.Free) continue;
+                float[] ball = Ball(robot, c);
+                if (ball[8] > 0.5f && ball[4] < 0.1f && (best == null || ball[2] < best[2])) best = ball;
+            }
+            bool loaded = self[11] > 0.5f, wrong = self[12] > 0.5f, inRange = self[9] < 3.2f / 8f;
+            float aimX = self[7], aimZ = self[8];
+            var move = new float[3];
+            var choice = new int[3];
+            if (wrong) // spit it out, backing off in case there is no room in front
+            {
+                choice[1] = 3;
+                move[1] = -0.3f;
+                move[2] = 0.2f;
+            }
+            else if (loaded)
+            {
+                if (!inRange) { move[0] = aimX; move[1] = aimZ; }
+                else if (self[9] < 2f / 8f) { move[0] = -aimX; move[1] = -aimZ; }
+                move[2] = Mathf.Clamp(Mathf.Atan2(aimX, aimZ) * 1.2f, -1f, 1f);
+                if (inRange && aimZ > 0.995f && Mathf.Abs(self[4]) + Mathf.Abs(self[5]) < 0.1f) choice[1] = 1;
+            }
+            else if (best != null)
+            {
+                float angle = Mathf.Atan2(best[0], best[1]);
+                float speed = Mathf.Abs(angle) < 0.4f ? 0.7f : 0f;
+                Vector2 way = new Vector2(best[0], best[1]), hub = new Vector2(aimX, aimZ), past = new Vector2(-aimZ, aimX);
+                if (self[9] < 2.4f / 8f && best[2] > self[9] && Vector2.Dot(way, hub) > 0.4f) // go around the hub
+                {
+                    way = past * (Vector2.Dot(way, past) < 0f ? -1f : 1f) - hub * 0.2f;
+                    speed = 0.7f;
+                }
+                move[0] = way.x * speed;
+                move[1] = way.y * speed;
+                move[2] = Mathf.Clamp(angle * 1.2f, -1f, 1f);
+                choice[0] = 1;
+            }
+            robot.GetComponent<RobotAgent>().OnActionReceived(new ActionBuffers(move, choice));
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator WhatItSeesAndCanDoIsEnoughToScore([Values(Alliance.Blue, Alliance.Red)] Alliance side)
+        {
+            Robot robot = field.Robots.First(r => r.Alliance == side);
+            foreach (Robot r in field.Robots.ToArray()) if (r != robot) field.RemoveRobot(r);
+            field.Seed(4);
+            field.ResetField();
+            string trace = "";
+            for (int i = 0; i < 1000; i++)
+            {
+                PlayFromView(robot, field);
+                if (i % 50 == 0) trace += $"{i / 10}s {robot.Body.position.x:0.0},{robot.Body.position.z:0.0} held {robot.Held.Count} pts {field.Match.CargoPoints(side)}; ";
+                yield return Steps(5);
+            }
+            Debug.Log($"RESULT tiny policy: {side} scored {field.Match.CargoPoints(side)} in 100 s. {trace}");
+            Assert.That(field.Match.CargoPoints(side), Is.GreaterThan(20));
+            Assert.That(field.Match.CargoPoints(side == Alliance.Blue ? Alliance.Red : Alliance.Blue), Is.Zero);
+        }
+    }
+}

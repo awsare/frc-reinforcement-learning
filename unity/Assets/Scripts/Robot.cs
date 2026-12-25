@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -53,6 +54,12 @@ namespace FrcRl
         public Field Field => field;
         /// <summary>The script that can drive this robot, if it has one.</summary>
         public ScriptedDriver Driver { get; private set; }
+        /// <summary>True while a trained policy, not the script, plays this robot when nobody is driving it.</summary>
+        public bool PlayedByPolicy { get; set; }
+        /// <summary>Raised when the intake takes in a ball.</summary>
+        public event Action<Robot, Cargo> PickedUp;
+        /// <summary>Raised when the robot shoots, but not when it ejects.</summary>
+        public event Action<Robot, Cargo> Shot;
         /// <summary>Position in the field's robot list.</summary>
         public int Index { get; private set; }
 
@@ -241,6 +248,7 @@ namespace FrcRl
                 if (p.z < front - 0.05f || p.z > front + spec.intakeReach) continue;
                 Load(c);
                 nextIntake = Time.fixedTime + spec.intakeInterval;
+                PickedUp?.Invoke(this, c);
                 return;
             }
         }
@@ -277,6 +285,7 @@ namespace FrcRl
             for (int i = 0; i < held.Count; i++) held[i].Store(slots[i]);
             ball.Release(position, velocity, this);
             nextShot = Time.fixedTime + spec.shotInterval;
+            if (action != ShooterAction.Eject) Shot?.Invoke(this, ball);
         }
 
         /// <summary>

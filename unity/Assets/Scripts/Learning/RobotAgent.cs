@@ -1,0 +1,82 @@
+using Unity.MLAgents;
+using Unity.MLAgents.Actuators;
+using Unity.MLAgents.Sensors;
+using UnityEngine;
+
+namespace FrcRl
+{
+    /// <summary>
+    /// Lets a policy drive a robot. Off by default: a TrainingMatch switches it on in place of the script.
+    /// </summary>
+    [RequireComponent(typeof(Robot))]
+    public class RobotAgent : Agent
+    {
+        public const string Behavior = "Robot";
+        const int IntakeBranch = 0, ShooterBranch = 1, ClimbBranch = 2;
+
+        [SerializeField] BufferSensorComponent others, cargo;
+
+        readonly float[] self = new float[RobotView.SelfSize];
+        readonly float[] other = new float[RobotView.OtherSize];
+        readonly float[] ball = new float[RobotView.CargoSize];
+        Robot robot;
+
+        /// <summary>Sideways, forward and turning, then intake, shooter and climb choices.</summary>
+        public static ActionSpec Actions => new ActionSpec(3, new[] { 2, 4, 3 });
+
+        public Robot Robot => robot ? robot : robot = GetComponent<Robot>();
+
+        public void Configure(BufferSensorComponent otherRobots, BufferSensorComponent looseCargo)
+        {
+            others = otherRobots;
+            cargo = looseCargo;
+        }
+
+        public override void CollectObservations(VectorSensor sensor)
+        {
+            RobotView.Self(Robot, self);
+            sensor.AddObservation(self);
+            foreach (Robot r in robot.Field.Robots)
+            {
+                if (r == robot) continue;
+                RobotView.Other(robot, r, other);
+                others.AppendObservation(other);
+            }
+            foreach (Cargo c in robot.Field.Cargo)
+            {
+                if (c.State != CargoState.Free) continue;
+                RobotView.Ball(robot, c, ball);
+                cargo.AppendObservation(ball);
+            }
+        }
+
+        /// <summary>Rules out choices that would do nothing.</summary>
+        public override void WriteDiscreteActionMask(IDiscreteActionMask mask)
+        {
+            bool onFloor = !Robot.Climber.OffFloor;
+            mask.SetActionEnabled(IntakeBranch, 1, onFloor && robot.Held.Count < robot.Spec.capacity);
+            for (int i = 1; i < 4; i++) mask.SetActionEnabled(ShooterBranch, i, onFloor && robot.Held.Count > 0);
+            mask.SetActionEnabled(ClimbBranch, (int)ClimbCommand.Low, robot.Climber.CanClimb(ClimbCommand.Low));
+            mask.SetActionEnabled(ClimbBranch, (int)ClimbCommand.Up, robot.Climber.CanClimb(ClimbCommand.Up));
+        }
+
+        public override void OnActionReceived(ActionBuffers actions)
+        {
+            ActionSegment<float> move = actions.ContinuousActions;
+            ActionSegment<int> choice = actions.DiscreteActions;
+            Vector2 drive = Vector2.ClampMagnitude(new Vector2(move[0], move[1]), 1f) * Robot.Spec.maxSpeed;
+            Vector3 velocity = Quaternion.Euler(0f, robot.Body.rotation.eulerAngles.y, 0f) * new Vector3(drive.x, 0f, drive.y);
+            robot.Command = new RobotCommand
+            {
+                velocity = new Vector2(velocity.x, velocity.z),
+                yawRate = Mathf.Clamp(move[2], -1f, 1f) * robot.Spec.maxYawRate,
+                intake = choice[IntakeBranch] == 1,
+                shooter = (ShooterAction)choice[ShooterBranch],
+                climb = (ClimbCommand)choice[ClimbBranch],
+            };
+        }
+
+        /// <summary>With no trainer and no trained model, the robot stands still.</summary>
+        public override void Heuristic(in ActionBuffers actionsOut) => actionsOut.Clear();
+    }
+}

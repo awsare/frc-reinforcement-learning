@@ -18,14 +18,14 @@ namespace FrcRl
 
         public Robot Robot => robot;
 
-        /// <summary>True while the keyboard drives the robot instead of its script.</summary>
+        /// <summary>True while the keyboard drives the robot instead of its script or policy.</summary>
         public bool Manual { get; private set; }
 
         public void SetManual(bool manual)
         {
             Manual = manual;
             robot.Command = default;
-            if (robot.Driver) robot.Driver.enabled = !manual;
+            if (robot.Driver) robot.Driver.enabled = !manual && !robot.PlayedByPolicy;
         }
 
         public void Configure(Robot target, Field owner)

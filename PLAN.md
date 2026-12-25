@@ -75,15 +75,15 @@ There is no autonomous period, so each match starts from a randomized "just afte
 ## 2. RL design
 
 ### Actions (10 decisions per second, 50 Hz physics)
-- Continuous (3): field-relative x velocity, y velocity, rotation.
+- Continuous (3): sideways, forward and turning speed, relative to the robot.
 - Discrete: intake on/off; shooter {hold, shoot upper, shoot lower, eject}; climb {no, low, up}. "Up" keeps climbing for as long as it is chosen.
 - Impossible actions, such as shooting while empty or climbing outside the hangar, are masked.
 
 ### Observations
 - **Self:** pose, velocity, stored ball colors, shooter readiness, pin timer (the referee's own), on-pad flag, rung and climb progress.
 - **Match:** time left, score difference, cargo currently in the hub, which rungs are free.
-- **Other 5 robots** and **all 22 cargo:** relative position, velocity, and team or color. These go through ML-Agents `BufferSensor`s, which handle variable-length lists.
-- Blue sees the field rotated 180 degrees, so both alliances share one policy.
+- **Other 5 robots** and **all loose cargo:** direction, distance, velocity, and team or color. These go through ML-Agents `BufferSensor`s, which handle variable-length lists.
+- Everything is seen from the robot's own point of view, and red's place on the field is rotated 180 degrees, so both alliances share one policy.
 
 ### Rewards
 
@@ -99,6 +99,11 @@ We never reward defense directly. If it appears, it is because it wins matches.
 - `poca` trainer: its critic judges the whole team, which helps with "who deserves credit?"
 - Both alliances share a behavior name but have different team IDs. Opponents are drawn from past snapshots.
 - Starting discount 0.995, a horizon of about 20 s, meant to cover one scoring cycle *(assumed)*.
+- First matches start at different points on the clock, so training always sees every part of a match.
+
+### Watching it improve
+- **Generations:** training saves the policy every 250,000 to 500,000 steps and never deletes one. `training/generations.py <run>` copies them into Unity, where the Match scene can play any generation against any other or against the scripts.
+- **Metrics:** points, win rate, shooting accuracy, cargo collected, hang points, fouls and skill rating are logged all through training. `training/graph.py <run>` turns them into graphs and a spreadsheet, during training or after.
 
 ### Scripted robots
 Hand-written yardsticks that use the same commands and decision rate as the policies will.
@@ -126,7 +131,7 @@ The observation and action layout stays fixed from stage 1, with absent robots l
 
 ## 3. Setup
 
-Checked on this PC: RTX 2070 Super (8 GB), i7-10700K, 16 GB RAM. Unity 6000.7.1f1 is installed, and there is a Python 3.10 folder to check at milestone 4.
+Checked on this PC: RTX 2070 Super (8 GB), i7-10700K, 16 GB RAM. Unity 6000.7.1f1 and Python 3.10.11 are installed, and the training tools are in `.venv` (see `requirements.txt`).
 
 | Component | Version |
 |---|---|
@@ -134,14 +139,17 @@ Checked on this PC: RTX 2070 Super (8 GB), i7-10700K, 16 GB RAM. Unity 6000.7.1f
 | `com.unity.ml-agents` | 4.1.0 |
 | `mlagents` | 1.1.0 |
 | Python | 3.10.1 to 3.10.12, in its own environment |
-| PyTorch | 2.1.1 to 2.8.0, CUDA build |
+| PyTorch | 2.8.0, CUDA build |
 
 ```
 frc-rl/
   unity/Assets/Scripts/   Field, Cargo, Hub, Hangar, Robot, Climber, Match, Referee, NavGrid, ScriptedDriver, Agent
   unity/Assets/Tests/     physics and rules tests
   config/                 one training YAML per curriculum stage
-  analysis/               match logs to metrics and heatmaps
+  training/               speed test, generation copier, graphs
+  build/                  the windowless training program (Unity menu: FRC > Build Training Program)
+  results/                one folder per training run: generations and metrics
+  analysis/               match logs to heatmaps (milestone 8)
   PLAN.md
 ```
 
@@ -151,14 +159,28 @@ frc-rl/
 |---|---|---|
 | 1 (done) | Field, cargo, one robot you can drive | Keyboard driving, pickup and scoring work; bounce and pushing tests pass |
 | 2 (done) | Hub recycling, score, clock, fouls, hanging, follow camera | Tests cover every v1 rule, and cargo count is always 22 |
-| 3 (built, awaiting your check) | Scripted scorer and defender, random starts | A full 3v3 scripted match runs without errors |
-| 4 | Agent and **speed benchmark** | Steps per second measured in a headless build with multiple fields |
+| 3 (done) | Scripted scorer and defender, random starts | A full 3v3 scripted match runs without errors |
+| 4 (done) | Agent and **speed benchmark** | Steps per second measured in a headless build with multiple fields |
 | 5 | Stages 1-2 | One trained robot outscores the scripted scorer (82-96 cargo points alone) |
 | 6 | Stages 3-4 | Trained team beats scripted bots in over 80% of 200 matches |
 | 7 | Stage 5 | Newest policy beats older snapshots, not just its latest opponent |
 | 8 | Strategy analysis | Heatmaps, cycle times, defense time and replays |
 
-**Milestone 4 is the go/no-go point.** A match is 1,350 decisions per robot, or 4,050 for the learning team. Once we measure speed, we can estimate training time. If it is too slow, in order: simplify colliders, lower the decision rate, shorten training matches, then consider 2v2 or a custom GPU simulator.
+**Milestone 4 was the go/no-go point: go.** A match is 1,350 decisions per robot, or 4,050 training steps for the learning team. Measured on this PC in 3v3 self-play, with the Unity editor also open:
+
+| Programs x fields each | Update batch / buffer | Training steps per second |
+|---|---|---|
+| 4 x 4 | 2,048 / 40,960 | 450 |
+| 4 x 16 | 2,048 / 40,960 | 990 |
+| 2 x 32 | 2,048 / 40,960 | 1,177 |
+| 2 x 32 | 4,096 / 81,920 | 1,547 |
+| **4 x 32** | 4,096 / 81,920 | **1,791** |
+| 2 x 64 | 4,096 / 81,920 | 1,800 |
+
+- About 1,800 steps per second is roughly 150 million a day, or 38,000 matches. A 50 million step run takes about 8 hours.
+- These are short tests of about a minute. Long runs may be somewhat slower.
+- The game is not the bottleneck. ML-Agents' single Python process is, so simplifying the physics would gain little.
+- To compare another computer: `python training/benchmark.py train --envs 4 --fields 32`.
 
 ## 5. Finding strategies
 - **Metrics:** points, cycle time, hang start time and rung, accuracy, opposing cargo held, contact time, fouls drawn and committed.
@@ -170,7 +192,7 @@ frc-rl/
 
 | Risk | Response |
 |---|---|
-| Unity is too slow for 3v3 | Benchmark at milestone 4, before long runs |
+| Training is too slow for 3v3 | Measured at milestone 4: about 8 hours per 50 million steps |
 | Policies exploit physics bugs | Watch replays at every stage; add a test for each exploit |
 | Everyone defends and nobody scores | Start from scoring-capable weights; keep varied past opponents |
 | Self-play goes in circles | Evaluate against a fixed set of old snapshots and scripted bots |
