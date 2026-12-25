@@ -190,6 +190,35 @@ namespace FrcRl.Tests
             Assert.That(MaskFor(robot).allowed[(1, 1)], Is.True, "no limit once training is under way");
         }
 
+        [Test]
+        public void AShotCheckHoldsShotsThatWouldMiss()
+        {
+            Robot robot = field.Robots[0];
+            var agent = robot.GetComponent<RobotAgent>();
+            foreach (Robot r in field.Robots.ToArray()) if (r != robot) field.RemoveRobot(r);
+            ClearCargo();
+            robot.ResetRobot();
+            robot.Load(field.Cargo.First(c => c.Alliance == robot.Alliance));
+            bool CanShoot() => MaskFor(robot).allowed[(1, 1)];
+            void Aim(float off) => robot.Teleport(new Vector3(-3f, 0f, 0f), Quaternion.Euler(0f, 90f + off, 0f));
+
+            Aim(20f);
+            Assert.That(agent.ShotCheck, Is.EqualTo(0f), "off unless asked for");
+            Assert.That(CanShoot(), Is.True, "no check");
+            Assert.That(robot.ExpectedMiss(Goal.Upper), Is.EqualTo(2f * 3f * Mathf.Sin(10f * Mathf.Deg2Rad)).Within(0.02f));
+            agent.ShotCheck = 0.4f;
+            Assert.That(CanShoot(), Is.False, "would come down a metre off");
+            Aim(5f);
+            Assert.That(CanShoot(), Is.True, "close enough");
+            robot.Body.linearVelocity = new Vector3(0f, 0f, 2f);
+            Assert.That(CanShoot(), Is.False, "driving sideways carries the ball past the hub");
+
+            robot.ResetRobot();
+            robot.Load(field.Cargo.First(c => c.Alliance != robot.Alliance));
+            Aim(180f);
+            Assert.That(CanShoot(), Is.True, "opponents' cargo may go anywhere");
+        }
+
         [UnityTest]
         public IEnumerator EarlyInTrainingAStartedClimbCannotBeCalledOff([Values(ClimbCommand.Low, ClimbCommand.Up)] ClimbCommand climb)
         {

@@ -32,7 +32,7 @@ MonoBehaviour:
     sure: 1
     share: 1
   - name: Einstein
-    about: After 18 million more steps, mostly against copies of itself. The best robots trained so far.
+    about: After 25 million more steps, against copies of itself and the scripts. The best robots trained so far.
     team: {fileID: 5022602860645237092, guid: f34ebd6c950b50d47b57105c2da28f72, type: 3}
     duel: {fileID: 0}
     sure: 1

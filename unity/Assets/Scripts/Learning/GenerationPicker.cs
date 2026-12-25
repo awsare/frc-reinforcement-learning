@@ -11,7 +11,8 @@ namespace FrcRl
     /// <summary>
     /// Lets each alliance be played by the scripts or by any saved generation of trained robots, to compare
     /// early and late ones. Generations are the models in Assets/Resources/Generations, which
-    /// training/generations.py fills from a training run.
+    /// training/generations.py fills from a training run. They play as the hardest trained level in the game does: always
+    /// their best move, and partners leave each other's cargo alone.
     /// </summary>
     [DefaultExecutionOrder(-20)]
     public class GenerationPicker : MonoBehaviour
@@ -64,9 +65,11 @@ namespace FrcRl
                 if (robot.PlayedByPolicy)
                 {
                     behavior.InferenceDevice = InferenceDevice.Burst;
+                    behavior.DeterministicInference = true; // before the model: robots with the same one share the first robot's setting
                     behavior.Model = generations[generation];
                     behavior.BehaviorType = BehaviorType.InferenceOnly;
                 }
+                agent.ShareCargo = robot.PlayedByPolicy;
                 agent.enabled = robot.PlayedByPolicy;
             }
         }

@@ -7,7 +7,10 @@ namespace FrcRl
 {
     /// <summary>
     /// Runs many fields side by side and sets the pace: one decision every five physics steps. Options come
-    /// from the command line: -fields 8 -blue 3 -red 3 -redScripts -seed 1
+    /// from the command line: -fields 8 -blue 3 -red 3 -redScripts -seed 1. With -duels 2, two of the fields play
+    /// one robot against one, so that robots learn that as well. With -oneByOne, robots are rewarded one by one.
+    /// With -scriptedFields 8, one side is scripted on eight of the fields, blue and red in turn, so that self-play
+    /// always has a fixed opponent to measure itself against. With -shareCargo, partners share out loose cargo.
     /// </summary>
     [DefaultExecutionOrder(-20)]
     public class TrainingArena : MonoBehaviour
@@ -17,8 +20,11 @@ namespace FrcRl
 
         [Tooltip("An inactive field with six robots, copied for every match")]
         [SerializeField] GameObject template;
-        [SerializeField] int fields = 1, blueRobots = 3, redRobots = 3;
+        [SerializeField] int fields = 1, blueRobots = 3, redRobots = 3, duels, scriptedFields;
         [SerializeField] bool blueScripts, redScripts;
+
+        public bool OneByOne { get; set; }
+        public bool ShareCargo { get; set; }
 
         readonly List<TrainingMatch> matches = new List<TrainingMatch>();
         int step;
@@ -34,25 +40,40 @@ namespace FrcRl
             fields = Option(args, "-fields", fields);
             blueRobots = Option(args, "-blue", blueRobots);
             redRobots = Option(args, "-red", redRobots);
+            duels = Option(args, "-duels", duels);
+            scriptedFields = Option(args, "-scriptedFields", scriptedFields);
             blueScripts |= Array.IndexOf(args, "-blueScripts") >= 0;
             redScripts |= Array.IndexOf(args, "-redScripts") >= 0;
+            OneByOne |= Array.IndexOf(args, "-oneByOne") >= 0;
+            ShareCargo |= Array.IndexOf(args, "-shareCargo") >= 0;
             // Several copies of the program can run at once. Their port numbers differ, so their matches do too.
             int seed = Option(args, "-seed", Environment.TickCount) + 1000 * Option(args, "--mlagents-port", 0);
 
-            Begin(fields, new Lineup { robots = blueRobots, scripted = blueScripts }, new Lineup { robots = redRobots, scripted = redScripts }, seed);
+            Begin(fields, new Lineup { robots = blueRobots, scripted = blueScripts }, new Lineup { robots = redRobots, scripted = redScripts }, seed, duels, scriptedFields);
         }
 
-        public void Begin(int count, Lineup blue, Lineup red, int seed)
+        /// <summary>Starts the fields. Some of them can be one robot against one.</summary>
+        public void Begin(int count, Lineup blue, Lineup red, int seed, int duels = 0, int scripted = 0)
         {
+            int scriptedSoFar = 0;
             var random = new System.Random(seed);
             float full = template.GetComponent<Match>().Length;
             for (int i = 0; i < count; i++)
             {
                 // Spread the first matches over the clock so training always sees every part of a match.
                 float length = full * (i + (float)random.NextDouble()) / count;
-                AddField(blue, red, random.Next(), Mathf.Max(10f, length));
+                bool duel = Picks(i, duels, count), script = Picks(i, scripted, count);
+                Lineup b = blue, r = red;
+                if (duel) b.robots = r.robots = 1;
+                if (script && scriptedSoFar++ % 2 == 0) r.scripted = true;
+                else if (script) b.scripted = true;
+                TrainingMatch match = AddField(b, r, random.Next(), Mathf.Max(10f, length));
+                match.StatsName = (duel ? "Duel" : "Match") + (script ? " against scripts" : "");
             }
         }
+
+        /// <summary>Picks some of the fields, spread evenly, because their matches are spread over the clock.</summary>
+        static bool Picks(int field, int wanted, int count) => field * wanted / count != (field + 1) * wanted / count;
 
         /// <summary>Starts one more field beside the others.</summary>
         public TrainingMatch AddField(Lineup blue, Lineup red, int seed, float firstMatchLength)
@@ -65,7 +86,9 @@ namespace FrcRl
             copy.SetActive(true);
             foreach (Rigidbody body in copy.GetComponentsInChildren<Rigidbody>()) body.interpolation = RigidbodyInterpolation.None;
             var match = copy.AddComponent<TrainingMatch>();
+            match.OneByOne = OneByOne;
             match.Begin(blue, red, seed, firstMatchLength);
+            foreach (RobotAgent agent in match.Agents) agent.ShareCargo = ShareCargo;
             matches.Add(match);
             return match;
         }

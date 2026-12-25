@@ -61,8 +61,11 @@ namespace FrcRl
         NavGrid Map => IsHangarProtected ? field.MapAvoiding(Opponent) : field.Map;
         Vector3 Local(Robot r) => field.transform.InverseTransformPoint(r.Body.position);
 
-        void Start()
+        void Start() => Prepare();
+
+        void Prepare()
         {
+            if (field) return;
             robot = GetComponent<Robot>();
             climber = robot.Climber;
             field = robot.Field;
@@ -94,6 +97,20 @@ namespace FrcRl
             if (wait > 0f) return;
             wait += DecisionTime;
             robot.Command = Decide();
+        }
+
+        /// <summary>
+        /// For a robot that something else drives: the command that takes it to hang, from the moment it has to leave to
+        /// make it. False before that, when it is too late, and for a robot that is climbing already.
+        /// </summary>
+        public bool HangInTime(out RobotCommand command)
+        {
+            Prepare();
+            command = default;
+            if (!field.Match.RobotsEnabled || (!hanging && (climber.State != ClimbState.Idle || !ShouldHang(0f, Here)))) return false;
+            hanging = true;
+            command = Decide();
+            return true;
         }
 
         RobotCommand Decide()
@@ -288,11 +305,12 @@ namespace FrcRl
         int HangOrder()
         {
             int order = 0;
+            BotRole own = enabled ? role : BotRole.Scorer;
             foreach (Robot r in field.Robots)
             {
                 if (r == robot || r.Alliance != robot.Alliance) continue;
                 BotRole other = r.Driver && r.Driver.enabled ? r.Driver.role : BotRole.Scorer;
-                if (other < role || (other == role && r.Index < robot.Index)) order++;
+                if (other < own || (other == own && r.Index < robot.Index)) order++;
             }
             return order;
         }

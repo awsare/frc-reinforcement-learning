@@ -323,6 +323,16 @@ namespace FrcRl
             return up / g + Mathf.Sqrt(2f * (apex - rim) / g);
         }
 
+        /// <summary>How far from the middle of a goal a shot would come down right now, in metres, if it left the shooter perfectly.</summary>
+        public float ExpectedMiss(Goal goal)
+        {
+            Vector3 muzzle = body.position + Vector3.up * spec.muzzleHeight, velocity = body.linearVelocity, forward = body.rotation * Vector3.forward;
+            float time = FlightTime(muzzle, goal, out float distance, out _);
+            velocity += forward * (distance / time - Vector3.Dot(velocity, forward));
+            Vector3 miss = muzzle + velocity * time - field.Hub.transform.position;
+            return new Vector2(miss.x, miss.z).magnitude;
+        }
+
         /// <summary>Which way to face to hit a goal from here, leading the shot if the robot is moving.</summary>
         public Vector3 AimDirection(Goal goal)
         {

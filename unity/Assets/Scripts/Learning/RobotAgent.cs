@@ -28,6 +28,12 @@ namespace FrcRl
         public float AimLimit { get; set; } = 180f;
 
         /// <summary>
+        /// Holds a shot of the robot's own color that would come down more than this many metres from the middle of the goal.
+        /// 0 for no check. Throwing away opponents' cargo is always allowed.
+        /// </summary>
+        public float ShotCheck { get; set; }
+
+        /// <summary>
         /// Early in training a robot that starts lining up to climb cannot call it off. Lining up takes about ten
         /// decisions in a row, so a beginner would hardly ever find out what a hang is worth.
         /// </summary>
@@ -38,6 +44,12 @@ namespace FrcRl
         /// driven by a person or a script count too. Off in training, so a policy has not seen it before.
         /// </summary>
         public bool ShareCargo { get; set; }
+
+        /// <summary>
+        /// Hands the robot to the scripted climb when it has to leave right then to finish in time. Only for finding
+        /// out what more hanging is worth, because the decision is no longer the robot's own.
+        /// </summary>
+        public bool HangInTime { get; set; }
 
         public Robot Robot => robot ? robot : robot = GetComponent<Robot>();
 
@@ -73,8 +85,8 @@ namespace FrcRl
             bool onFloor = !Robot.Climber.OffFloor;
             mask.SetActionEnabled(IntakeBranch, 1, onFloor && robot.Held.Count < robot.Spec.capacity);
             bool canRelease = onFloor && robot.Held.Count > 0, facingHub = AimLimit >= 180f || OffAim() <= AimLimit;
-            mask.SetActionEnabled(ShooterBranch, (int)ShooterAction.ShootUpper, canRelease && facingHub);
-            mask.SetActionEnabled(ShooterBranch, (int)ShooterAction.ShootLower, canRelease && facingHub);
+            mask.SetActionEnabled(ShooterBranch, (int)ShooterAction.ShootUpper, canRelease && facingHub && WouldLand(Goal.Upper));
+            mask.SetActionEnabled(ShooterBranch, (int)ShooterAction.ShootLower, canRelease && facingHub && WouldLand(Goal.Lower));
             mask.SetActionEnabled(ShooterBranch, (int)ShooterAction.Eject, canRelease);
             bool low = robot.Climber.CanClimb(ClimbCommand.Low), up = robot.Climber.CanClimb(ClimbCommand.Up);
             bool goingLow = robot.Climber.Goal == Rung.Low;
@@ -83,6 +95,8 @@ namespace FrcRl
             mask.SetActionEnabled(ClimbBranch, (int)ClimbCommand.Low, low && (goingLow || !committed));
             mask.SetActionEnabled(ClimbBranch, (int)ClimbCommand.Up, up && !(goingLow && committed));
         }
+
+        bool WouldLand(Goal goal) => ShotCheck <= 0f || robot.Held.Count == 0 || robot.Held[0].Alliance != robot.Alliance || robot.ExpectedMiss(goal) <= ShotCheck;
 
         float OffAim()
         {
@@ -93,6 +107,11 @@ namespace FrcRl
 
         public override void OnActionReceived(ActionBuffers actions)
         {
+            if (HangInTime && Robot.Driver.HangInTime(out RobotCommand hang))
+            {
+                robot.Command = hang;
+                return;
+            }
             ActionSegment<float> move = actions.ContinuousActions;
             ActionSegment<int> choice = actions.DiscreteActions;
             Vector2 drive = Vector2.ClampMagnitude(new Vector2(move[0], move[1]), 1f) * Robot.Spec.maxSpeed;

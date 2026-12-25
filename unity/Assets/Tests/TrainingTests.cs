@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Unity.MLAgents;
@@ -157,6 +158,116 @@ namespace FrcRl.Tests
                 Assert.That(inHangar, Is.InRange(4, 15), "about half should start at the hangar");
             }
             else Assert.That(late, Is.InRange(3, 13));
+        }
+
+        [UnityTest]
+        public IEnumerator AccuracyLeavesOutCargoThatIsThrownAway()
+        {
+            Begin(1, Learners(1), Learners(0));
+            TrainingMatch match = arena.Matches[0];
+            Robot robot = match.Agents[0].Robot;
+            arena.enabled = false;
+            foreach (Alliance color in new[] { Alliance.Blue, Alliance.Red })
+            {
+                robot.ResetRobot();
+                robot.Load(match.Field.Cargo.First(c => c.Alliance == color && c.State == CargoState.Free));
+                robot.Command = new RobotCommand { shooter = ShooterAction.ShootUpper };
+                for (int i = 0; i < 100 && robot.Held.Count > 0; i++) yield return new WaitForFixedUpdate();
+                Assert.That(robot.Held.Count, Is.EqualTo(0), "it should have shot");
+            }
+            Assert.That(match.Shooting(Alliance.Blue).shots, Is.EqualTo(2));
+            Assert.That(match.OwnShooting(Alliance.Blue).shots, Is.EqualTo(1), "only its own color");
+        }
+
+        [UnityTest]
+        [Timeout(200000)]
+        public IEnumerator TheScriptedClimbCanTakeOverInTime()
+        {
+            Begin(4, Learners(3), Learners(0));
+            var hang = new Dictionary<TrainingMatch, int>();
+            foreach (TrainingMatch m in arena.Matches)
+            {
+                bool on = m.Field.name is "Field 1" or "Field 3";
+                foreach (RobotAgent a in m.Agents)
+                {
+                    Assert.That(a.HangInTime || a.ShareCargo, Is.False, "off unless asked for");
+                    a.HangInTime = on;
+                }
+                m.MatchFinished += done => hang.TryAdd(done, done.Field.Match.HangPoints(Alliance.Blue));
+                m.Field.Match.SkipTo(32f);
+            }
+            for (int i = 0; i < 3000 && hang.Count < 4; i++) yield return new WaitForFixedUpdate();
+            Debug.Log($"RESULT hang points {string.Join(", ", hang.Select(h => $"{h.Key.Field.name}: {h.Value}"))}");
+            foreach ((TrainingMatch m, int points) in hang.Select(h => (h.Key, h.Value)))
+                if (m.Agents[0].HangInTime) Assert.That(points, Is.GreaterThanOrEqualTo(15), "robots that would stand still hang anyway");
+                else Assert.That(points, Is.EqualTo(0), "without it they stay on the floor");
+        }
+
+        [UnityTest]
+        public IEnumerator SomeFieldsCanPlayOneAgainstOne()
+        {
+            arena.Begin(8, Learners(3), Scripts(3), 7, 2);
+            arena.enabled = true;
+            for (int i = 0; i < 50; i++) yield return new WaitForFixedUpdate();
+            Assert.That(arena.Matches.Count(m => m.Field.Robots.Count == 6 && m.Agents.Count == 3 && m.StatsName == "Match"), Is.EqualTo(6));
+            Assert.That(arena.Matches.Count(m => m.Field.Robots.Count == 2 && m.Agents.Count == 1 && m.StatsName == "Duel"), Is.EqualTo(2));
+        }
+
+        [UnityTest]
+        public IEnumerator SelfPlayCanKeepSomeScriptedOpponents()
+        {
+            arena.Begin(32, Learners(3), Learners(3), 7, 6, 10);
+            arena.enabled = true;
+            for (int i = 0; i < 50; i++) yield return new WaitForFixedUpdate();
+            int Fields(string name, int agents) => arena.Matches.Count(m => m.StatsName == name && m.Agents.Count == agents);
+            Debug.Log("RESULT fields: " + string.Join(", ", arena.Matches.GroupBy(m => $"{m.StatsName} with {m.Agents.Count} learning").Select(g => $"{g.Count()} {g.Key}")));
+            Assert.That(Fields("Match", 6) + Fields("Duel", 2), Is.EqualTo(22));
+            Assert.That(Fields("Match against scripts", 3) + Fields("Duel against scripts", 1), Is.EqualTo(10));
+            Assert.That(Fields("Duel", 2) + Fields("Duel against scripts", 1), Is.EqualTo(6));
+            TrainingMatch[] scripted = arena.Matches.Where(m => m.StatsName.EndsWith("scripts")).ToArray();
+            Assert.That(scripted.Count(m => m.Agents[0].Robot.Alliance == Alliance.Blue), Is.EqualTo(5), "the scripts take turns on both sides");
+        }
+
+        [UnityTest]
+        public IEnumerator EveryRobotIsCreditedForItsOwnPointsAndFouls()
+        {
+            arena.OneByOne = true;
+            arena.Begin(1, Learners(2), Learners(1), 7);
+            TrainingMatch match = arena.Matches[0]; // the arena stays off, so the test drives
+            Field field = match.Field;
+            Robot shooter = match.Agents[0].Robot, partner = match.Agents[1].Robot, red = match.Agents[2].Robot;
+            foreach (Robot r in field.Robots) r.ResetRobot();
+            foreach (Cargo c in field.Cargo) c.HoldInHub(field.Hub.transform.position);
+            Vector3 At(Vector3 spot) => field.transform.TransformPoint(spot);
+
+            foreach (Cargo c in field.Cargo.Where(c => c.Alliance == Alliance.Blue).Take(2).ToArray()) shooter.Load(c);
+            shooter.Teleport(At(new Vector3(-2.5f, 0f, 0f)), Quaternion.Euler(0f, 90f, 0f));
+            partner.Teleport(At(new Vector3(-6f, 0f, -3f)), Quaternion.identity);
+            red.Teleport(At(new Vector3(6f, 0f, 3f)), Quaternion.identity);
+            shooter.Command = new RobotCommand { shooter = ShooterAction.ShootUpper };
+            for (int i = 0; i < 200; i++) yield return new WaitForFixedUpdate();
+            Assert.That(field.Match.CargoPoints(Alliance.Blue), Is.GreaterThan(0));
+            Assert.That(match.Own(0), Is.EqualTo(field.Match.CargoPoints(Alliance.Blue)));
+            Assert.That(match.Own(1), Is.Zero, "the partner did nothing");
+
+            // Red drives into the partner in the blue hangar during the endgame.
+            field.Match.SkipTo(20f);
+            Hangar hangar = field.HangarFor(Alliance.Blue);
+            partner.Teleport(At(hangar.Point(2.6f, 1.4f)), Quaternion.Euler(0f, 90f, 0f));
+            red.Teleport(At(hangar.Point(4.2f, 1.4f)), Quaternion.Euler(0f, 90f, 0f));
+            red.Command = new RobotCommand { velocity = new Vector2(-2f, 0f) };
+            for (int i = 0; i < 100; i++) yield return new WaitForFixedUpdate();
+            Assert.That(field.Match.HangPoints(Alliance.Blue), Is.EqualTo(15), "blue is awarded a hang");
+            Assert.That(match.Own(2), Is.EqualTo(-15f), "and red is to blame");
+            Assert.That(match.Own(1), Is.Zero, "the partner did not earn it");
+
+            // Everything keeps running with the rewards handed out one by one.
+            arena.enabled = true;
+            field.Match.SkipTo(1f);
+            for (int i = 0; i < 400 && match.MatchesPlayed == 0; i++) yield return new WaitForFixedUpdate();
+            Assert.That(match.MatchesPlayed, Is.EqualTo(1));
+            Assert.That(match.Agents.Select(a => a.CompletedEpisodes), Is.All.EqualTo(1));
+            Assert.That(match.Own(0), Is.Zero, "a new match starts from nothing");
         }
 
         [UnityTest]

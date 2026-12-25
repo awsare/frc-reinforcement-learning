@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -23,6 +24,9 @@ namespace FrcRl
             public Vector3 pinnerStart, pinnedStart;
             public float sincePadTouch = float.MaxValue, padTime;
         }
+
+        /// <summary>The robot that broke a rule and how many points that gives its opponents.</summary>
+        public event Action<Robot, int> Blamed;
 
         readonly Field field;
         readonly Dictionary<int, Pair> pairs = new Dictionary<int, Pair>();
@@ -79,7 +83,9 @@ namespace FrcRl
             if (pair.pinTime > PinLimit * (pair.pinCalls + 1))
             {
                 bool first = pair.pinCalls++ == 0;
-                field.Match.CallFoul(pinner.Alliance, first ? FieldSpec.FoulPoints : FieldSpec.TechFoulPoints, "pinning");
+                int points = first ? FieldSpec.FoulPoints : FieldSpec.TechFoulPoints;
+                field.Match.CallFoul(pinner.Alliance, points, "pinning");
+                Blamed?.Invoke(pinner, points);
             }
 
             // The count runs until they separate, either robot gets away, or the pinner is pinned itself.
@@ -119,6 +125,7 @@ namespace FrcRl
             if (pair.padTime < PadRepeat) return;
             pair.padTime = 0f;
             field.Match.CallFoul(offender.Alliance, FieldSpec.FoulPoints, "contact on the launch pad");
+            Blamed?.Invoke(offender, FieldSpec.FoulPoints);
         }
 
         // ---- G208 ----
@@ -133,6 +140,7 @@ namespace FrcRl
                 // Being in the opponents' hangar is the offender's problem, whoever moved first.
                 if (!InHangar(offender, climber.Alliance) && StartedBy(climber, offender)) return;
             }
+            Blamed?.Invoke(offender, FieldSpec.Points(Rung.Traversal) - climber.Climber.Points);
             climber.Climber.Award();
             field.Match.ReportHangarContact(climber);
         }

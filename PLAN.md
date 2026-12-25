@@ -131,8 +131,9 @@ The original plan was 1 robot, 3v0, 1v1, 3v3 against scripts, then self-play. Wh
 | 2. Three robots, no opponents | `3v0`, 2 million | `solo` | Dropped: no improvement, and no hanging |
 | 3. 3v3 against scripts, with some 1v1 fields | `3v3_scripted2`, 6 million | `solo` | Used |
 | 4. Self-play, with some 1v1 and some scripted opponents | `3v3_3`, 5 of its 9.9 million steps | `3v3_scripted2` | Used |
-| 5. More self-play, 60% of the reward shared | `3v3_5`, 18 million | `3v3_3` | Used. The strongest robots so far |
-| 6. Learning when to hang, with cargo sharing | `3v3_6`, 5 million | `3v3_5` | Training |
+| 5. More self-play, 60% of the reward shared | `3v3_5`, 18 million | `3v3_3` | Used. The final robots |
+| 6. Learning when to hang, with cargo sharing | `3v3_6`, stopped at 1.5 million | `3v3_5` | Dropped: no clear change in hanging |
+| 7. The same with much more practice at the end of matches | `3v3_7`, stopped at 1.3 million | `3v3_6` | Dropped: more hanging, but weaker overall |
 
 The observation and action layout stays fixed from stage 1, with absent robots left out of the list, so weights carry over.
 
@@ -171,8 +172,8 @@ frc-rl/
 | 3 (done) | Scripted scorer and defender, random starts | A full 3v3 scripted match runs without errors |
 | 4 (done) | Agent and **speed benchmark** | Steps per second measured in a headless build with multiple fields |
 | 5 (done) | Stage 1 | One trained robot outscores the scripted scorer (82-96 cargo points alone) |
-| 6 (reached in 128 matches, to be confirmed) | Stages 3 to 5 | Trained team beats scripted bots in over 80% of 200 matches |
-| 7 (in progress) | Stage 4 | Newest policy beats older snapshots, not just its latest opponent |
+| 6 (done) | Stages 3 to 5 | Trained team beats scripted bots in over 80% of 200 matches |
+| 7 (done) | Stages 4 and 5 | Newest policy beats older snapshots, not just its latest opponent |
 | 8 | Strategy analysis | Heatmaps, cycle times, defense time and replays |
 
 **Milestone 4 was the go/no-go point: go.** A match is 1,350 decisions per robot, or 4,050 training steps for the learning team. Measured on this PC in 3v3 self-play, with the Unity editor also open:
@@ -229,7 +230,14 @@ Where the points are lost in 3v3, for `3v3_3` at 7 to 9 million steps against a 
 | 18 million, sharing cargo, 64 other layouts | 195.4 +-1.6 | 167.5 | 62 of 64 |
 | Scripted team in the same place | 180.2 +-1.0 | 165.1 | 58 of 64 |
 
-These layouts were also used to choose between generations, so the final number comes from matches on new ones.
+These layouts were also used to choose between generations, so the final number comes from 200 matches on new ones:
+
+| 200 new layouts each | Points | Opponent | Won |
+|---|---|---|---|
+| **18 million, sharing cargo** | **193.1 +-0.9** | 165.4 | **188.5 of 200 (94%)** |
+| Scripted team in the same place | 180.7 +-0.5 | 164.0 | 181.5 of 200 (91%) |
+
+**Milestone 6 is reached:** the goal was more than 80% of 200 matches. The trained team also leads by more than a scripted team in the same place does (27.6 +-1.1 points against 16.7 +-0.9). The difference in wins alone, 94% against 91%, could be chance.
 
 **Cargo sharing.** Partners run the same policy and see the same balls, so they often went for the same one, collided and got stuck. `CargoClaims` gives each loose ball to the nearest partner with room for it and hides it from the others. This is a hand-written rule, not something they learned.
 
@@ -244,8 +252,43 @@ These layouts were also used to choose between generations, so the final number 
 The cost: Rookie and Regional robots follow balls into the opponents' hangar more often, which gives away 8 to 12 more points a match.
 
 **Where points are still lost**, for `3v3_5` at 12 million steps with sharing:
-- **Hanging.** About 11 points a match instead of 33. Most robots never go to their hangar. When the scripted climb took over just in time, the lead grew by 13.4 +-2.8 points and they won 64 of 64. That rule is not in the game (your choice): `3v3_6` tries to teach it instead.
+- **Hanging.** About 11 points a match instead of 33. Most robots never go to their hangar. See below.
 - **Accuracy.** 86% on their own cargo instead of 96%. A tenth of their shots go more than 0.5 m wide and cause 58% of the misses. Holding those back raised accuracy but not clearly the lead (+1 to +2, +-3), so it is not used.
+
+**Teaching them to hang did not work.** Two runs continued from the final robots, with extra practice and rewards that were to fade out. Changes are against the final robots in the same 64 full matches, without any help:
+
+| Run, after 1 million steps | Hang points | Cargo points | Lead over the scripts | Won |
+|---|---|---|---|---|
+| `3v3_5`, final robots | 11.2 | 179.4 | 24.6 | 57.5 of 64 |
+| `3v3_6`: 60% of matches start late, hang points count double | 8.7 (-2.5 +-1.8) | 179.7 | 24.7 | 58.5 of 64 |
+| `3v3_7`: 90% start in the last 18 to 32 s, a third of the robots in their hangar, triple points | 16.3 (+5.1 +-2.1) | 160.2 (-19.1 +-3.3) | 12.5 (-12.2 +-3.2) | 47.5 of 64 |
+
+- `3v3_7` also scored less before the last 30 seconds, so playing mostly endgames cost it ordinary skill. It might have recovered with whole matches, but that was not tried (your choice to stop).
+- **What hanging is worth to these robots:** less than it first seemed. When the scripted climb took over just in time, hang points rose by 20 but cargo points fell by 13, because a climb takes 14 to 20 seconds. In the 200 final matches the lead over the scripts grew by 5.8 +-1.6 points and wins went from 188.5 to 193. That rule is not in the game (your choice).
+- So skipping most hangs costs these robots some points, but not many.
+
+**Milestone 7: the final robots beat their older versions.** `3v3_5` at 18 million, best move, no cargo sharing on either side, on new layouts:
+
+| Against | Average lead | Won |
+|---|---|---|
+| `3v3_scripted2`, 6 million | +61.2 +-10.7 | 36 of 40 |
+| `3v3_3`, 5 million | +44.7 +-6.7 | 36 of 40 |
+| `3v3_5`, 9 million | +15.1 +-4.9 | 50 of 80 |
+
+**The levels in the game**, each played as in the game, against the scripted robots in 64 new layouts (200 for Einstein in 3v3):
+
+| Level | Generation | 3v3 points | 3v3 won | 1v1 points | 1v1 won |
+|---|---|---|---|---|---|
+| Rookie | `solo`, 2.25 million | 21 | 0% | 16 | 0% |
+| Regional | `3v3_scripted2`, 1 million | 94 | 0% | 74 | 1% |
+| Championship | `3v3_scripted2`, 4 million | 137 | 6% | 93 | 48% |
+| Einstein | `3v3_5`, 18 million | 193 | 94% | 115 | 95% |
+
+**What the final robots do:**
+- **More scoring trips, fewer hangs:** 180 cargo and 11 hang points a match, against 147 and 33 for the scripts.
+- **Taking opponents' cargo:** 14 balls a match against 3 for the scripts, most of them thrown away from the hub. The opponents score no less for it.
+- **No clear defense or fixed roles.**
+- **Lock-ups between trained teams:** without cargo sharing, a few matches got stuck in shoving, and one gave away 424 points in pinning fouls. With sharing on for both teams, as in the game, the most in 64 matches was 28.
 
 ## 5. Finding strategies
 - **Metrics:** points, cycle time, hang start time and rung, accuracy, opposing cargo held, contact time, fouls drawn and committed.

@@ -20,25 +20,29 @@ namespace FrcRl
     /// <summary>
     /// Plays one field over and over for training: hands out rewards, ends the episode with the match, and
     /// starts the next one. Rewards go to the whole alliance: points gained minus points given up, plus
-    /// winning. A pickup bonus and guidance for the robot itself can be switched on to get training started, and
+    /// winning. Robots can also be rewarded one by one, for the points they made themselves, because in a team it
+    /// is hard to tell whose doing a point was. The team's share of that reward then grows. A pickup bonus and guidance for the robot itself can be switched on to get training started, and
     /// some matches can start late so that hanging gets practised often.
     /// </summary>
     [RequireComponent(typeof(Field))]
     public class TrainingMatch : MonoBehaviour
     {
-        const float LatestStart = 7f, EarliestStart = 35f; // seconds left when a practice match starts
-
         readonly List<RobotAgent> agents = new List<RobotAgent>();
         readonly List<Guidance> guides = new List<Guidance>();
+        readonly List<int> hung = new List<int>(); // points each robot has hung for, at the last decision
         readonly SimpleMultiAgentGroup[] teams = { new SimpleMultiAgentGroup(), new SimpleMultiAgentGroup() };
+        readonly List<SimpleMultiAgentGroup> singles = new List<SimpleMultiAgentGroup>(); // used when robots are rewarded one by one
+        readonly List<float> own = new List<float>(); // points each robot made or gave away since the last decision
         readonly float[] earned = new float[2];
         Field field;
         int lead; // blue minus red, at the last decision
-        float pointValue, winValue, pickupBonus, guidance, wildCost, aimLimit, endgamePractice;
+        float pointValue, winValue, pickupBonus, guidance, wildCost, aimLimit, endgamePractice, hangBonus, teamShare;
+        float shotCheck;
+        float practiceShortest, practiceLongest, practiceInHangar; // seconds left at the start, and the share of robots put in their hangar
         bool finishClimbs;
         bool wasCutShort, practising;
 
-        class Tally { public int learners, pickups, shots, hits; public float miss; }
+        class Tally { public int learners, pickups, shots, hits, ownShots, ownHits; public float miss; }
         readonly Tally[] tallies = { new Tally(), new Tally() };
 
         public Field Field => field;
@@ -50,10 +54,18 @@ namespace FrcRl
         public float[] LastEarned { get; } = new float[2];
         /// <summary>Share of matches that start shortly before or in the endgame, unless the trainer sets it.</summary>
         public float EndgamePractice { get; set; }
+        /// <summary>Rewards every robot for its own points as well, by the trainer's team_share. Set before Begin.</summary>
+        public bool OneByOne { get; set; }
+        /// <summary>Points a robot made or gave away itself since the last decision.</summary>
+        public float Own(int agent) => own[agent];
         /// <summary>Raised when a match is over, while its score is still up.</summary>
         public event Action<TrainingMatch> MatchFinished;
+        /// <summary>The heading for this field's results in the training graphs.</summary>
+        public string StatsName { get; set; } = "Match";
         /// <summary>Shots taken and scored by an alliance this match.</summary>
         public (int shots, int hits) Shooting(Alliance side) => (tallies[(int)side].shots, tallies[(int)side].hits);
+        /// <summary>The same for balls of its own color only. The others are shots that throw opponents' cargo away.</summary>
+        public (int shots, int hits) OwnShooting(Alliance side) => (tallies[(int)side].ownShots, tallies[(int)side].ownHits);
 
         /// <summary>Sets who plays. The first match can be cut short so that fields do not all finish together.</summary>
         public void Begin(Lineup blue, Lineup red, int seed, float firstMatchLength)
@@ -70,7 +82,11 @@ namespace FrcRl
                     else
                     {
                         Tally tally = tallies[(int)side];
-                        robots[i].Shot += (_, ball) => tally.shots++;
+                        robots[i].Shot += (robot, ball) =>
+                        {
+                            tally.shots++;
+                            if (ball.Alliance == robot.Alliance) tally.ownShots++;
+                        };
                         if (!lineup.scripted) Learn(robots[i], lineup.model);
                     }
                 }
@@ -78,6 +94,7 @@ namespace FrcRl
             field.Seed(seed);
             field.RandomStart = true;
             field.CargoScored += OnScored;
+            field.Referee.Blamed += (robot, points) => Credit(robot, -points);
             StartMatch();
             field.Match.SkipTo(firstMatchLength);
             wasCutShort = firstMatchLength < field.Match.Length;
@@ -97,6 +114,8 @@ namespace FrcRl
             agents.Add(agent);
             var guide = new Guidance(robot);
             guides.Add(guide);
+            hung.Add(0);
+            own.Add(0f);
             Tally tally = tallies[(int)robot.Alliance];
             robot.Shot += (_, ball) =>
             {
@@ -105,7 +124,10 @@ namespace FrcRl
             };
             // Otherwise collecting pays without ever shooting: eject, and there is room for the next one.
             robot.Ejected += (_, ball) => { if (ball.Alliance == robot.Alliance) agent.AddReward(-pickupBonus); };
-            teams[(int)robot.Alliance].RegisterAgent(agent);
+            // The trainer adds up the rewards within a group, so robots rewarded one by one need their own.
+            SimpleMultiAgentGroup group = teams[(int)robot.Alliance];
+            if (OneByOne) singles.Add(group = new SimpleMultiAgentGroup());
+            group.RegisterAgent(agent);
             robot.PickedUp += OnPickedUp;
             tallies[(int)robot.Alliance].learners++;
         }
@@ -120,21 +142,28 @@ namespace FrcRl
             guidance = settings.GetWithDefault("guidance", 0f);
             wildCost = settings.GetWithDefault("wild_shot_cost", 0f);
             aimLimit = settings.GetWithDefault("aim_limit", 180f);
+            shotCheck = settings.GetWithDefault("shot_check", -1f);
+            teamShare = settings.GetWithDefault("team_share", 1f);
+            hangBonus = settings.GetWithDefault("hang_bonus", 0f);
             finishClimbs = settings.GetWithDefault("finish_climbs", 0f) > 0f;
             endgamePractice = settings.GetWithDefault("endgame_practice", EndgamePractice);
+            practiceShortest = settings.GetWithDefault("practice_shortest", 7f);
+            practiceLongest = settings.GetWithDefault("practice_longest", 35f);
+            practiceInHangar = settings.GetWithDefault("practice_in_hangar", 0.5f);
         }
 
         void StartMatch()
         {
             field.ResetField();
             foreach (Guidance g in guides) g.Forget();
-            foreach (Tally t in tallies) { t.pickups = t.shots = t.hits = 0; t.miss = 0f; }
+            for (int i = 0; i < agents.Count; i++) { hung[i] = 0; own[i] = 0f; }
+            foreach (Tally t in tallies) { t.pickups = t.shots = t.hits = t.ownShots = t.ownHits = 0; t.miss = 0f; }
             lead = 0;
             earned[0] = earned[1] = 0f;
             practising = endgamePractice > 0f && field.Random01() < endgamePractice;
             if (!practising) return;
-            field.Match.SkipTo(Mathf.Lerp(LatestStart, EarliestStart, field.Random01()));
-            foreach (RobotAgent agent in agents) if (field.Random01() < 0.5f) MoveToHangar(agent.Robot);
+            field.Match.SkipTo(Mathf.Lerp(practiceShortest, practiceLongest, field.Random01()));
+            foreach (RobotAgent agent in agents) if (field.Random01() < practiceInHangar) MoveToHangar(agent.Robot);
         }
 
         /// <summary>For practice: puts a robot in its hangar, where it otherwise rarely is at the right time.</summary>
@@ -155,9 +184,23 @@ namespace FrcRl
         {
             ReadSettings();
             Match match = field.Match;
+            for (int i = 0; i < agents.Count; i++)
+            {
+                int points = FieldSpec.Points(agents[i].Robot.Climber.Rung), gained = points - hung[i];
+                hung[i] = points;
+                if (gained == 0) continue;
+                own[i] += gained;
+                if (hangBonus > 0f) agents[i].AddReward(hangBonus * pointValue * gained); // on top of the real points, fades out
+            }
             int now = match.Total(Alliance.Blue) - match.Total(Alliance.Red);
             if (now != lead) Reward((now - lead) * pointValue);
             lead = now;
+            if (OneByOne)
+                for (int i = 0; i < agents.Count; i++)
+                {
+                    if (own[i] != 0f) singles[i].AddGroupReward((1f - teamShare) * pointValue * own[i]);
+                    own[i] = 0f;
+                }
 
             if (match.Phase == MatchPhase.Finished)
             {
@@ -170,6 +213,7 @@ namespace FrcRl
             {
                 if (guidance > 0f) agents[i].AddReward(guidance * guides[i].Step());
                 agents[i].AimLimit = aimLimit;
+                if (shotCheck >= 0f) agents[i].ShotCheck = shotCheck; // left alone unless the trainer sets it
                 agents[i].FinishClimbs = finishClimbs;
                 agents[i].RequestDecision();
             }
@@ -179,21 +223,24 @@ namespace FrcRl
         {
             // With nobody to beat, winning means nothing.
             bool contested = field.Robots.Any(r => r.Alliance == Alliance.Blue) && field.Robots.Any(r => r.Alliance == Alliance.Red);
-            if (contested && lead != 0) Reward(Mathf.Sign(lead) * winValue);
+            if (contested && lead != 0) Reward(Mathf.Sign(lead) * winValue, false);
             earned.CopyTo(LastEarned, 0);
             if (practising) RecordPractice();
             else if (!wasCutShort) Record(contested);
             wasCutShort = false;
             foreach (SimpleMultiAgentGroup team in teams) team.EndGroupEpisode();
+            foreach (SimpleMultiAgentGroup single in singles) single.EndGroupEpisode();
             MatchesPlayed++;
             MatchFinished?.Invoke(this);
         }
 
         /// <summary>One side's gain is always the other's loss.</summary>
-        void Reward(float forBlue)
+        void Reward(float forBlue, bool shared = true)
         {
             teams[(int)Alliance.Blue].AddGroupReward(forBlue);
             teams[(int)Alliance.Red].AddGroupReward(-forBlue);
+            for (int i = 0; i < singles.Count; i++)
+                singles[i].AddGroupReward((shared ? teamShare : 1f) * (agents[i].Robot.Alliance == Alliance.Blue ? forBlue : -forBlue));
             earned[(int)Alliance.Blue] += forBlue;
             earned[(int)Alliance.Red] -= forBlue;
         }
@@ -209,7 +256,15 @@ namespace FrcRl
 
         void OnScored(Cargo ball, Goal goal)
         {
-            if (ball.ReleasedBy) tallies[(int)ball.ReleasedBy.Alliance].hits++;
+            if (!ball.ReleasedBy) return;
+            tallies[(int)ball.ReleasedBy.Alliance].hits++;
+            if (ball.Alliance == ball.ReleasedBy.Alliance) tallies[(int)ball.Alliance].ownHits++;
+            Credit(ball.ReleasedBy, ball.Alliance == ball.ReleasedBy.Alliance ? FieldSpec.Points(goal) : -FieldSpec.Points(goal));
+        }
+
+        void Credit(Robot robot, int points)
+        {
+            for (int i = 0; i < agents.Count; i++) if (agents[i].Robot == robot) own[i] += points;
         }
 
         /// <summary>Kept apart from the results of whole matches.</summary>
@@ -229,22 +284,24 @@ namespace FrcRl
                 Tally tally = tallies[(int)side];
                 if (tally.learners == 0) continue;
                 Alliance other = side == Alliance.Blue ? Alliance.Red : Alliance.Blue;
-                stats.Add("Match/Total points", match.Total(side));
-                stats.Add("Match/Cargo points", match.CargoPoints(side));
-                stats.Add("Match/Hang points", match.HangPoints(side));
-                stats.Add("Match/Cargo collected", tally.pickups);
-                stats.Add("Match/Shots", tally.shots);
+                stats.Add(StatsName + "/Total points", match.Total(side));
+                stats.Add(StatsName + "/Cargo points", match.CargoPoints(side));
+                stats.Add(StatsName + "/Hang points", match.HangPoints(side));
+                stats.Add(StatsName + "/Cargo collected", tally.pickups);
+                stats.Add(StatsName + "/Shots", tally.shots);
+                stats.Add(StatsName + "/Opponents' cargo thrown away", tally.shots - tally.ownShots);
+                if (tally.ownShots > 0) stats.Add(StatsName + "/Accuracy with own cargo", tally.ownHits / (float)tally.ownShots);
                 if (tally.shots > 0)
                 {
-                    stats.Add("Match/Shooting accuracy", tally.hits / (float)tally.shots);
-                    stats.Add("Match/Aim error", tally.miss / tally.shots);
+                    stats.Add(StatsName + "/Shooting accuracy", tally.hits / (float)tally.shots);
+                    stats.Add(StatsName + "/Aim error", tally.miss / tally.shots);
                 }
                 if (!contested) continue;
-                stats.Add("Match/Foul points given away", match.FoulPoints(other));
+                stats.Add(StatsName + "/Foul points given away", match.FoulPoints(other));
                 if (tallies[(int)other].learners > 0) continue;
                 // Only means something against a fixed opponent. In self-play somebody always wins.
-                stats.Add("Match/Opponent points", match.Total(other));
-                stats.Add("Match/Win rate", match.Total(side) > match.Total(other) ? 1f : match.Total(side) == match.Total(other) ? 0.5f : 0f);
+                stats.Add(StatsName + "/Opponent points", match.Total(other));
+                stats.Add(StatsName + "/Win rate", match.Total(side) > match.Total(other) ? 1f : match.Total(side) == match.Total(other) ? 0.5f : 0f);
             }
         }
     }
