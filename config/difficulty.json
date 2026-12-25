@@ -1,9 +1,9 @@
 {
   "levels": [
-    { "name": "Rookie", "about": "2.2 million training steps. Has just learned to aim, and misses a lot.", "team": "solo/Robot-2249958", "duel": "" },
-    { "name": "Regional", "about": "2.7 million training steps. Scores steadily from close by.", "team": "solo/Robot-2749899", "duel": "" },
-    { "name": "Championship", "about": "3.7 million training steps. Fast cycles and good aim.", "team": "solo/Robot-3749938", "duel": "" },
-    { "name": "Einstein", "about": "10 million training steps. The best robot trained so far.", "team": "solo/Robot-10000062", "duel": "" },
+    { "name": "Rookie", "about": "Trained alone for 2.2 million steps. Has just learned to aim, and misses a lot.", "team": "solo/Robot-2249958", "duel": "" },
+    { "name": "Regional", "about": "After 1 million steps of real matches. Scores from close by and gives away fouls.", "team": "3v3_scripted2/Robot-999989", "duel": "" },
+    { "name": "Championship", "about": "After 4 million steps of real matches. Faster cycles, better aim, and hangs now and then.", "team": "3v3_scripted2/Robot-3999878", "duel": "" },
+    { "name": "Einstein", "about": "After 6 million steps of real matches. The best robots trained so far.", "team": "3v3_scripted2/Robot-6000246", "duel": "" },
     { "name": "Scripted", "about": "Follows hand-written rules instead of training. Hangs, and one of them defends.", "team": "", "duel": "" }
   ]
 }
