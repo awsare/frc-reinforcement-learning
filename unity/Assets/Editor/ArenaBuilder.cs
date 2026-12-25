@@ -367,7 +367,7 @@ namespace FrcRl.EditorTools
                 hd.EnableShadows(shadows);
                 hd.affectsVolumetric = haze > 0f;
                 hd.volumetricDimmer = haze;
-                hd.shapeRadius = 0.15f;
+                l.shapeRadius = 0.15f;
                 hd.SetShadowResolutionOverride(true);
                 hd.SetShadowResolution(1024);
                 return l;
@@ -499,7 +499,7 @@ namespace FrcRl.EditorTools
                 l.range = 9f;
                 hd.EnableShadows(shadows);
                 hd.affectsVolumetric = false;
-                hd.shapeRadius = 0.2f;
+                l.shapeRadius = 0.2f;
                 hd.SetShadowResolutionOverride(true);
                 hd.SetShadowResolution(1024);
                 return l;

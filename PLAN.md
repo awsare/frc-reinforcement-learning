@@ -305,7 +305,7 @@ The cost: Rookie and Regional robots follow balls into the opponents' hangar mor
 | Everyone defends and nobody scores | Start from scoring-capable weights; keep varied past opponents |
 | Self-play goes in circles or gets worse | It did, twice. Every few million steps, play fair matches against the scripts and old generations, watch accuracy as well as points, and go back to the best generation |
 | The best generation only looks best by luck | Choose on one set of matches, then measure the finalists on new ones |
-| A ball gets stuck | Seen once in about 70 random test matches, 1.6 m up in the hangar. Cause unknown; the stress test now reports what a stuck ball is touching |
+| A ball gets stuck | Rare. Seen twice in random test matches, 1.6 m up in the hangar. The second time it was lying on top of a robot hanging from the traversal rung. Not fixed, because that would change the physics the robots trained with |
 | Robots farm fouls | Track points from fouls separately; check the referee logic |
 
 ## 7. Choices so far

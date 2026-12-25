@@ -52,7 +52,7 @@ namespace FrcRl.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Generated/Training.unity", new LoadSceneParameters(LoadSceneMode.Single));
             SceneManager.sceneLoaded -= Hold;
             // Before any field is copied, because robots with the same model share the setting of the first one.
-            foreach (var behavior in UnityEngine.Object.FindObjectsByType<BehaviorParameters>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var behavior in UnityEngine.Object.FindObjectsByType<BehaviorParameters>(FindObjectsInactive.Include))
                 behavior.DeterministicInference = best;
 
             var lines = new List<string> { "player,seed,points,cargo,hang,fouls,shots,hits,opponent,own_shots,own_hits," + Watch.Columns };
