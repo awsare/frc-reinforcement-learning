@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfa32165619372e4fb36ea16aa846eea, type: 3}
+  m_Name: AiLevels
+  m_EditorClassIdentifier: FrcRl.Show::FrcRl.Show.AiLevels
+  levels:
+  - name: Rookie
+    about: 2.2 million training steps. Has just learned to aim, and misses a lot.
+    team: {fileID: 5022602860645237092, guid: a4f4a60d73c607e45ae7c1aaaff7048c, type: 3}
+    duel: {fileID: 0}
+  - name: Regional
+    about: 2.7 million training steps. Scores steadily from close by.
+    team: {fileID: 5022602860645237092, guid: b7d41bf916e71d34388145a30f0ada2e, type: 3}
+    duel: {fileID: 0}
+  - name: Championship
+    about: 3.7 million training steps. Fast cycles and good aim.
+    team: {fileID: 5022602860645237092, guid: 094f44dfe4d737048b4b0f41f3630c18, type: 3}
+    duel: {fileID: 0}
+  - name: Einstein
+    about: 10 million training steps. The best robot trained so far.
+    team: {fileID: 5022602860645237092, guid: bf9515bbfcca40e499d908ce3f77205f, type: 3}
+    duel: {fileID: 0}
+  - name: Scripted
+    about: Follows hand-written rules instead of training. Hangs, and one of them defends.
+    team: {fileID: 0}
+    duel: {fileID: 0}

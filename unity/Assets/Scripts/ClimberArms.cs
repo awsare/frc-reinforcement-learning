@@ -6,10 +6,10 @@ namespace FrcRl
     public class ClimberArms : MonoBehaviour
     {
         [SerializeField] Climber climber;
-        [Tooltip("Two pairs of unit cubes: holding left and right, reaching left and right")]
+        [Tooltip("Two pairs, holding left and right then reaching left and right. Each has a tube one metre long, then a hook")]
         [SerializeField] Transform[] arms;
 
-        const float ArmX = 0.27f, AnchorHeight = 0.66f, Thickness = 0.032f;
+        const float ArmX = 0.27f, AnchorHeight = 0.66f;
         bool stowed;
 
         public void Configure(Climber target, Transform[] parts)
@@ -63,9 +63,10 @@ namespace FrcRl
         static void Place(Transform arm, Vector3 from, Vector3 to)
         {
             Vector3 d = to - from;
-            arm.localPosition = (from + to) * 0.5f;
-            arm.localRotation = Quaternion.LookRotation(Vector3.Cross(d, Vector3.right), d);
-            arm.localScale = new Vector3(Thickness, d.magnitude, Thickness);
+            arm.localPosition = from;
+            arm.localRotation = Quaternion.LookRotation(Vector3.Cross(Vector3.right, d), d);
+            arm.GetChild(0).localScale = new Vector3(1f, d.magnitude, 1f);
+            arm.GetChild(1).localPosition = Vector3.up * d.magnitude;
         }
     }
 }

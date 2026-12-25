@@ -1,1 +1,1 @@
-{ "name": "FrcRl.Editor", "rootNamespace": "FrcRl.EditorTools", "references": ["FrcRl", "Unity.ML-Agents"], "includePlatforms": ["Editor"], "autoReferenced": true }
+{ "name": "FrcRl.Editor", "rootNamespace": "FrcRl.EditorTools", "references": ["FrcRl", "FrcRl.Show", "Unity.ML-Agents", "Unity.InferenceEngine", "Unity.InputSystem", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.HighDefinition.Runtime", "Unity.RenderPipelines.HighDefinition.Editor", "Unity.RenderPipelines.Core.Editor"], "includePlatforms": ["Editor"], "autoReferenced": true }

@@ -1,0 +1,26 @@
+using System;
+using Unity.InferenceEngine;
+using UnityEngine;
+
+namespace FrcRl.Show
+{
+    /// <summary>The difficulty settings: saved training generations from early to late.</summary>
+    public class AiLevels : ScriptableObject
+    {
+        [Serializable]
+        public struct Level
+        {
+            public string name, about;
+            [Tooltip("Plays 3v3. Empty for the scripted robots")] public ModelAsset team;
+            [Tooltip("Plays 1v1. Empty to use the same as 3v3")] public ModelAsset duel;
+        }
+
+        [SerializeField] Level[] levels = { new Level { name = "Scripted", about = "Follows hand-written rules instead of training. Steady, but predictable." } };
+
+        public int Count => levels.Length;
+        public Level this[int i] => levels[Mathf.Clamp(i, 0, levels.Length - 1)];
+        public void Fill(Level[] all) => levels = all;
+
+        public ModelAsset Model(int level, bool duel) => duel && this[level].duel ? this[level].duel : this[level].team;
+    }
+}

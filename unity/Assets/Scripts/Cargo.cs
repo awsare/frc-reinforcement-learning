@@ -50,7 +50,7 @@ namespace FrcRl
             body.position = position;
             body.rotation = Quaternion.identity;
             sphere.enabled = true;
-            visual.enabled = true;
+            if (visual) visual.enabled = true;
             body.isKinematic = false;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.linearVelocity = velocity;
@@ -87,7 +87,7 @@ namespace FrcRl
             body.interpolation = RigidbodyInterpolation.None;
             body.isKinematic = true;
             sphere.enabled = false;
-            visual.enabled = visible;
+            if (visual) visual.enabled = visible;
             State = state;
         }
 

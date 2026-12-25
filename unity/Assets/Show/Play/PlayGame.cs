@@ -1,0 +1,381 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace FrcRl.Show
+{
+    public enum GameStage { Menu, Intro, Playing, Paused, Results }
+
+    /// <summary>Runs the game around the match: menu, introductions, countdown, pause and results.</summary>
+    [DefaultExecutionOrder(50)]
+    [RequireComponent(typeof(UIDocument))]
+    public class PlayGame : MonoBehaviour
+    {
+        [SerializeField] Field field;
+        [SerializeField] PlayCamera view;
+        [SerializeField] AiDriver ai;
+        [SerializeField] PlayerDriver driver;
+        [SerializeField] ShowDirector show;
+        [SerializeField] Announcer announcer;
+        [SerializeField] AiLevels levels;
+        [SerializeField] Volume volume;
+
+        static bool startAtOnce;
+
+        readonly Controls controls = new Controls();
+        readonly HashSet<Cargo> playerShots = new HashSet<Cargo>();
+        readonly float[] defaultBeats = { 0f, 0.9f, 1.8f, 2.7f };
+        GameDisplay display;
+        GameMenu menu;
+        Robot watched;
+        bool wasEndgame, leaving;
+        float finishedFor;
+
+        public GameStage Stage { get; private set; }
+        public Robot Player => driver.Robot;
+        public GameMenu Menu => menu;
+        public Controls Controls => controls;
+
+        public void Configure(Field target, PlayCamera eye, AiDriver robots, PlayerDriver person, ShowDirector director, Announcer voice, AiLevels difficulty, Volume lighting)
+        {
+            field = target; view = eye; ai = robots; driver = person; show = director; announcer = voice; levels = difficulty; volume = lighting;
+        }
+
+        void Start()
+        {
+            PlayOptions.Load(levels.Count);
+            PlayOptions.ApplySound();
+            GraphicsLevel.Apply(PlayOptions.Quality, volume);
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+            VisualElement root = GetComponent<UIDocument>().rootVisualElement;
+            Ui.Prepare(root);
+            display = new GameDisplay(root, field);
+            menu = new GameMenu(root, show.Booth);
+            field.Seed(Environment.TickCount);
+            field.CargoScored += Scored;
+            field.Match.FoulCalled += Foul;
+            StartCoroutine(FadeIn());
+            if (startAtOnce) StartCoroutine(BeginMatch());
+            else ShowMain();
+            startAtOnce = false;
+        }
+
+        /// <summary>Starts a match without the menu.</summary>
+        public static void StartNow(MatchKind kind)
+        {
+            PlayOptions.Kind = kind;
+            startAtOnce = true;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        public void SetQuality(Quality quality)
+        {
+            PlayOptions.Quality = quality;
+            GraphicsLevel.Apply(quality, volume);
+        }
+
+        void OnDestroy()
+        {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+        }
+
+        IEnumerator FadeIn()
+        {
+            for (float t = 1f; t > 0f; t -= Time.unscaledDeltaTime * 2.2f) { display.Fade(t); yield return null; }
+            display.Fade(0f);
+        }
+
+        // ---- Menus ----
+
+        void ShowMain()
+        {
+            Stage = GameStage.Menu;
+            show.Loud = announcer.Live = false;
+            view.Target = null;
+            Ui.Show(display.Root, false);
+            // The best robots play behind the menu.
+            field.ResetField();
+            foreach (Robot r in field.Robots) ai.Play(r, levels.Model(levels.Count - 1, false));
+            MainMenu();
+        }
+
+        void MainMenu()
+        {
+            menu.Begin("RAPID REACT", "Championship finals", null)
+                .Button("Play 3v3", "You and two AI teammates against three AI robots.", () => SetupMenu(MatchKind.Team))
+                .Button("Play 1v1", "Just you and one AI robot.", () => SetupMenu(MatchKind.Duel))
+                .Button("Solo practice", "The whole field to yourself. Score as much as you can.", () => SetupMenu(MatchKind.Solo))
+                .Button("Watch the AI", "Sit back and watch six AI robots play.", () => SetupMenu(MatchKind.Watch))
+                .Button("Settings", "Graphics, sound, announcer and camera.", () => SettingsMenu(MainMenu))
+                .Button("Quit", "Close the game.", Quit);
+            ShowControls();
+        }
+
+        void SetupMenu(MatchKind kind)
+        {
+            PlayOptions.Kind = kind;
+            string heading = kind switch { MatchKind.Team => "3V3", MatchKind.Duel => "1V1", MatchKind.Solo => "SOLO", _ => "WATCH" };
+            menu.Begin(heading, kind == MatchKind.Solo ? "Practice match" : "Match setup", MainMenu);
+            menu.Button(kind == MatchKind.Watch ? "Start" : "Start match", "2:15 on the clock. The hangars open for the last 30 seconds.", () => Leave(true));
+            if (kind != MatchKind.Watch) menu.Choice("Your alliance", "Blue starts on the left of the map, red on the right.", () => PlayOptions.Side.ToString(), _ => PlayOptions.Side = PlayOptions.Side == Alliance.Blue ? Alliance.Red : Alliance.Blue);
+            if (kind != MatchKind.Solo) menu.Choice(kind == MatchKind.Watch ? "Red robots" : "Opponents", () => levels[PlayOptions.Opponents].about, () => levels[PlayOptions.Opponents].name, way => PlayOptions.Opponents = Next(PlayOptions.Opponents, way));
+            if (kind == MatchKind.Team || kind == MatchKind.Watch) menu.Choice(kind == MatchKind.Watch ? "Blue robots" : "Teammates", () => levels[PlayOptions.Teammates].about, () => levels[PlayOptions.Teammates].name, way => PlayOptions.Teammates = Next(PlayOptions.Teammates, way));
+            ShowControls();
+        }
+
+        int Next(int i, int way) => (i + way + levels.Count) % levels.Count;
+
+        void SettingsMenu(Action back)
+        {
+            static T Turn<T>(T now, int way, int count) where T : Enum => (T)Enum.ToObject(typeof(T), (Convert.ToInt32(now) + way + count) % count);
+            void Sound(Action change) { change(); PlayOptions.ApplySound(); }
+            menu.Begin("SETTINGS", "Saved automatically", () => { PlayOptions.Save(); back(); })
+                .Choice("Graphics", "High is meant for cards like the RTX 2070 Super. Lower it if the game stutters.", () => PlayOptions.Quality.ToString(), way => { PlayOptions.Quality = Turn(PlayOptions.Quality, way, 4); GraphicsLevel.Apply(PlayOptions.Quality, volume); })
+                .Choice("Full screen", "Switch between full screen and a window.", () => Screen.fullScreen ? "On" : "Off", _ => Screen.fullScreenMode = Screen.fullScreen ? FullScreenMode.Windowed : FullScreenMode.FullScreenWindow)
+                .Choice("Camera", "Behind the robot, behind your alliance wall, or from the side like on TV.", () => PlayOptions.View switch { PlayView.Chase => "Behind robot", PlayView.DriverStation => "Driver station", _ => "Broadcast" }, way => PlayOptions.View = Turn(PlayOptions.View, way, 3))
+                .Choice("Volume", "Everything you hear.", () => PlayOptions.Volume.ToString(), way => Sound(() => PlayOptions.Volume = Mathf.Clamp(PlayOptions.Volume + way, 0, 10)))
+                .Choice("Announcer", "How much the announcer talks.", () => PlayOptions.Talk switch { Talk.Off => "Off", Talk.StartAndEnd => "Start and end", Talk.KeyMoments => "Key moments", _ => "Almost nonstop" }, way => Sound(() => PlayOptions.Talk = Turn(PlayOptions.Talk, way, 4)))
+                .Choice("Announcer volume", "Compared with everything else.", () => PlayOptions.Voice.ToString(), way => Sound(() => PlayOptions.Voice = Mathf.Clamp(PlayOptions.Voice + way, 0, 10)))
+                .Choice("Captions", "Show what the announcer says.", () => PlayOptions.Captions ? "On" : "Off", _ => PlayOptions.Captions = !PlayOptions.Captions)
+                .Choice("Map", "Small overhead map in the corner.", () => PlayOptions.Map ? "On" : "Off", _ => PlayOptions.Map = !PlayOptions.Map)
+                .Choice("Vibration", "Controller shakes on hits and shots.", () => PlayOptions.Rumble ? "On" : "Off", _ => PlayOptions.Rumble = !PlayOptions.Rumble)
+                .Button("Back", "", () => { PlayOptions.Save(); back(); });
+        }
+
+        void ShowControls()
+        {
+            VisualElement box = Ui.Box(menu.Side).Fill(new Color(0.012f, 0.018f, 0.04f, 0.78f), 14f).Pad(38f, 28f);
+            box.style.alignSelf = Align.FlexEnd;
+            box.style.width = 560f;
+            Ui.Text(box, controls.OnGamepad || controls.Pad != null ? "CONTROLLER" : "KEYBOARD AND MOUSE", 24f, Ui.Amber, true).style.marginBottom = 14f;
+            Controls c = controls;
+            foreach (var (key, what) in new[]
+            {
+                (c.DriveName, "Drive, relative to the camera"), (c.TurnName, "Turn"), (c.IntakeName, "Hold to collect cargo"), (c.AimName, "Hold to aim at the hub"), (c.UpperName, "Shoot at the upper hub"),
+                (c.LowerName, "Shoot at the lower hub"), (c.EjectName, "Drop cargo"), (c.ClimbName, "Hold in the hangar to climb"), (c.LowClimbName, "Hold for the low rung"), (c.ViewName, "Change camera"), (c.PauseName, "Pause"),
+            })
+            {
+                VisualElement row = Ui.Box(box, true);
+                row.style.marginBottom = 7f;
+                Ui.Text(row, key, 22f, null, true).style.width = 170f;
+                Ui.Text(row, what, 22f, Ui.Dim);
+            }
+        }
+
+        void Pause()
+        {
+            Stage = GameStage.Paused;
+            Time.timeScale = 0f;
+            AudioListener.pause = true;
+            Ui.Show(display.Root, false);
+            PauseMenu();
+        }
+
+        void PauseMenu()
+        {
+            menu.Begin("PAUSED", Ui.Clock(field.Match.TimeLeft) + " left", Resume)
+                .Button("Resume", "", Resume)
+                .Button("Restart match", "Same settings, new layout.", () => Leave(true))
+                .Button("Settings", "Graphics, sound, announcer and camera.", () => SettingsMenu(PauseMenu))
+                .Button("Main menu", "Leave this match.", () => Leave(false));
+            ShowControls();
+        }
+
+        void Resume()
+        {
+            menu.Close();
+            Stage = GameStage.Playing;
+            Ui.Show(display.Root, true);
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+        }
+
+        void Results()
+        {
+            Stage = GameStage.Results;
+            Ui.Show(display.Root, false);
+            Match m = field.Match;
+            int blue = m.Total(Alliance.Blue), red = m.Total(Alliance.Red);
+            bool solo = PlayOptions.Kind == MatchKind.Solo;
+            Alliance side = PlayOptions.Side;
+            string heading = solo ? $"{m.Total(side)} POINTS" : blue == red ? "TIE" : Player == null ? blue > red ? "BLUE WINS" : "RED WINS" : (blue > red) == (side == Alliance.Blue) ? "YOU WIN" : "YOU LOSE";
+            menu.Begin(heading, solo ? "Solo practice" : $"Blue {blue}, red {red}", () => Leave(false))
+                .Button(Player == null ? "Watch another" : "Play again", "Same settings, new layout.", () => Leave(true))
+                .Button("Change setup", "", () => SetupMenu(PlayOptions.Kind))
+                .Button("Main menu", "", () => Leave(false));
+
+            VisualElement box = Ui.Box(menu.Side).Fill(Ui.Panel, 14f).Pad(38f, 28f);
+            box.style.alignSelf = Align.FlexEnd;
+            box.style.width = 560f;
+            void Line(string name, string b, string r, bool heavy = false)
+            {
+                VisualElement row = Ui.Box(box, true);
+                row.style.marginBottom = 10f;
+                Ui.Text(row, name, 28f, heavy ? Ui.Ink : Ui.Dim, heavy).style.width = 200f;
+                foreach (var (text, color) in new[] { (b, Ui.Blue), (r, Ui.Red) })
+                {
+                    Label l = Ui.Text(row, text, heavy ? 44f : 30f, Color.Lerp(color, Color.white, 0.45f), true, TextAnchor.MiddleCenter);
+                    l.style.width = 140f;
+                }
+            }
+            Line("", "BLUE", "RED");
+            Line("Cargo", m.CargoPoints(Alliance.Blue).ToString(), m.CargoPoints(Alliance.Red).ToString());
+            Line("Hanging", m.HangPoints(Alliance.Blue).ToString(), m.HangPoints(Alliance.Red).ToString());
+            Line("Fouls", m.FoulPoints(Alliance.Blue).ToString(), m.FoulPoints(Alliance.Red).ToString());
+            Line("Total", blue.ToString(), red.ToString(), true);
+        }
+
+        void Leave(bool start)
+        {
+            if (leaving) return;
+            leaving = true;
+            startAtOnce = start;
+            PlayOptions.Save();
+            StartCoroutine(Reload());
+        }
+
+        IEnumerator Reload()
+        {
+            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime * 4f) { display.Fade(t); yield return null; }
+            display.Fade(1f);
+            yield return null;
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        void Quit()
+        {
+            PlayOptions.Save();
+            Application.Quit();
+        }
+
+        // ---- Match ----
+
+        IEnumerator BeginMatch()
+        {
+            Stage = GameStage.Intro;
+            menu.Close();
+            MatchKind kind = PlayOptions.Kind;
+            Robot mine = kind == MatchKind.Watch ? null : field.Robots.First(r => r.Alliance == PlayOptions.Side);
+            Robot rival = field.Robots.First(r => r.Alliance != PlayOptions.Side);
+            foreach (Robot r in field.Robots.ToArray())
+            {
+                ai.Release(r);
+                if (kind == MatchKind.Solo && r != mine || kind == MatchKind.Duel && r != mine && r != rival) field.RemoveRobot(r);
+            }
+            field.ResetField();
+            field.enabled = false; // the clock and the robots wait for the countdown
+            driver.Take(mine);
+            watched = mine ? mine : field.Robots[0];
+            announcer.Solo = kind == MatchKind.Solo;
+            show.Loud = announcer.Live = true;
+            if (mine)
+            {
+                mine.Shot += PlayerShot;
+                mine.PickedUp += (_, __) => driver.Shake(0.1f, 0.35f);
+                mine.GetComponent<RobotSound>().Hit += (_, __, ___, strength) => { driver.Shake(strength * 0.9f, strength * 0.5f); view.Shake(strength); };
+            }
+
+            Ui.Show(display.Root, false);
+            view.Target = null;
+            yield return Speak(kind switch { MatchKind.Duel => "welcome duel", MatchKind.Solo => "welcome solo", _ => "welcome" }, 1.5f);
+            view.Target = watched;
+            Ui.Show(display.Root, true);
+            if (kind == MatchKind.Team || kind == MatchKind.Duel) yield return Speak("intro." + watched.GetComponent<RobotLook>().Nickname, 0.5f);
+
+            AnnouncerLines.Line line = announcer.SayNow("countdown");
+            float[] beats = line.beats != null && line.beats.Length == 4 ? line.beats : defaultBeats;
+            float start = Time.time;
+            for (int i = 0; i < 4; i++)
+            {
+                while (Time.time < start + beats[i]) yield return null;
+                if (i == 3) break;
+                display.Count((3 - i).ToString());
+                if (line.clip == null) show.Booth.Count();
+            }
+            field.enabled = true;
+            driver.Active = true;
+            foreach (Robot r in field.Robots)
+                if (r != mine) ai.Play(r, levels.Model(r.Alliance == (mine ? mine.Alliance : Alliance.Blue) ? PlayOptions.Teammates : PlayOptions.Opponents, kind == MatchKind.Duel));
+            show.Booth.StartHorn();
+            display.Count("GO!", "", 0.8f);
+            Stage = GameStage.Playing;
+        }
+
+        /// <summary>Says a line and waits for it, or until the player skips.</summary>
+        IEnumerator Speak(string key, float otherwise)
+        {
+            AnnouncerLines.Line line = announcer.SayNow(key);
+            float until = Time.time + (line.clip ? line.clip.length + 0.2f : otherwise);
+            yield return null;
+            while (Time.time < until && !controls.Skip) yield return null;
+        }
+
+        void PlayerShot(Robot robot, Cargo ball)
+        {
+            playerShots.Add(ball);
+            driver.Shake(0.45f, 0.25f);
+        }
+
+        void Scored(Cargo ball, Goal goal)
+        {
+            if (!playerShots.Remove(ball) || Stage != GameStage.Playing) return;
+            bool own = ball.Alliance == PlayOptions.Side;
+            display.Pop($"+{FieldSpec.Points(goal)}{(own ? "" : " " + ball.Alliance.ToString().ToLower())}", own ? Ui.Green : Ui.Dim);
+            driver.Shake(0.1f, 0.5f);
+        }
+
+        void Foul(Alliance receiver, int points, string reason)
+        {
+            if (Stage == GameStage.Playing) display.Message($"+{points} {receiver.ToString().ToLower()}: {reason}", Ui.Of(receiver));
+        }
+
+        void Update()
+        {
+            controls.Read();
+            if (leaving) return;
+            menu.Update(controls);
+            Match m = field.Match;
+            switch (Stage)
+            {
+                case GameStage.Menu:
+                    if (m.Phase != MatchPhase.Finished) { finishedFor = 0f; break; }
+                    finishedFor += Time.deltaTime;
+                    if (finishedFor > 7f) field.ResetField();
+                    break;
+                case GameStage.Intro:
+                    driver.Drive(controls);
+                    break;
+                case GameStage.Playing:
+                    driver.Drive(controls);
+                    if (controls.View) PlayOptions.View = (PlayView)(((int)PlayOptions.View + 1) % 3);
+                    if (Player == null) Watch();
+                    view.Target = watched;
+                    if (m.IsEndgame && !wasEndgame) display.Message("ENDGAME: the hangars are open", Ui.Amber, 4f);
+                    wasEndgame = m.IsEndgame;
+                    if (m.Phase == MatchPhase.Finished) finishedFor += Time.deltaTime;
+                    if (m.Phase == MatchPhase.Finished && finishedFor > 1.5f) { Results(); break; }
+                    if (controls.Pause) Pause();
+                    break;
+            }
+            if (Stage != GameStage.Menu) display.Update(watched, Stage == GameStage.Playing && Player != null, controls, announcer);
+            if (Stage == GameStage.Results || Stage == GameStage.Playing && Player != null && !m.RobotsEnabled) display.Hints();
+            driver.UpdateShake(controls);
+        }
+
+        void Watch()
+        {
+            display.Hints(controls.OnGamepad ? "Left / Right" : "A / D", "change robot", controls.ViewName, "change camera", controls.PauseName, "pause");
+            if (controls.Change == 0) return;
+            int i = field.Robots.ToList().IndexOf(watched);
+            watched = field.Robots[(i + controls.Change + field.Robots.Count) % field.Robots.Count];
+        }
+    }
+}

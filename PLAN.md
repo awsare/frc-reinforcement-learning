@@ -149,6 +149,7 @@ frc-rl/
   training/               speed test, generation copier, graphs
   build/                  the windowless training program (Unity menu: FRC > Build Training Program)
   results/                one folder per training run: generations and metrics
+  announcer/              script and tools for the announcer's lines
   analysis/               match logs to heatmaps (milestone 8)
   PLAN.md
 ```
@@ -161,7 +162,7 @@ frc-rl/
 | 2 (done) | Hub recycling, score, clock, fouls, hanging, follow camera | Tests cover every v1 rule, and cargo count is always 22 |
 | 3 (done) | Scripted scorer and defender, random starts | A full 3v3 scripted match runs without errors |
 | 4 (done) | Agent and **speed benchmark** | Steps per second measured in a headless build with multiple fields |
-| 5 | Stages 1-2 | One trained robot outscores the scripted scorer (82-96 cargo points alone) |
+| 5 (stage 1 done) | Stages 1-2 | One trained robot outscores the scripted scorer (82-96 cargo points alone) |
 | 6 | Stages 3-4 | Trained team beats scripted bots in over 80% of 200 matches |
 | 7 | Stage 5 | Newest policy beats older snapshots, not just its latest opponent |
 | 8 | Strategy analysis | Heatmaps, cycle times, defense time and replays |
@@ -181,6 +182,17 @@ frc-rl/
 - These are short tests of about a minute. Long runs may be somewhat slower.
 - The game is not the bottleneck. ML-Agents' single Python process is, so simplifying the physics would gain little.
 - To compare another computer: `python training/benchmark.py train --envs 4 --fields 32`.
+
+**Milestone 5, stage 1: the trained robot beats the scripted one.** Playing alone in the same 40 matches, 10 million training steps in:
+
+| Robot | Total | Cargo | Hanging | Shots scored |
+|---|---|---|---|---|
+| Scripted | 105.2 +-0.7 | 90.2 | 15.0 | 98% |
+| Trained | 118.7 +-1.6 | 118.7 | 0 | 76% |
+
+- It shoots about 1.7 times as often (78 shots a match against 46) and accepts more misses.
+- It stopped hanging, and did not start again once the bonuses for collecting and aiming ended. Alone, that costs it almost nothing: it scores nearly as much in those seconds as a hang pays (+2.4 +-3.1 points when the script took over to hang).
+- With three robots hanging is worth more, because they share the same 11 balls. Stage 2 practices it on purpose at first: some matches start near the end, and a robot that begins lining up has to finish.
 
 ## 5. Finding strategies
 - **Metrics:** points, cycle time, hang start time and rung, accuracy, opposing cargo held, contact time, fouls drawn and committed.
@@ -204,3 +216,22 @@ frc-rl/
 3. **Shooter:** fixed forward (your choice).
 4. **Climb times:** our guesses, in `Assets/Config/RobotSpec`. Slower climbs favor scoring; faster ones favor hanging.
 5. **Intaking opponent cargo:** allowed, so robots can steal or relocate it, as in the real game.
+
+## 8. The game
+
+`Assets/Generated/Play.unity`, or the stand-alone program (Unity menu: FRC > Build Game, saved in `build/game`). The physics, rules and robots are exactly the ones used in training. Everything here only draws, plays sound or gives a robot commands.
+
+| Part | What it does |
+|---|---|
+| Matches | 3v3 with two AI teammates, 1v1, solo practice, or watching the AI |
+| Controls | Controller, or keyboard and mouse. Hold to auto-aim; shots wait until the robot is lined up |
+| Difficulty | Saved training generations, listed in `Assets/Config/AiLevels` |
+| Cameras | Behind the robot, driver station, broadcast |
+| Arena | High Definition Render Pipeline, live scoreboards, crowd, light show, sparks and confetti |
+| Announcer | About 300 recorded lines, chosen by what is happening. Talks almost nonstop unless turned down |
+| Quality | Fast, Balanced, High, Ultra: 263, 218, 147 and 88 frames per second at 1080p on this PC, with training running at the same time |
+
+- **Code:** `Assets/Show` holds everything visual and `Assets/Show/Play` the game itself. Nothing in `Assets/Scripts` depends on either, and training leaves them out.
+- **Checking the physics:** every collider, mass and material was compared before and after the graphics work.
+- **Art:** public-domain textures and sounds, listed in `Assets/Art/Credits.md`. The rest is made in code.
+- **Measuring speed:** `"Rapid React.exe" -benchmark <folder>` writes the frame rate at each quality level.

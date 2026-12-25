@@ -1,0 +1,1767 @@
+{
+ "lines": [
+  {
+   "file": "intro-comet",
+   "key": "intro.Comet",
+   "text": "In the first blue station, fast, bright and hard to catch. Give it up for Comet!",
+   "beats": []
+  },
+  {
+   "file": "intro-badger",
+   "key": "intro.Badger",
+   "text": "Next on the blue alliance, the robot that never backs down. Here comes Badger!",
+   "beats": []
+  },
+  {
+   "file": "intro-glacier",
+   "key": "intro.Glacier",
+   "text": "And rounding out the blue alliance, cool under pressure. Make some noise for Glacier!",
+   "beats": []
+  },
+  {
+   "file": "intro-viper",
+   "key": "intro.Viper",
+   "text": "For the red alliance, quick to strike and quicker to score. This is Viper!",
+   "beats": []
+  },
+  {
+   "file": "intro-rhino",
+   "key": "intro.Rhino",
+   "text": "Also on red, nobody wants to stand in front of this one. Say hello to Rhino!",
+   "beats": []
+  },
+  {
+   "file": "intro-ember",
+   "key": "intro.Ember",
+   "text": "And finishing the red alliance, always burning, always moving. It's Ember!",
+   "beats": []
+  },
+  {
+   "file": "score-comet-1",
+   "key": "score.Comet",
+   "text": "Comet scores in the upper hub!",
+   "beats": []
+  },
+  {
+   "file": "score-comet-2",
+   "key": "score.Comet",
+   "text": "That's two more points from Comet!",
+   "beats": []
+  },
+  {
+   "file": "score-comet-3",
+   "key": "score.Comet",
+   "text": "Right down the middle by Comet!",
+   "beats": []
+  },
+  {
+   "file": "score-comet-4",
+   "key": "score.Comet",
+   "text": "Nothing but net for Comet!",
+   "beats": []
+  },
+  {
+   "file": "score-comet-5",
+   "key": "score.Comet",
+   "text": "Comet shoots, and it's good!",
+   "beats": []
+  },
+  {
+   "file": "score-badger-1",
+   "key": "score.Badger",
+   "text": "Badger scores in the upper hub!",
+   "beats": []
+  },
+  {
+   "file": "score-badger-2",
+   "key": "score.Badger",
+   "text": "That's two more points from Badger!",
+   "beats": []
+  },
+  {
+   "file": "score-badger-3",
+   "key": "score.Badger",
+   "text": "Right down the middle by Badger!",
+   "beats": []
+  },
+  {
+   "file": "score-badger-4",
+   "key": "score.Badger",
+   "text": "Nothing but net for Badger!",
+   "beats": []
+  },
+  {
+   "file": "score-badger-5",
+   "key": "score.Badger",
+   "text": "Badger shoots, and it's good!",
+   "beats": []
+  },
+  {
+   "file": "score-glacier-1",
+   "key": "score.Glacier",
+   "text": "Glacier scores in the upper hub!",
+   "beats": []
+  },
+  {
+   "file": "score-glacier-2",
+   "key": "score.Glacier",
+   "text": "That's two more points from Glacier!",
+   "beats": []
+  },
+  {
+   "file": "score-glacier-3",
+   "key": "score.Glacier",
+   "text": "Right down the middle by Glacier!",
+   "beats": []
+  },
+  {
+   "file": "score-glacier-4",
+   "key": "score.Glacier",
+   "text": "Nothing but net for Glacier!",
+   "beats": []
+  },
+  {
+   "file": "score-glacier-5",
+   "key": "score.Glacier",
+   "text": "Glacier shoots, and it's good!",
+   "beats": []
+  },
+  {
+   "file": "score-viper-1",
+   "key": "score.Viper",
+   "text": "Viper scores in the upper hub!",
+   "beats": []
+  },
+  {
+   "file": "score-viper-2",
+   "key": "score.Viper",
+   "text": "That's two more points from Viper!",
+   "beats": []
+  },
+  {
+   "file": "score-viper-3",
+   "key": "score.Viper",
+   "text": "Right down the middle by Viper!",
+   "beats": []
+  },
+  {
+   "file": "score-viper-4",
+   "key": "score.Viper",
+   "text": "Nothing but net for Viper!",
+   "beats": []
+  },
+  {
+   "file": "score-viper-5",
+   "key": "score.Viper",
+   "text": "Viper shoots, and it's good!",
+   "beats": []
+  },
+  {
+   "file": "score-rhino-1",
+   "key": "score.Rhino",
+   "text": "Rhino scores in the upper hub!",
+   "beats": []
+  },
+  {
+   "file": "score-rhino-2",
+   "key": "score.Rhino",
+   "text": "That's two more points from Rhino!",
+   "beats": []
+  },
+  {
+   "file": "score-rhino-3",
+   "key": "score.Rhino",
+   "text": "Right down the middle by Rhino!",
+   "beats": []
+  },
+  {
+   "file": "score-rhino-4",
+   "key": "score.Rhino",
+   "text": "Nothing but net for Rhino!",
+   "beats": []
+  },
+  {
+   "file": "score-rhino-5",
+   "key": "score.Rhino",
+   "text": "Rhino shoots, and it's good!",
+   "beats": []
+  },
+  {
+   "file": "score-ember-1",
+   "key": "score.Ember",
+   "text": "Ember scores in the upper hub!",
+   "beats": []
+  },
+  {
+   "file": "score-ember-2",
+   "key": "score.Ember",
+   "text": "That's two more points from Ember!",
+   "beats": []
+  },
+  {
+   "file": "score-ember-3",
+   "key": "score.Ember",
+   "text": "Right down the middle by Ember!",
+   "beats": []
+  },
+  {
+   "file": "score-ember-4",
+   "key": "score.Ember",
+   "text": "Nothing but net for Ember!",
+   "beats": []
+  },
+  {
+   "file": "score-ember-5",
+   "key": "score.Ember",
+   "text": "Ember shoots, and it's good!",
+   "beats": []
+  },
+  {
+   "file": "double-comet-1",
+   "key": "double.Comet",
+   "text": "Comet drops both of them in!",
+   "beats": []
+  },
+  {
+   "file": "double-comet-2",
+   "key": "double.Comet",
+   "text": "Two shots, two goals, Comet makes it look easy!",
+   "beats": []
+  },
+  {
+   "file": "double-comet-3",
+   "key": "double.Comet",
+   "text": "Back to back goals from Comet!",
+   "beats": []
+  },
+  {
+   "file": "double-badger-1",
+   "key": "double.Badger",
+   "text": "Badger drops both of them in!",
+   "beats": []
+  },
+  {
+   "file": "double-badger-2",
+   "key": "double.Badger",
+   "text": "Two shots, two goals, Badger makes it look easy!",
+   "beats": []
+  },
+  {
+   "file": "double-badger-3",
+   "key": "double.Badger",
+   "text": "Back to back goals from Badger!",
+   "beats": []
+  },
+  {
+   "file": "double-glacier-1",
+   "key": "double.Glacier",
+   "text": "Glacier drops both of them in!",
+   "beats": []
+  },
+  {
+   "file": "double-glacier-2",
+   "key": "double.Glacier",
+   "text": "Two shots, two goals, Glacier makes it look easy!",
+   "beats": []
+  },
+  {
+   "file": "double-glacier-3",
+   "key": "double.Glacier",
+   "text": "Back to back goals from Glacier!",
+   "beats": []
+  },
+  {
+   "file": "double-viper-1",
+   "key": "double.Viper",
+   "text": "Viper drops both of them in!",
+   "beats": []
+  },
+  {
+   "file": "double-viper-2",
+   "key": "double.Viper",
+   "text": "Two shots, two goals, Viper makes it look easy!",
+   "beats": []
+  },
+  {
+   "file": "double-viper-3",
+   "key": "double.Viper",
+   "text": "Back to back goals from Viper!",
+   "beats": []
+  },
+  {
+   "file": "double-rhino-1",
+   "key": "double.Rhino",
+   "text": "Rhino drops both of them in!",
+   "beats": []
+  },
+  {
+   "file": "double-rhino-2",
+   "key": "double.Rhino",
+   "text": "Two shots, two goals, Rhino makes it look easy!",
+   "beats": []
+  },
+  {
+   "file": "double-rhino-3",
+   "key": "double.Rhino",
+   "text": "Back to back goals from Rhino!",
+   "beats": []
+  },
+  {
+   "file": "double-ember-1",
+   "key": "double.Ember",
+   "text": "Ember drops both of them in!",
+   "beats": []
+  },
+  {
+   "file": "double-ember-2",
+   "key": "double.Ember",
+   "text": "Two shots, two goals, Ember makes it look easy!",
+   "beats": []
+  },
+  {
+   "file": "double-ember-3",
+   "key": "double.Ember",
+   "text": "Back to back goals from Ember!",
+   "beats": []
+  },
+  {
+   "file": "streak-comet-1",
+   "key": "streak.Comet",
+   "text": "Comet cannot miss right now!",
+   "beats": []
+  },
+  {
+   "file": "streak-comet-2",
+   "key": "streak.Comet",
+   "text": "Somebody slow down Comet, that robot is on fire!",
+   "beats": []
+  },
+  {
+   "file": "streak-comet-3",
+   "key": "streak.Comet",
+   "text": "Unbelievable shooting from Comet!",
+   "beats": []
+  },
+  {
+   "file": "streak-badger-1",
+   "key": "streak.Badger",
+   "text": "Badger cannot miss right now!",
+   "beats": []
+  },
+  {
+   "file": "streak-badger-2",
+   "key": "streak.Badger",
+   "text": "Somebody slow down Badger, that robot is on fire!",
+   "beats": []
+  },
+  {
+   "file": "streak-badger-3",
+   "key": "streak.Badger",
+   "text": "Unbelievable shooting from Badger!",
+   "beats": []
+  },
+  {
+   "file": "streak-glacier-1",
+   "key": "streak.Glacier",
+   "text": "Glacier cannot miss right now!",
+   "beats": []
+  },
+  {
+   "file": "streak-glacier-2",
+   "key": "streak.Glacier",
+   "text": "Somebody slow down Glacier, that robot is on fire!",
+   "beats": []
+  },
+  {
+   "file": "streak-glacier-3",
+   "key": "streak.Glacier",
+   "text": "Unbelievable shooting from Glacier!",
+   "beats": []
+  },
+  {
+   "file": "streak-viper-1",
+   "key": "streak.Viper",
+   "text": "Viper cannot miss right now!",
+   "beats": []
+  },
+  {
+   "file": "streak-viper-2",
+   "key": "streak.Viper",
+   "text": "Somebody slow down Viper, that robot is on fire!",
+   "beats": []
+  },
+  {
+   "file": "streak-viper-3",
+   "key": "streak.Viper",
+   "text": "Unbelievable shooting from Viper!",
+   "beats": []
+  },
+  {
+   "file": "streak-rhino-1",
+   "key": "streak.Rhino",
+   "text": "Rhino cannot miss right now!",
+   "beats": []
+  },
+  {
+   "file": "streak-rhino-2",
+   "key": "streak.Rhino",
+   "text": "Somebody slow down Rhino, that robot is on fire!",
+   "beats": []
+  },
+  {
+   "file": "streak-rhino-3",
+   "key": "streak.Rhino",
+   "text": "Unbelievable shooting from Rhino!",
+   "beats": []
+  },
+  {
+   "file": "streak-ember-1",
+   "key": "streak.Ember",
+   "text": "Ember cannot miss right now!",
+   "beats": []
+  },
+  {
+   "file": "streak-ember-2",
+   "key": "streak.Ember",
+   "text": "Somebody slow down Ember, that robot is on fire!",
+   "beats": []
+  },
+  {
+   "file": "streak-ember-3",
+   "key": "streak.Ember",
+   "text": "Unbelievable shooting from Ember!",
+   "beats": []
+  },
+  {
+   "file": "long-comet-1",
+   "key": "long.Comet",
+   "text": "From way downtown, Comet hits it!",
+   "beats": []
+  },
+  {
+   "file": "long-comet-2",
+   "key": "long.Comet",
+   "text": "What a shot! Comet scores from long range!",
+   "beats": []
+  },
+  {
+   "file": "long-badger-1",
+   "key": "long.Badger",
+   "text": "From way downtown, Badger hits it!",
+   "beats": []
+  },
+  {
+   "file": "long-badger-2",
+   "key": "long.Badger",
+   "text": "What a shot! Badger scores from long range!",
+   "beats": []
+  },
+  {
+   "file": "long-glacier-1",
+   "key": "long.Glacier",
+   "text": "From way downtown, Glacier hits it!",
+   "beats": []
+  },
+  {
+   "file": "long-glacier-2",
+   "key": "long.Glacier",
+   "text": "What a shot! Glacier scores from long range!",
+   "beats": []
+  },
+  {
+   "file": "long-viper-1",
+   "key": "long.Viper",
+   "text": "From way downtown, Viper hits it!",
+   "beats": []
+  },
+  {
+   "file": "long-viper-2",
+   "key": "long.Viper",
+   "text": "What a shot! Viper scores from long range!",
+   "beats": []
+  },
+  {
+   "file": "long-rhino-1",
+   "key": "long.Rhino",
+   "text": "From way downtown, Rhino hits it!",
+   "beats": []
+  },
+  {
+   "file": "long-rhino-2",
+   "key": "long.Rhino",
+   "text": "What a shot! Rhino scores from long range!",
+   "beats": []
+  },
+  {
+   "file": "long-ember-1",
+   "key": "long.Ember",
+   "text": "From way downtown, Ember hits it!",
+   "beats": []
+  },
+  {
+   "file": "long-ember-2",
+   "key": "long.Ember",
+   "text": "What a shot! Ember scores from long range!",
+   "beats": []
+  },
+  {
+   "file": "low-comet-1",
+   "key": "low.Comet",
+   "text": "Comet takes the easy point in the lower hub.",
+   "beats": []
+  },
+  {
+   "file": "low-comet-2",
+   "key": "low.Comet",
+   "text": "Comet drops one in down low.",
+   "beats": []
+  },
+  {
+   "file": "low-badger-1",
+   "key": "low.Badger",
+   "text": "Badger takes the easy point in the lower hub.",
+   "beats": []
+  },
+  {
+   "file": "low-badger-2",
+   "key": "low.Badger",
+   "text": "Badger drops one in down low.",
+   "beats": []
+  },
+  {
+   "file": "low-glacier-1",
+   "key": "low.Glacier",
+   "text": "Glacier takes the easy point in the lower hub.",
+   "beats": []
+  },
+  {
+   "file": "low-glacier-2",
+   "key": "low.Glacier",
+   "text": "Glacier drops one in down low.",
+   "beats": []
+  },
+  {
+   "file": "low-viper-1",
+   "key": "low.Viper",
+   "text": "Viper takes the easy point in the lower hub.",
+   "beats": []
+  },
+  {
+   "file": "low-viper-2",
+   "key": "low.Viper",
+   "text": "Viper drops one in down low.",
+   "beats": []
+  },
+  {
+   "file": "low-rhino-1",
+   "key": "low.Rhino",
+   "text": "Rhino takes the easy point in the lower hub.",
+   "beats": []
+  },
+  {
+   "file": "low-rhino-2",
+   "key": "low.Rhino",
+   "text": "Rhino drops one in down low.",
+   "beats": []
+  },
+  {
+   "file": "low-ember-1",
+   "key": "low.Ember",
+   "text": "Ember takes the easy point in the lower hub.",
+   "beats": []
+  },
+  {
+   "file": "low-ember-2",
+   "key": "low.Ember",
+   "text": "Ember drops one in down low.",
+   "beats": []
+  },
+  {
+   "file": "miss-comet-1",
+   "key": "miss.Comet",
+   "text": "Oh, that one rims out for Comet.",
+   "beats": []
+  },
+  {
+   "file": "miss-comet-2",
+   "key": "miss.Comet",
+   "text": "Comet fires, and it's off the mark.",
+   "beats": []
+  },
+  {
+   "file": "miss-comet-3",
+   "key": "miss.Comet",
+   "text": "No good this time for Comet.",
+   "beats": []
+  },
+  {
+   "file": "miss-badger-2",
+   "key": "miss.Badger",
+   "text": "Badger fires, and it's off the mark.",
+   "beats": []
+  },
+  {
+   "file": "miss-badger-3",
+   "key": "miss.Badger",
+   "text": "No good this time for Badger.",
+   "beats": []
+  },
+  {
+   "file": "miss-glacier-1",
+   "key": "miss.Glacier",
+   "text": "Oh, that one rims out for Glacier.",
+   "beats": []
+  },
+  {
+   "file": "miss-glacier-2",
+   "key": "miss.Glacier",
+   "text": "Glacier fires, and it's off the mark.",
+   "beats": []
+  },
+  {
+   "file": "miss-glacier-3",
+   "key": "miss.Glacier",
+   "text": "No good this time for Glacier.",
+   "beats": []
+  },
+  {
+   "file": "miss-viper-1",
+   "key": "miss.Viper",
+   "text": "Oh, that one rims out for Viper.",
+   "beats": []
+  },
+  {
+   "file": "miss-viper-2",
+   "key": "miss.Viper",
+   "text": "Viper fires, and it's off the mark.",
+   "beats": []
+  },
+  {
+   "file": "miss-viper-3",
+   "key": "miss.Viper",
+   "text": "No good this time for Viper.",
+   "beats": []
+  },
+  {
+   "file": "miss-rhino-1",
+   "key": "miss.Rhino",
+   "text": "Oh, that one rims out for Rhino.",
+   "beats": []
+  },
+  {
+   "file": "miss-rhino-2",
+   "key": "miss.Rhino",
+   "text": "Rhino fires, and it's off the mark.",
+   "beats": []
+  },
+  {
+   "file": "miss-rhino-3",
+   "key": "miss.Rhino",
+   "text": "No good this time for Rhino.",
+   "beats": []
+  },
+  {
+   "file": "miss-ember-1",
+   "key": "miss.Ember",
+   "text": "Oh, that one rims out for Ember.",
+   "beats": []
+  },
+  {
+   "file": "miss-ember-2",
+   "key": "miss.Ember",
+   "text": "Ember fires, and it's off the mark.",
+   "beats": []
+  },
+  {
+   "file": "miss-ember-3",
+   "key": "miss.Ember",
+   "text": "No good this time for Ember.",
+   "beats": []
+  },
+  {
+   "file": "pickup-comet-1",
+   "key": "pickup.Comet",
+   "text": "Comet picks up another one.",
+   "beats": []
+  },
+  {
+   "file": "pickup-comet-2",
+   "key": "pickup.Comet",
+   "text": "Comet scoops up the cargo.",
+   "beats": []
+  },
+  {
+   "file": "pickup-comet-3",
+   "key": "pickup.Comet",
+   "text": "Nice pickup there by Comet.",
+   "beats": []
+  },
+  {
+   "file": "pickup-badger-1",
+   "key": "pickup.Badger",
+   "text": "Badger picks up another one.",
+   "beats": []
+  },
+  {
+   "file": "pickup-badger-2",
+   "key": "pickup.Badger",
+   "text": "Badger scoops up the cargo.",
+   "beats": []
+  },
+  {
+   "file": "pickup-badger-3",
+   "key": "pickup.Badger",
+   "text": "Nice pickup there by Badger.",
+   "beats": []
+  },
+  {
+   "file": "pickup-glacier-1",
+   "key": "pickup.Glacier",
+   "text": "Glacier picks up another one.",
+   "beats": []
+  },
+  {
+   "file": "pickup-glacier-2",
+   "key": "pickup.Glacier",
+   "text": "Glacier scoops up the cargo.",
+   "beats": []
+  },
+  {
+   "file": "pickup-glacier-3",
+   "key": "pickup.Glacier",
+   "text": "Nice pickup there by Glacier.",
+   "beats": []
+  },
+  {
+   "file": "pickup-viper-1",
+   "key": "pickup.Viper",
+   "text": "Viper picks up another one.",
+   "beats": []
+  },
+  {
+   "file": "pickup-viper-2",
+   "key": "pickup.Viper",
+   "text": "Viper scoops up the cargo.",
+   "beats": []
+  },
+  {
+   "file": "pickup-viper-3",
+   "key": "pickup.Viper",
+   "text": "Nice pickup there by Viper.",
+   "beats": []
+  },
+  {
+   "file": "pickup-rhino-1",
+   "key": "pickup.Rhino",
+   "text": "Rhino picks up another one.",
+   "beats": []
+  },
+  {
+   "file": "pickup-rhino-2",
+   "key": "pickup.Rhino",
+   "text": "Rhino scoops up the cargo.",
+   "beats": []
+  },
+  {
+   "file": "pickup-rhino-3",
+   "key": "pickup.Rhino",
+   "text": "Nice pickup there by Rhino.",
+   "beats": []
+  },
+  {
+   "file": "pickup-ember-1",
+   "key": "pickup.Ember",
+   "text": "Ember picks up another one.",
+   "beats": []
+  },
+  {
+   "file": "pickup-ember-2",
+   "key": "pickup.Ember",
+   "text": "Ember scoops up the cargo.",
+   "beats": []
+  },
+  {
+   "file": "pickup-ember-3",
+   "key": "pickup.Ember",
+   "text": "Nice pickup there by Ember.",
+   "beats": []
+  },
+  {
+   "file": "full-comet-1",
+   "key": "full.Comet",
+   "text": "Comet is loaded up with two.",
+   "beats": []
+  },
+  {
+   "file": "full-comet-2",
+   "key": "full.Comet",
+   "text": "Comet has a full load and is looking to shoot.",
+   "beats": []
+  },
+  {
+   "file": "full-badger-1",
+   "key": "full.Badger",
+   "text": "Badger is loaded up with two.",
+   "beats": []
+  },
+  {
+   "file": "full-badger-2",
+   "key": "full.Badger",
+   "text": "Badger has a full load and is looking to shoot.",
+   "beats": []
+  },
+  {
+   "file": "full-glacier-1",
+   "key": "full.Glacier",
+   "text": "Glacier is loaded up with two.",
+   "beats": []
+  },
+  {
+   "file": "full-glacier-2",
+   "key": "full.Glacier",
+   "text": "Glacier has a full load and is looking to shoot.",
+   "beats": []
+  },
+  {
+   "file": "full-viper-1",
+   "key": "full.Viper",
+   "text": "Viper is loaded up with two.",
+   "beats": []
+  },
+  {
+   "file": "full-viper-2",
+   "key": "full.Viper",
+   "text": "Viper has a full load and is looking to shoot.",
+   "beats": []
+  },
+  {
+   "file": "full-rhino-1",
+   "key": "full.Rhino",
+   "text": "Rhino is loaded up with two.",
+   "beats": []
+  },
+  {
+   "file": "full-rhino-2",
+   "key": "full.Rhino",
+   "text": "Rhino has a full load and is looking to shoot.",
+   "beats": []
+  },
+  {
+   "file": "full-ember-1",
+   "key": "full.Ember",
+   "text": "Ember is loaded up with two.",
+   "beats": []
+  },
+  {
+   "file": "full-ember-2",
+   "key": "full.Ember",
+   "text": "Ember has a full load and is looking to shoot.",
+   "beats": []
+  },
+  {
+   "file": "hit-comet-1",
+   "key": "hit.Comet",
+   "text": "Big hit from Comet!",
+   "beats": []
+  },
+  {
+   "file": "hit-comet-2",
+   "key": "hit.Comet",
+   "text": "Comet is throwing some weight around out there!",
+   "beats": []
+  },
+  {
+   "file": "hit-comet-3",
+   "key": "hit.Comet",
+   "text": "Oh! Comet comes in hard!",
+   "beats": []
+  },
+  {
+   "file": "hit-badger-1",
+   "key": "hit.Badger",
+   "text": "Big hit from Badger!",
+   "beats": []
+  },
+  {
+   "file": "hit-badger-2",
+   "key": "hit.Badger",
+   "text": "Badger is throwing some weight around out there!",
+   "beats": []
+  },
+  {
+   "file": "hit-glacier-1",
+   "key": "hit.Glacier",
+   "text": "Big hit from Glacier!",
+   "beats": []
+  },
+  {
+   "file": "hit-glacier-2",
+   "key": "hit.Glacier",
+   "text": "Glacier is throwing some weight around out there!",
+   "beats": []
+  },
+  {
+   "file": "hit-glacier-3",
+   "key": "hit.Glacier",
+   "text": "Oh! Glacier comes in hard!",
+   "beats": []
+  },
+  {
+   "file": "hit-viper-1",
+   "key": "hit.Viper",
+   "text": "Big hit from Viper!",
+   "beats": []
+  },
+  {
+   "file": "hit-viper-2",
+   "key": "hit.Viper",
+   "text": "Viper is throwing some weight around out there!",
+   "beats": []
+  },
+  {
+   "file": "hit-viper-3",
+   "key": "hit.Viper",
+   "text": "Oh! Viper comes in hard!",
+   "beats": []
+  },
+  {
+   "file": "hit-rhino-1",
+   "key": "hit.Rhino",
+   "text": "Big hit from Rhino!",
+   "beats": []
+  },
+  {
+   "file": "hit-rhino-2",
+   "key": "hit.Rhino",
+   "text": "Rhino is throwing some weight around out there!",
+   "beats": []
+  },
+  {
+   "file": "hit-rhino-3",
+   "key": "hit.Rhino",
+   "text": "Oh! Rhino comes in hard!",
+   "beats": []
+  },
+  {
+   "file": "hit-ember-1",
+   "key": "hit.Ember",
+   "text": "Big hit from Ember!",
+   "beats": []
+  },
+  {
+   "file": "hit-ember-2",
+   "key": "hit.Ember",
+   "text": "Ember is throwing some weight around out there!",
+   "beats": []
+  },
+  {
+   "file": "defense-comet-1",
+   "key": "defense.Comet",
+   "text": "Comet is playing some serious defense.",
+   "beats": []
+  },
+  {
+   "file": "defense-comet-2",
+   "key": "defense.Comet",
+   "text": "Comet is not giving up any space at all.",
+   "beats": []
+  },
+  {
+   "file": "defense-badger-1",
+   "key": "defense.Badger",
+   "text": "Badger is playing some serious defense.",
+   "beats": []
+  },
+  {
+   "file": "defense-badger-2",
+   "key": "defense.Badger",
+   "text": "Badger is not giving up any space at all.",
+   "beats": []
+  },
+  {
+   "file": "defense-glacier-1",
+   "key": "defense.Glacier",
+   "text": "Glacier is playing some serious defense.",
+   "beats": []
+  },
+  {
+   "file": "defense-glacier-2",
+   "key": "defense.Glacier",
+   "text": "Glacier is not giving up any space at all.",
+   "beats": []
+  },
+  {
+   "file": "defense-viper-1",
+   "key": "defense.Viper",
+   "text": "Viper is playing some serious defense.",
+   "beats": []
+  },
+  {
+   "file": "defense-viper-2",
+   "key": "defense.Viper",
+   "text": "Viper is not giving up any space at all.",
+   "beats": []
+  },
+  {
+   "file": "defense-rhino-1",
+   "key": "defense.Rhino",
+   "text": "Rhino is playing some serious defense.",
+   "beats": []
+  },
+  {
+   "file": "defense-rhino-2",
+   "key": "defense.Rhino",
+   "text": "Rhino is not giving up any space at all.",
+   "beats": []
+  },
+  {
+   "file": "defense-ember-1",
+   "key": "defense.Ember",
+   "text": "Ember is playing some serious defense.",
+   "beats": []
+  },
+  {
+   "file": "defense-ember-2",
+   "key": "defense.Ember",
+   "text": "Ember is not giving up any space at all.",
+   "beats": []
+  },
+  {
+   "file": "hangar-comet-1",
+   "key": "hangar.Comet",
+   "text": "Comet is heading for the hangar.",
+   "beats": []
+  },
+  {
+   "file": "hangar-comet-2",
+   "key": "hangar.Comet",
+   "text": "Comet is lining up for the climb.",
+   "beats": []
+  },
+  {
+   "file": "hangar-badger-1",
+   "key": "hangar.Badger",
+   "text": "Badger is heading for the hangar.",
+   "beats": []
+  },
+  {
+   "file": "hangar-badger-2",
+   "key": "hangar.Badger",
+   "text": "Badger is lining up for the climb.",
+   "beats": []
+  },
+  {
+   "file": "hangar-glacier-1",
+   "key": "hangar.Glacier",
+   "text": "Glacier is heading for the hangar.",
+   "beats": []
+  },
+  {
+   "file": "hangar-glacier-2",
+   "key": "hangar.Glacier",
+   "text": "Glacier is lining up for the climb.",
+   "beats": []
+  },
+  {
+   "file": "hangar-viper-1",
+   "key": "hangar.Viper",
+   "text": "Viper is heading for the hangar.",
+   "beats": []
+  },
+  {
+   "file": "hangar-viper-2",
+   "key": "hangar.Viper",
+   "text": "Viper is lining up for the climb.",
+   "beats": []
+  },
+  {
+   "file": "hangar-rhino-1",
+   "key": "hangar.Rhino",
+   "text": "Rhino is heading for the hangar.",
+   "beats": []
+  },
+  {
+   "file": "hangar-rhino-2",
+   "key": "hangar.Rhino",
+   "text": "Rhino is lining up for the climb.",
+   "beats": []
+  },
+  {
+   "file": "hangar-ember-1",
+   "key": "hangar.Ember",
+   "text": "Ember is heading for the hangar.",
+   "beats": []
+  },
+  {
+   "file": "hangar-ember-2",
+   "key": "hangar.Ember",
+   "text": "Ember is lining up for the climb.",
+   "beats": []
+  },
+  {
+   "file": "climb-low-comet-1",
+   "key": "climb.Low.Comet",
+   "text": "Comet is up on the low rung, that's four points!",
+   "beats": []
+  },
+  {
+   "file": "climb-low-badger-1",
+   "key": "climb.Low.Badger",
+   "text": "Badger is up on the low rung, that's four points!",
+   "beats": []
+  },
+  {
+   "file": "climb-low-glacier-1",
+   "key": "climb.Low.Glacier",
+   "text": "Glacier is up on the low rung, that's four points!",
+   "beats": []
+  },
+  {
+   "file": "climb-low-viper-1",
+   "key": "climb.Low.Viper",
+   "text": "Viper is up on the low rung, that's four points!",
+   "beats": []
+  },
+  {
+   "file": "climb-low-rhino-1",
+   "key": "climb.Low.Rhino",
+   "text": "Rhino is up on the low rung, that's four points!",
+   "beats": []
+  },
+  {
+   "file": "climb-low-ember-1",
+   "key": "climb.Low.Ember",
+   "text": "Ember is up on the low rung, that's four points!",
+   "beats": []
+  },
+  {
+   "file": "climb-mid-comet-1",
+   "key": "climb.Mid.Comet",
+   "text": "Comet grabs the mid rung, that's six points!",
+   "beats": []
+  },
+  {
+   "file": "climb-mid-badger-1",
+   "key": "climb.Mid.Badger",
+   "text": "Badger grabs the mid rung, that's six points!",
+   "beats": []
+  },
+  {
+   "file": "climb-mid-glacier-1",
+   "key": "climb.Mid.Glacier",
+   "text": "Glacier grabs the mid rung, that's six points!",
+   "beats": []
+  },
+  {
+   "file": "climb-mid-viper-1",
+   "key": "climb.Mid.Viper",
+   "text": "Viper grabs the mid rung, that's six points!",
+   "beats": []
+  },
+  {
+   "file": "climb-mid-rhino-1",
+   "key": "climb.Mid.Rhino",
+   "text": "Rhino grabs the mid rung, that's six points!",
+   "beats": []
+  },
+  {
+   "file": "climb-mid-ember-1",
+   "key": "climb.Mid.Ember",
+   "text": "Ember grabs the mid rung, that's six points!",
+   "beats": []
+  },
+  {
+   "file": "climb-high-comet-1",
+   "key": "climb.High.Comet",
+   "text": "Comet swings up to the high rung! Ten points!",
+   "beats": []
+  },
+  {
+   "file": "climb-high-badger-1",
+   "key": "climb.High.Badger",
+   "text": "Badger swings up to the high rung! Ten points!",
+   "beats": []
+  },
+  {
+   "file": "climb-high-glacier-1",
+   "key": "climb.High.Glacier",
+   "text": "Glacier swings up to the high rung! Ten points!",
+   "beats": []
+  },
+  {
+   "file": "climb-high-viper-1",
+   "key": "climb.High.Viper",
+   "text": "Viper swings up to the high rung! Ten points!",
+   "beats": []
+  },
+  {
+   "file": "climb-high-rhino-1",
+   "key": "climb.High.Rhino",
+   "text": "Rhino swings up to the high rung! Ten points!",
+   "beats": []
+  },
+  {
+   "file": "climb-high-ember-1",
+   "key": "climb.High.Ember",
+   "text": "Ember swings up to the high rung! Ten points!",
+   "beats": []
+  },
+  {
+   "file": "climb-traversal-comet-1",
+   "key": "climb.Traversal.Comet",
+   "text": "Comet makes it to the traversal rung! Fifteen points!",
+   "beats": []
+  },
+  {
+   "file": "climb-traversal-comet-2",
+   "key": "climb.Traversal.Comet",
+   "text": "All the way to the top! Comet reaches the traversal rung!",
+   "beats": []
+  },
+  {
+   "file": "climb-traversal-badger-1",
+   "key": "climb.Traversal.Badger",
+   "text": "Badger makes it to the traversal rung! Fifteen points!",
+   "beats": []
+  },
+  {
+   "file": "climb-traversal-badger-2",
+   "key": "climb.Traversal.Badger",
+   "text": "All the way to the top! Badger reaches the traversal rung!",
+   "beats": []
+  },
+  {
+   "file": "climb-traversal-glacier-1",
+   "key": "climb.Traversal.Glacier",
+   "text": "Glacier makes it to the traversal rung! Fifteen points!",
+   "beats": []
+  },
+  {
+   "file": "climb-traversal-glacier-2",
+   "key": "climb.Traversal.Glacier",
+   "text": "All the way to the top! Glacier reaches the traversal rung!",
+   "beats": []
+  },
+  {
+   "file": "climb-traversal-viper-1",
+   "key": "climb.Traversal.Viper",
+   "text": "Viper makes it to the traversal rung! Fifteen points!",
+   "beats": []
+  },
+  {
+   "file": "climb-traversal-viper-2",
+   "key": "climb.Traversal.Viper",
+   "text": "All the way to the top! Viper reaches the traversal rung!",
+   "beats": []
+  },
+  {
+   "file": "climb-traversal-rhino-1",
+   "key": "climb.Traversal.Rhino",
+   "text": "Rhino makes it to the traversal rung! Fifteen points!",
+   "beats": []
+  },
+  {
+   "file": "climb-traversal-rhino-2",
+   "key": "climb.Traversal.Rhino",
+   "text": "All the way to the top! Rhino reaches the traversal rung!",
+   "beats": []
+  },
+  {
+   "file": "climb-traversal-ember-1",
+   "key": "climb.Traversal.Ember",
+   "text": "Ember makes it to the traversal rung! Fifteen points!",
+   "beats": []
+  },
+  {
+   "file": "climb-traversal-ember-2",
+   "key": "climb.Traversal.Ember",
+   "text": "All the way to the top! Ember reaches the traversal rung!",
+   "beats": []
+  },
+  {
+   "file": "lead-blue-1",
+   "key": "lead.Blue",
+   "text": "And blue takes the lead!",
+   "beats": []
+  },
+  {
+   "file": "lead-blue-2",
+   "key": "lead.Blue",
+   "text": "The blue alliance moves in front!",
+   "beats": []
+  },
+  {
+   "file": "lead-blue-3",
+   "key": "lead.Blue",
+   "text": "We have a new leader, and it's blue!",
+   "beats": []
+  },
+  {
+   "file": "lead-red-1",
+   "key": "lead.Red",
+   "text": "And red takes the lead!",
+   "beats": []
+  },
+  {
+   "file": "lead-red-2",
+   "key": "lead.Red",
+   "text": "The red alliance moves in front!",
+   "beats": []
+  },
+  {
+   "file": "lead-red-3",
+   "key": "lead.Red",
+   "text": "We have a new leader, and it's red!",
+   "beats": []
+  },
+  {
+   "file": "ahead-blue-1",
+   "key": "ahead.Blue",
+   "text": "The blue alliance is starting to pull away.",
+   "beats": []
+  },
+  {
+   "file": "ahead-blue-2",
+   "key": "ahead.Blue",
+   "text": "Blue is building a comfortable lead here.",
+   "beats": []
+  },
+  {
+   "file": "ahead-red-1",
+   "key": "ahead.Red",
+   "text": "The red alliance is starting to pull away.",
+   "beats": []
+  },
+  {
+   "file": "ahead-red-2",
+   "key": "ahead.Red",
+   "text": "Red is building a comfortable lead here.",
+   "beats": []
+  },
+  {
+   "file": "rout-blue-1",
+   "key": "rout.Blue",
+   "text": "This one is getting away from everybody except blue.",
+   "beats": []
+  },
+  {
+   "file": "rout-blue-2",
+   "key": "rout.Blue",
+   "text": "The blue alliance is putting on a clinic.",
+   "beats": []
+  },
+  {
+   "file": "rout-red-1",
+   "key": "rout.Red",
+   "text": "This one is getting away from everybody except red.",
+   "beats": []
+  },
+  {
+   "file": "rout-red-2",
+   "key": "rout.Red",
+   "text": "The red alliance is putting on a clinic.",
+   "beats": []
+  },
+  {
+   "file": "comeback-blue-1",
+   "key": "comeback.Blue",
+   "text": "Don't count them out, blue is closing the gap!",
+   "beats": []
+  },
+  {
+   "file": "comeback-blue-2",
+   "key": "comeback.Blue",
+   "text": "Here comes the blue alliance, this is a game again!",
+   "beats": []
+  },
+  {
+   "file": "comeback-red-1",
+   "key": "comeback.Red",
+   "text": "Don't count them out, red is closing the gap!",
+   "beats": []
+  },
+  {
+   "file": "comeback-red-2",
+   "key": "comeback.Red",
+   "text": "Here comes the red alliance, this is a game again!",
+   "beats": []
+  },
+  {
+   "file": "foul-blue-1",
+   "key": "foul.Blue",
+   "text": "The referees call a foul, and the points go to blue.",
+   "beats": []
+  },
+  {
+   "file": "foul-blue-2",
+   "key": "foul.Blue",
+   "text": "That's a penalty. Blue picks up some free points.",
+   "beats": []
+  },
+  {
+   "file": "foul-blue-3",
+   "key": "foul.Blue",
+   "text": "Careful out there, that contact gives points to blue.",
+   "beats": []
+  },
+  {
+   "file": "foul-red-1",
+   "key": "foul.Red",
+   "text": "The referees call a foul, and the points go to red.",
+   "beats": []
+  },
+  {
+   "file": "foul-red-2",
+   "key": "foul.Red",
+   "text": "That's a penalty. Red picks up some free points.",
+   "beats": []
+  },
+  {
+   "file": "foul-red-3",
+   "key": "foul.Red",
+   "text": "Careful out there, that contact gives points to red.",
+   "beats": []
+  },
+  {
+   "file": "hangar-foul-blue-1",
+   "key": "hangar foul.Blue",
+   "text": "Contact in the hangar! That's a traversal climb awarded to blue!",
+   "beats": []
+  },
+  {
+   "file": "hangar-foul-red-1",
+   "key": "hangar foul.Red",
+   "text": "Contact in the hangar! That's a traversal climb awarded to red!",
+   "beats": []
+  },
+  {
+   "file": "win-blue-1",
+   "key": "win.Blue",
+   "text": "That's the match! The blue alliance wins!",
+   "beats": []
+  },
+  {
+   "file": "win-blue-2",
+   "key": "win.Blue",
+   "text": "Your winner, the blue alliance!",
+   "beats": []
+  },
+  {
+   "file": "win-blue-3",
+   "key": "win.Blue",
+   "text": "It's all over, and blue takes it!",
+   "beats": []
+  },
+  {
+   "file": "win-red-1",
+   "key": "win.Red",
+   "text": "That's the match! The red alliance wins!",
+   "beats": []
+  },
+  {
+   "file": "win-red-2",
+   "key": "win.Red",
+   "text": "Your winner, the red alliance!",
+   "beats": []
+  },
+  {
+   "file": "win-red-3",
+   "key": "win.Red",
+   "text": "It's all over, and red takes it!",
+   "beats": []
+  },
+  {
+   "file": "win-close-blue-1",
+   "key": "win close.Blue",
+   "text": "What a finish! Blue wins it by the smallest of margins!",
+   "beats": []
+  },
+  {
+   "file": "win-close-blue-2",
+   "key": "win close.Blue",
+   "text": "You could not ask for a closer match! Blue survives!",
+   "beats": []
+  },
+  {
+   "file": "win-close-red-1",
+   "key": "win close.Red",
+   "text": "What a finish! Red wins it by the smallest of margins!",
+   "beats": []
+  },
+  {
+   "file": "win-close-red-2",
+   "key": "win close.Red",
+   "text": "You could not ask for a closer match! Red survives!",
+   "beats": []
+  },
+  {
+   "file": "win-big-blue-1",
+   "key": "win big.Blue",
+   "text": "A dominant performance! Blue wins going away!",
+   "beats": []
+  },
+  {
+   "file": "win-big-blue-2",
+   "key": "win big.Blue",
+   "text": "No doubt about this one, blue takes it in style!",
+   "beats": []
+  },
+  {
+   "file": "win-big-red-1",
+   "key": "win big.Red",
+   "text": "A dominant performance! Red wins going away!",
+   "beats": []
+  },
+  {
+   "file": "win-big-red-2",
+   "key": "win big.Red",
+   "text": "No doubt about this one, red takes it in style!",
+   "beats": []
+  },
+  {
+   "file": "welcome-1",
+   "key": "welcome",
+   "text": "Welcome to the finals of Rapid React!",
+   "beats": []
+  },
+  {
+   "file": "welcome-2",
+   "key": "welcome",
+   "text": "Six robots, one hub, and a building full of fans. Let's play Rapid React!",
+   "beats": []
+  },
+  {
+   "file": "welcome-3",
+   "key": "welcome",
+   "text": "Ladies and gentlemen, it is time for another match!",
+   "beats": []
+  },
+  {
+   "file": "welcome-duel-1",
+   "key": "welcome duel",
+   "text": "One on one, robot against robot. There is nowhere to hide!",
+   "beats": []
+  },
+  {
+   "file": "welcome-duel-2",
+   "key": "welcome duel",
+   "text": "It's a head to head showdown on the big field!",
+   "beats": []
+  },
+  {
+   "file": "welcome-solo-1",
+   "key": "welcome solo",
+   "text": "The field is all yours. Let's see how many you can score!",
+   "beats": []
+  },
+  {
+   "file": "welcome-solo-2",
+   "key": "welcome solo",
+   "text": "Practice time. Just one robot, and a lot of cargo to pick up.",
+   "beats": []
+  },
+  {
+   "file": "ready-1",
+   "key": "ready",
+   "text": "Drivers, get ready!",
+   "beats": []
+  },
+  {
+   "file": "ready-2",
+   "key": "ready",
+   "text": "Robots are set, and drivers, get your hands on the controls!",
+   "beats": []
+  },
+  {
+   "file": "countdown-1",
+   "key": "countdown",
+   "text": "Three! Two! One! Go!",
+   "beats": [
+    0.03,
+    0.88,
+    1.73,
+    2.58
+   ]
+  },
+  {
+   "file": "tied-1",
+   "key": "tied",
+   "text": "We are all tied up!",
+   "beats": []
+  },
+  {
+   "file": "tied-2",
+   "key": "tied",
+   "text": "It's a tie game, folks!",
+   "beats": []
+  },
+  {
+   "file": "tied-3",
+   "key": "tied",
+   "text": "Dead even, you couldn't draw it up any better!",
+   "beats": []
+  },
+  {
+   "file": "minute-1",
+   "key": "minute",
+   "text": "One minute left on the clock!",
+   "beats": []
+  },
+  {
+   "file": "minute-2",
+   "key": "minute",
+   "text": "We're down to the final sixty seconds!",
+   "beats": []
+  },
+  {
+   "file": "endgame-1",
+   "key": "endgame",
+   "text": "Thirty seconds left! It's time to climb!",
+   "beats": []
+  },
+  {
+   "file": "endgame-2",
+   "key": "endgame",
+   "text": "This is the endgame! Hang now, or keep on scoring?",
+   "beats": []
+  },
+  {
+   "file": "endgame-3",
+   "key": "endgame",
+   "text": "Endgame! The hangars are open!",
+   "beats": []
+  },
+  {
+   "file": "ten-1",
+   "key": "ten",
+   "text": "Ten seconds to go!",
+   "beats": []
+  },
+  {
+   "file": "ten-2",
+   "key": "ten",
+   "text": "Just ten seconds left, it's now or never!",
+   "beats": []
+  },
+  {
+   "file": "tie-1",
+   "key": "tie",
+   "text": "It's a tie! Nobody wants to lose this one!",
+   "beats": []
+  },
+  {
+   "file": "tie-2",
+   "key": "tie",
+   "text": "After all of that, we finish dead even!",
+   "beats": []
+  },
+  {
+   "file": "solo-end-1",
+   "key": "solo end",
+   "text": "And that's time! Let's take a look at your score!",
+   "beats": []
+  },
+  {
+   "file": "solo-end-2",
+   "key": "solo end",
+   "text": "There's the buzzer. Nice driving out there!",
+   "beats": []
+  },
+  {
+   "file": "chatter-1",
+   "key": "chatter",
+   "text": "Remember, the upper hub is worth two points, and the lower hub is worth just one.",
+   "beats": []
+  },
+  {
+   "file": "chatter-2",
+   "key": "chatter",
+   "text": "Those balls come right back out of the hub, so stay close if you want an easy one.",
+   "beats": []
+  },
+  {
+   "file": "chatter-3",
+   "key": "chatter",
+   "text": "Every trip across the field costs time, and time is points.",
+   "beats": []
+  },
+  {
+   "file": "chatter-4",
+   "key": "chatter",
+   "text": "It is getting crowded around that hub.",
+   "beats": []
+  },
+  {
+   "file": "chatter-5",
+   "key": "chatter",
+   "text": "Listen to this crowd, they are loving it!",
+   "beats": []
+  },
+  {
+   "file": "chatter-6",
+   "key": "chatter",
+   "text": "You can only carry two at a time, so every pickup matters.",
+   "beats": []
+  },
+  {
+   "file": "chatter-7",
+   "key": "chatter",
+   "text": "A lot of traffic in the middle of the field right now.",
+   "beats": []
+  },
+  {
+   "file": "chatter-8",
+   "key": "chatter",
+   "text": "Watch the launch pads. Touch a robot in there and it will cost you.",
+   "beats": []
+  },
+  {
+   "file": "chatter-9",
+   "key": "chatter",
+   "text": "The driving out here today has been something special.",
+   "beats": []
+  },
+  {
+   "file": "chatter-10",
+   "key": "chatter",
+   "text": "Good teams score. Great teams know when to stop scoring and climb.",
+   "beats": []
+  },
+  {
+   "file": "chatter-11",
+   "key": "chatter",
+   "text": "Keep an eye on the clock, this match is moving fast.",
+   "beats": []
+  },
+  {
+   "file": "chatter-12",
+   "key": "chatter",
+   "text": "You can hear those motors working hard down there.",
+   "beats": []
+  },
+  {
+   "file": "chatter-14",
+   "key": "chatter",
+   "text": "There's plenty of cargo on the floor for whoever wants it most.",
+   "beats": []
+  },
+  {
+   "file": "chatter-close-1",
+   "key": "chatter close",
+   "text": "This match could go either way.",
+   "beats": []
+  },
+  {
+   "file": "chatter-close-2",
+   "key": "chatter close",
+   "text": "Nobody is running away with this one.",
+   "beats": []
+  },
+  {
+   "file": "chatter-close-3",
+   "key": "chatter close",
+   "text": "Just a couple of shots between these two alliances!",
+   "beats": []
+  }
+ ]
+}

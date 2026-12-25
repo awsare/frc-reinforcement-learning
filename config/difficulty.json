@@ -1,0 +1,9 @@
+{
+  "levels": [
+    { "name": "Rookie", "about": "2.2 million training steps. Has just learned to aim, and misses a lot.", "team": "solo/Robot-2249958", "duel": "" },
+    { "name": "Regional", "about": "2.7 million training steps. Scores steadily from close by.", "team": "solo/Robot-2749899", "duel": "" },
+    { "name": "Championship", "about": "3.7 million training steps. Fast cycles and good aim.", "team": "solo/Robot-3749938", "duel": "" },
+    { "name": "Einstein", "about": "10 million training steps. The best robot trained so far.", "team": "solo/Robot-10000062", "duel": "" },
+    { "name": "Scripted", "about": "Follows hand-written rules instead of training. Hangs, and one of them defends.", "team": "", "duel": "" }
+  ]
+}

@@ -1,0 +1,1191 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 300e65c5b2e07ce4eb35ed7a7fa75a21, type: 3}
+  m_Name: Announcer lines
+  m_EditorClassIdentifier: FrcRl.Show::FrcRl.Show.AnnouncerLines
+  lines:
+  - key: intro.Comet
+    text: In the first blue station, fast, bright and hard to catch. Give it up for Comet!
+    clip: {fileID: 8300000, guid: 61cf933299b39894bb6f8a30addf1486, type: 3}
+    beats: []
+  - key: intro.Badger
+    text: Next on the blue alliance, the robot that never backs down. Here comes Badger!
+    clip: {fileID: 8300000, guid: d9bf7f6d3d8982443afee22e101075ba, type: 3}
+    beats: []
+  - key: intro.Glacier
+    text: And rounding out the blue alliance, cool under pressure. Make some noise for Glacier!
+    clip: {fileID: 8300000, guid: a0a10897a501af84f9fc1bc9fc4931f3, type: 3}
+    beats: []
+  - key: intro.Viper
+    text: For the red alliance, quick to strike and quicker to score. This is Viper!
+    clip: {fileID: 8300000, guid: c00236f666bf1904dadfb39271761368, type: 3}
+    beats: []
+  - key: intro.Rhino
+    text: Also on red, nobody wants to stand in front of this one. Say hello to Rhino!
+    clip: {fileID: 8300000, guid: 53f9196b8de718a4ea86119c1fa30064, type: 3}
+    beats: []
+  - key: intro.Ember
+    text: And finishing the red alliance, always burning, always moving. It's Ember!
+    clip: {fileID: 8300000, guid: ab0b4cf155fb23e45946dc4f4efb7746, type: 3}
+    beats: []
+  - key: score.Comet
+    text: Comet scores in the upper hub!
+    clip: {fileID: 8300000, guid: 9a458312d1534cc40966c2554adffdee, type: 3}
+    beats: []
+  - key: score.Comet
+    text: That's two more points from Comet!
+    clip: {fileID: 8300000, guid: 896c8411ddea8514d9b0efb1aa3d9072, type: 3}
+    beats: []
+  - key: score.Comet
+    text: Right down the middle by Comet!
+    clip: {fileID: 8300000, guid: a8ab687cb4a1aff46bd7717c7ebe61b7, type: 3}
+    beats: []
+  - key: score.Comet
+    text: Nothing but net for Comet!
+    clip: {fileID: 8300000, guid: e9f4e5d5b4e04c5449ab26f100cee542, type: 3}
+    beats: []
+  - key: score.Comet
+    text: Comet shoots, and it's good!
+    clip: {fileID: 8300000, guid: 5d776d4c2986fcb48b395af0ff857b63, type: 3}
+    beats: []
+  - key: score.Badger
+    text: Badger scores in the upper hub!
+    clip: {fileID: 8300000, guid: 73f94b32bb7a4e94fb21deabfeccabad, type: 3}
+    beats: []
+  - key: score.Badger
+    text: That's two more points from Badger!
+    clip: {fileID: 8300000, guid: bee2933cec585434288eebfd1dcc061f, type: 3}
+    beats: []
+  - key: score.Badger
+    text: Right down the middle by Badger!
+    clip: {fileID: 8300000, guid: 31160c307d5eeeb4d9f6bcec3d4efd33, type: 3}
+    beats: []
+  - key: score.Badger
+    text: Nothing but net for Badger!
+    clip: {fileID: 8300000, guid: 6c1228a4300d7824bad50d240aaac0b5, type: 3}
+    beats: []
+  - key: score.Badger
+    text: Badger shoots, and it's good!
+    clip: {fileID: 8300000, guid: 744a39b84e3b7bd4fa40581c1707439c, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: Glacier scores in the upper hub!
+    clip: {fileID: 8300000, guid: 9b0d5f3b551aec84fa8d562d6f6b88c8, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: That's two more points from Glacier!
+    clip: {fileID: 8300000, guid: 2f2129286c5661a4ba4d76792cea30f7, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: Right down the middle by Glacier!
+    clip: {fileID: 8300000, guid: 7ce4d212a29cf4a4d9c3bd4c1004b91e, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: Nothing but net for Glacier!
+    clip: {fileID: 8300000, guid: 126411e075133854992e302b6e48a30b, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: Glacier shoots, and it's good!
+    clip: {fileID: 8300000, guid: f81c03dfc624f9c43afc3ca6078411b8, type: 3}
+    beats: []
+  - key: score.Viper
+    text: Viper scores in the upper hub!
+    clip: {fileID: 8300000, guid: 1bff20b82560d94468d60961843cbfbb, type: 3}
+    beats: []
+  - key: score.Viper
+    text: That's two more points from Viper!
+    clip: {fileID: 8300000, guid: df4bd7bac251ebe4ebbfeaea938492cb, type: 3}
+    beats: []
+  - key: score.Viper
+    text: Right down the middle by Viper!
+    clip: {fileID: 8300000, guid: af985b2b908a75142881c3baed286976, type: 3}
+    beats: []
+  - key: score.Viper
+    text: Nothing but net for Viper!
+    clip: {fileID: 8300000, guid: 329613303e3a1c247b91c2c5d1bce3e8, type: 3}
+    beats: []
+  - key: score.Viper
+    text: Viper shoots, and it's good!
+    clip: {fileID: 8300000, guid: cc5855d8eaed5b34186fbedf237caf32, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: Rhino scores in the upper hub!
+    clip: {fileID: 8300000, guid: 71d33e6aa5fc2ed49ac2dcf4bd99244d, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: That's two more points from Rhino!
+    clip: {fileID: 8300000, guid: 0033545170d038749ae3c0811fe0c68c, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: Right down the middle by Rhino!
+    clip: {fileID: 8300000, guid: 1a10b0c1d7be2c94d948eccb28368764, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: Nothing but net for Rhino!
+    clip: {fileID: 8300000, guid: 5578dd6d6829aba47a10f4d7c3a4b194, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: Rhino shoots, and it's good!
+    clip: {fileID: 8300000, guid: 79706192d03df9e46bf09117684b611f, type: 3}
+    beats: []
+  - key: score.Ember
+    text: Ember scores in the upper hub!
+    clip: {fileID: 8300000, guid: 9cc4e140e606f9440a6ecae8f487d6fd, type: 3}
+    beats: []
+  - key: score.Ember
+    text: That's two more points from Ember!
+    clip: {fileID: 8300000, guid: 3b60a8ec707564d4884b19941c554cc7, type: 3}
+    beats: []
+  - key: score.Ember
+    text: Right down the middle by Ember!
+    clip: {fileID: 8300000, guid: bb8f97f49cdd45d429182542c065d9b2, type: 3}
+    beats: []
+  - key: score.Ember
+    text: Nothing but net for Ember!
+    clip: {fileID: 8300000, guid: bd57ae3e263d65046a089898e0db1944, type: 3}
+    beats: []
+  - key: score.Ember
+    text: Ember shoots, and it's good!
+    clip: {fileID: 8300000, guid: 3bccc195e5e07d445a21858396dfb135, type: 3}
+    beats: []
+  - key: double.Comet
+    text: Comet drops both of them in!
+    clip: {fileID: 8300000, guid: a0f3a9facf6b7fa47bc145317203cc49, type: 3}
+    beats: []
+  - key: double.Comet
+    text: Two shots, two goals, Comet makes it look easy!
+    clip: {fileID: 8300000, guid: 198a1574c55fa364ca6b99eec88021a3, type: 3}
+    beats: []
+  - key: double.Comet
+    text: Back to back goals from Comet!
+    clip: {fileID: 8300000, guid: b9a63fc26e9aa7842a9cfb4e2f319e0a, type: 3}
+    beats: []
+  - key: double.Badger
+    text: Badger drops both of them in!
+    clip: {fileID: 8300000, guid: 66915ba339e750c42bfa2a7643e271a9, type: 3}
+    beats: []
+  - key: double.Badger
+    text: Two shots, two goals, Badger makes it look easy!
+    clip: {fileID: 8300000, guid: 034f6b15ac0ac0045ac294b1b19edda0, type: 3}
+    beats: []
+  - key: double.Badger
+    text: Back to back goals from Badger!
+    clip: {fileID: 8300000, guid: 5ace0a547f893094b9f589f714a24fc7, type: 3}
+    beats: []
+  - key: double.Glacier
+    text: Glacier drops both of them in!
+    clip: {fileID: 8300000, guid: 367a1b8067fd75f46a1098a3cb219869, type: 3}
+    beats: []
+  - key: double.Glacier
+    text: Two shots, two goals, Glacier makes it look easy!
+    clip: {fileID: 8300000, guid: 839194de896b3234bb291cb84ea45b98, type: 3}
+    beats: []
+  - key: double.Glacier
+    text: Back to back goals from Glacier!
+    clip: {fileID: 8300000, guid: 3118d81de23b1324c89a1bf36476ada4, type: 3}
+    beats: []
+  - key: double.Viper
+    text: Viper drops both of them in!
+    clip: {fileID: 8300000, guid: 26f272649de30574989f380554dd540a, type: 3}
+    beats: []
+  - key: double.Viper
+    text: Two shots, two goals, Viper makes it look easy!
+    clip: {fileID: 8300000, guid: 41003d50d242943418835307f858ce28, type: 3}
+    beats: []
+  - key: double.Viper
+    text: Back to back goals from Viper!
+    clip: {fileID: 8300000, guid: 304b143a29a6840468a77435a29c4af0, type: 3}
+    beats: []
+  - key: double.Rhino
+    text: Rhino drops both of them in!
+    clip: {fileID: 8300000, guid: c8dd013af3c24fe449d83cf7a7f1bfc7, type: 3}
+    beats: []
+  - key: double.Rhino
+    text: Two shots, two goals, Rhino makes it look easy!
+    clip: {fileID: 8300000, guid: ed3ba629de0942f4b8458c0cdac37618, type: 3}
+    beats: []
+  - key: double.Rhino
+    text: Back to back goals from Rhino!
+    clip: {fileID: 8300000, guid: 345e9eb6edec3e34c8af29dab376809e, type: 3}
+    beats: []
+  - key: double.Ember
+    text: Ember drops both of them in!
+    clip: {fileID: 8300000, guid: 38580d1407cbe1d42bfdb53b652879b6, type: 3}
+    beats: []
+  - key: double.Ember
+    text: Two shots, two goals, Ember makes it look easy!
+    clip: {fileID: 8300000, guid: 37b8409b5795bef45bcc71ee4e831a0d, type: 3}
+    beats: []
+  - key: double.Ember
+    text: Back to back goals from Ember!
+    clip: {fileID: 8300000, guid: f33a9538aa414794e94f9df022ae2dc4, type: 3}
+    beats: []
+  - key: streak.Comet
+    text: Comet cannot miss right now!
+    clip: {fileID: 8300000, guid: bb41dd3757687ca4f8d0bdb49cb8fb0d, type: 3}
+    beats: []
+  - key: streak.Comet
+    text: Somebody slow down Comet, that robot is on fire!
+    clip: {fileID: 8300000, guid: f3db6644b47877b4c8aee2ca24cbfda0, type: 3}
+    beats: []
+  - key: streak.Comet
+    text: Unbelievable shooting from Comet!
+    clip: {fileID: 8300000, guid: 734dd543cde28a244b046da6ec074518, type: 3}
+    beats: []
+  - key: streak.Badger
+    text: Badger cannot miss right now!
+    clip: {fileID: 8300000, guid: dda2b31d53312654b9173b6fc59ca6ba, type: 3}
+    beats: []
+  - key: streak.Badger
+    text: Somebody slow down Badger, that robot is on fire!
+    clip: {fileID: 8300000, guid: 943dca6d1ad44644f855bd239f0b0101, type: 3}
+    beats: []
+  - key: streak.Badger
+    text: Unbelievable shooting from Badger!
+    clip: {fileID: 8300000, guid: 59b9fae28a702664cb8ef681872b6b0a, type: 3}
+    beats: []
+  - key: streak.Glacier
+    text: Glacier cannot miss right now!
+    clip: {fileID: 8300000, guid: fdb1f4d7dd3c4f242a861d85cf3391ed, type: 3}
+    beats: []
+  - key: streak.Glacier
+    text: Somebody slow down Glacier, that robot is on fire!
+    clip: {fileID: 8300000, guid: fb00b5b4dce40e44990afe6f489871a0, type: 3}
+    beats: []
+  - key: streak.Glacier
+    text: Unbelievable shooting from Glacier!
+    clip: {fileID: 8300000, guid: 12635c4ed4d5fa44bac56c85f02801ba, type: 3}
+    beats: []
+  - key: streak.Viper
+    text: Viper cannot miss right now!
+    clip: {fileID: 8300000, guid: 3a3fa4cc633b3c44fac36ff03e4fae3e, type: 3}
+    beats: []
+  - key: streak.Viper
+    text: Somebody slow down Viper, that robot is on fire!
+    clip: {fileID: 8300000, guid: 445dc52e5a3edd941839647fed86c2e5, type: 3}
+    beats: []
+  - key: streak.Viper
+    text: Unbelievable shooting from Viper!
+    clip: {fileID: 8300000, guid: 2827286b8e209964093b32cd0e8a50b2, type: 3}
+    beats: []
+  - key: streak.Rhino
+    text: Rhino cannot miss right now!
+    clip: {fileID: 8300000, guid: 39b1c9ef681c832409df19408551a6f1, type: 3}
+    beats: []
+  - key: streak.Rhino
+    text: Somebody slow down Rhino, that robot is on fire!
+    clip: {fileID: 8300000, guid: 2fd003fea1a40ab45b338cf6f172daff, type: 3}
+    beats: []
+  - key: streak.Rhino
+    text: Unbelievable shooting from Rhino!
+    clip: {fileID: 8300000, guid: f39bdcd9a97b9554c82cb7a1353e6e0a, type: 3}
+    beats: []
+  - key: streak.Ember
+    text: Ember cannot miss right now!
+    clip: {fileID: 8300000, guid: 5bc32b4210dcf8e4eb1e80fa8ed16f28, type: 3}
+    beats: []
+  - key: streak.Ember
+    text: Somebody slow down Ember, that robot is on fire!
+    clip: {fileID: 8300000, guid: 01851dd656dabcf44ba226dd461afbeb, type: 3}
+    beats: []
+  - key: streak.Ember
+    text: Unbelievable shooting from Ember!
+    clip: {fileID: 8300000, guid: 14df6b5b8b09ee844a1280f1db8b1ab4, type: 3}
+    beats: []
+  - key: long.Comet
+    text: From way downtown, Comet hits it!
+    clip: {fileID: 8300000, guid: 66915b14d93e20f468c512550d1cf9ac, type: 3}
+    beats: []
+  - key: long.Comet
+    text: What a shot! Comet scores from long range!
+    clip: {fileID: 8300000, guid: 0dfd037744ed8594ba5f013144cbde5d, type: 3}
+    beats: []
+  - key: long.Badger
+    text: From way downtown, Badger hits it!
+    clip: {fileID: 8300000, guid: 33cc15cb9c69c1e48b82bbf0f31547ad, type: 3}
+    beats: []
+  - key: long.Badger
+    text: What a shot! Badger scores from long range!
+    clip: {fileID: 8300000, guid: ecbeae3d1e201e946998f7422e257730, type: 3}
+    beats: []
+  - key: long.Glacier
+    text: From way downtown, Glacier hits it!
+    clip: {fileID: 8300000, guid: 53dd961b8d98c474cbe8bd5d61998b13, type: 3}
+    beats: []
+  - key: long.Glacier
+    text: What a shot! Glacier scores from long range!
+    clip: {fileID: 8300000, guid: b7003e5e02d1bc744884df1eddd23bc7, type: 3}
+    beats: []
+  - key: long.Viper
+    text: From way downtown, Viper hits it!
+    clip: {fileID: 8300000, guid: 92c66bba688edc240bb79715fbdfaae2, type: 3}
+    beats: []
+  - key: long.Viper
+    text: What a shot! Viper scores from long range!
+    clip: {fileID: 8300000, guid: 8083c8c6248d9ab4bafc61757dbe0786, type: 3}
+    beats: []
+  - key: long.Rhino
+    text: From way downtown, Rhino hits it!
+    clip: {fileID: 8300000, guid: 7510927507544a94bb95dfeacb18c2a8, type: 3}
+    beats: []
+  - key: long.Rhino
+    text: What a shot! Rhino scores from long range!
+    clip: {fileID: 8300000, guid: 8dba3a0a5abcd2e4da6bc048e832b6c4, type: 3}
+    beats: []
+  - key: long.Ember
+    text: From way downtown, Ember hits it!
+    clip: {fileID: 8300000, guid: 273d30fccfee8a44ea333e318a27544b, type: 3}
+    beats: []
+  - key: long.Ember
+    text: What a shot! Ember scores from long range!
+    clip: {fileID: 8300000, guid: 035e0b95f1871aa49a18ef09e5e8f9a6, type: 3}
+    beats: []
+  - key: low.Comet
+    text: Comet takes the easy point in the lower hub.
+    clip: {fileID: 8300000, guid: 08129b256a0fa1c44b78a06ce0d416e3, type: 3}
+    beats: []
+  - key: low.Comet
+    text: Comet drops one in down low.
+    clip: {fileID: 8300000, guid: 2f04b30cc5580b64d9d832c98b522281, type: 3}
+    beats: []
+  - key: low.Badger
+    text: Badger takes the easy point in the lower hub.
+    clip: {fileID: 8300000, guid: 26dde2f70fe8f3f4ba1d76a30a8ea81e, type: 3}
+    beats: []
+  - key: low.Badger
+    text: Badger drops one in down low.
+    clip: {fileID: 8300000, guid: 4c7f22277f766d04eafb615478bf6f30, type: 3}
+    beats: []
+  - key: low.Glacier
+    text: Glacier takes the easy point in the lower hub.
+    clip: {fileID: 8300000, guid: b2fe730f3113456458dcb14ad2ca3a7f, type: 3}
+    beats: []
+  - key: low.Glacier
+    text: Glacier drops one in down low.
+    clip: {fileID: 8300000, guid: 99a4badcc1882534aa5cfc96636ebf56, type: 3}
+    beats: []
+  - key: low.Viper
+    text: Viper takes the easy point in the lower hub.
+    clip: {fileID: 8300000, guid: 8c3ceaac209780641afc4f274f6877cb, type: 3}
+    beats: []
+  - key: low.Viper
+    text: Viper drops one in down low.
+    clip: {fileID: 8300000, guid: 9a5384046cb43cf47a6e9a1a849d2d4f, type: 3}
+    beats: []
+  - key: low.Rhino
+    text: Rhino takes the easy point in the lower hub.
+    clip: {fileID: 8300000, guid: eb2c67b2c5571ed4abf28b0c2d64ebb9, type: 3}
+    beats: []
+  - key: low.Rhino
+    text: Rhino drops one in down low.
+    clip: {fileID: 8300000, guid: 7b7a5d83e73f6204ab28f8c1d2ef6aca, type: 3}
+    beats: []
+  - key: low.Ember
+    text: Ember takes the easy point in the lower hub.
+    clip: {fileID: 8300000, guid: 5e6b4a2e52c8e224e902bd323f366f85, type: 3}
+    beats: []
+  - key: low.Ember
+    text: Ember drops one in down low.
+    clip: {fileID: 8300000, guid: 6a157d78ef41a524e945ff59f1acbeef, type: 3}
+    beats: []
+  - key: miss.Comet
+    text: Oh, that one rims out for Comet.
+    clip: {fileID: 8300000, guid: 18264d916096c224f9ca2d70f1e3962f, type: 3}
+    beats: []
+  - key: miss.Comet
+    text: Comet fires, and it's off the mark.
+    clip: {fileID: 8300000, guid: 048a859830cf4eb4f88c46be413d5c28, type: 3}
+    beats: []
+  - key: miss.Comet
+    text: No good this time for Comet.
+    clip: {fileID: 8300000, guid: e17a4d0d076e2d44b8e358e9794b806a, type: 3}
+    beats: []
+  - key: miss.Badger
+    text: Badger fires, and it's off the mark.
+    clip: {fileID: 8300000, guid: ee3f4059d1371b845972326d8476d1e3, type: 3}
+    beats: []
+  - key: miss.Badger
+    text: No good this time for Badger.
+    clip: {fileID: 8300000, guid: 13f4152891db420469ff5f9c49c490e0, type: 3}
+    beats: []
+  - key: miss.Glacier
+    text: Oh, that one rims out for Glacier.
+    clip: {fileID: 8300000, guid: 73ffcefd57fc5804da8b70be50398d00, type: 3}
+    beats: []
+  - key: miss.Glacier
+    text: Glacier fires, and it's off the mark.
+    clip: {fileID: 8300000, guid: b2cd466dc846fdd48b711846716a9d69, type: 3}
+    beats: []
+  - key: miss.Glacier
+    text: No good this time for Glacier.
+    clip: {fileID: 8300000, guid: 7bd5b941ccb73b24e953fe0deeff8b7e, type: 3}
+    beats: []
+  - key: miss.Viper
+    text: Oh, that one rims out for Viper.
+    clip: {fileID: 8300000, guid: 8c3f1a3bc8a9b4841aa228bfa166d4b8, type: 3}
+    beats: []
+  - key: miss.Viper
+    text: Viper fires, and it's off the mark.
+    clip: {fileID: 8300000, guid: 0d48a5b91663ac44bb0dd2208a65fb7d, type: 3}
+    beats: []
+  - key: miss.Viper
+    text: No good this time for Viper.
+    clip: {fileID: 8300000, guid: 4302ac627b42f054a94df5414a79d1f2, type: 3}
+    beats: []
+  - key: miss.Rhino
+    text: Oh, that one rims out for Rhino.
+    clip: {fileID: 8300000, guid: 61e16e66d5721534b995a0fec74f808a, type: 3}
+    beats: []
+  - key: miss.Rhino
+    text: Rhino fires, and it's off the mark.
+    clip: {fileID: 8300000, guid: 7daa91b66c9ef4c4c8d77e1bd9450676, type: 3}
+    beats: []
+  - key: miss.Rhino
+    text: No good this time for Rhino.
+    clip: {fileID: 8300000, guid: da67e948cf5a3784aaa616004cd5cdfb, type: 3}
+    beats: []
+  - key: miss.Ember
+    text: Oh, that one rims out for Ember.
+    clip: {fileID: 8300000, guid: f822844fac531d040b502cd7664043e8, type: 3}
+    beats: []
+  - key: miss.Ember
+    text: Ember fires, and it's off the mark.
+    clip: {fileID: 8300000, guid: e93df100d4103664eb2d878cd7526268, type: 3}
+    beats: []
+  - key: miss.Ember
+    text: No good this time for Ember.
+    clip: {fileID: 8300000, guid: 7654d5b74df8b7d4ba06a021dbdbc474, type: 3}
+    beats: []
+  - key: pickup.Comet
+    text: Comet picks up another one.
+    clip: {fileID: 8300000, guid: 2a986c5d99f3ab346b956afbe94b66b1, type: 3}
+    beats: []
+  - key: pickup.Comet
+    text: Comet scoops up the cargo.
+    clip: {fileID: 8300000, guid: 9864ee47de952904ca8cb10095d14d9f, type: 3}
+    beats: []
+  - key: pickup.Comet
+    text: Nice pickup there by Comet.
+    clip: {fileID: 8300000, guid: acdef5dfc62d5c5489e4350e5361d881, type: 3}
+    beats: []
+  - key: pickup.Badger
+    text: Badger picks up another one.
+    clip: {fileID: 8300000, guid: 41d92a54a4897e84aa6e4d737eeeb431, type: 3}
+    beats: []
+  - key: pickup.Badger
+    text: Badger scoops up the cargo.
+    clip: {fileID: 8300000, guid: 938f88b5b0a6f88498e3fdeec6152b84, type: 3}
+    beats: []
+  - key: pickup.Badger
+    text: Nice pickup there by Badger.
+    clip: {fileID: 8300000, guid: dce23b23690f8c04582d1d217cabcde5, type: 3}
+    beats: []
+  - key: pickup.Glacier
+    text: Glacier picks up another one.
+    clip: {fileID: 8300000, guid: c64cad9fca923f244a2d398e1f254c3b, type: 3}
+    beats: []
+  - key: pickup.Glacier
+    text: Glacier scoops up the cargo.
+    clip: {fileID: 8300000, guid: 965fd5d3b7a68644c83389e35bc7167c, type: 3}
+    beats: []
+  - key: pickup.Glacier
+    text: Nice pickup there by Glacier.
+    clip: {fileID: 8300000, guid: 32e6129ae9286b84c88ecccf5a5c75f2, type: 3}
+    beats: []
+  - key: pickup.Viper
+    text: Viper picks up another one.
+    clip: {fileID: 8300000, guid: 53e7f8cbe4b0f08409b7541a9a05aa49, type: 3}
+    beats: []
+  - key: pickup.Viper
+    text: Viper scoops up the cargo.
+    clip: {fileID: 8300000, guid: f60a7c25fa99cd4408a4867d8a804fcf, type: 3}
+    beats: []
+  - key: pickup.Viper
+    text: Nice pickup there by Viper.
+    clip: {fileID: 8300000, guid: ad94e685bc3b25346b6a1d6babd703fc, type: 3}
+    beats: []
+  - key: pickup.Rhino
+    text: Rhino picks up another one.
+    clip: {fileID: 8300000, guid: abbc87d4495e17148a0fdb6f8f1333bc, type: 3}
+    beats: []
+  - key: pickup.Rhino
+    text: Rhino scoops up the cargo.
+    clip: {fileID: 8300000, guid: 2fa238a1a0d7503449f7f3a4f22dc532, type: 3}
+    beats: []
+  - key: pickup.Rhino
+    text: Nice pickup there by Rhino.
+    clip: {fileID: 8300000, guid: 1baf4a456ef42e5419c371f7e7f3d4d1, type: 3}
+    beats: []
+  - key: pickup.Ember
+    text: Ember picks up another one.
+    clip: {fileID: 8300000, guid: 2933fbf30ea126145a3c06d5e518b59e, type: 3}
+    beats: []
+  - key: pickup.Ember
+    text: Ember scoops up the cargo.
+    clip: {fileID: 8300000, guid: f46bfaa39c376c441898f2d050189045, type: 3}
+    beats: []
+  - key: pickup.Ember
+    text: Nice pickup there by Ember.
+    clip: {fileID: 8300000, guid: a05774b66ec7e79459cc11c965e26aea, type: 3}
+    beats: []
+  - key: full.Comet
+    text: Comet is loaded up with two.
+    clip: {fileID: 8300000, guid: 1b433d87874825847b2a11884fc8ee6a, type: 3}
+    beats: []
+  - key: full.Comet
+    text: Comet has a full load and is looking to shoot.
+    clip: {fileID: 8300000, guid: 71c772e7b4e3efa46ba1f68bdf093b5b, type: 3}
+    beats: []
+  - key: full.Badger
+    text: Badger is loaded up with two.
+    clip: {fileID: 8300000, guid: 7e9ae59bd8f6b3244b0e4d5139671997, type: 3}
+    beats: []
+  - key: full.Badger
+    text: Badger has a full load and is looking to shoot.
+    clip: {fileID: 8300000, guid: 6abd002acd55df14d922cda2769553f9, type: 3}
+    beats: []
+  - key: full.Glacier
+    text: Glacier is loaded up with two.
+    clip: {fileID: 8300000, guid: acd2ee70611f57048b848c143ab7bdc6, type: 3}
+    beats: []
+  - key: full.Glacier
+    text: Glacier has a full load and is looking to shoot.
+    clip: {fileID: 8300000, guid: d8b33bfe8722a374285a7214ee927c0a, type: 3}
+    beats: []
+  - key: full.Viper
+    text: Viper is loaded up with two.
+    clip: {fileID: 8300000, guid: 730392c828e1f5c459409bfdbbe4ddeb, type: 3}
+    beats: []
+  - key: full.Viper
+    text: Viper has a full load and is looking to shoot.
+    clip: {fileID: 8300000, guid: 29f155a8bb40628499a06b5db8bfa654, type: 3}
+    beats: []
+  - key: full.Rhino
+    text: Rhino is loaded up with two.
+    clip: {fileID: 8300000, guid: 487417a492432644c83915dd68d53103, type: 3}
+    beats: []
+  - key: full.Rhino
+    text: Rhino has a full load and is looking to shoot.
+    clip: {fileID: 8300000, guid: 9e32229e20c4465478a6f9dd754c9d9d, type: 3}
+    beats: []
+  - key: full.Ember
+    text: Ember is loaded up with two.
+    clip: {fileID: 8300000, guid: 65d4a9b2774fdff4c993746ce55e4c1d, type: 3}
+    beats: []
+  - key: full.Ember
+    text: Ember has a full load and is looking to shoot.
+    clip: {fileID: 8300000, guid: 2b71fe7843f39c74db20351abfb6f582, type: 3}
+    beats: []
+  - key: hit.Comet
+    text: Big hit from Comet!
+    clip: {fileID: 8300000, guid: 05c4bee4e0133474a80be9c0d666902f, type: 3}
+    beats: []
+  - key: hit.Comet
+    text: Comet is throwing some weight around out there!
+    clip: {fileID: 8300000, guid: 6682879a87db5f84e99a392fe6bafdb9, type: 3}
+    beats: []
+  - key: hit.Comet
+    text: Oh! Comet comes in hard!
+    clip: {fileID: 8300000, guid: df64f5f85a807ec448507dc89bb59317, type: 3}
+    beats: []
+  - key: hit.Badger
+    text: Big hit from Badger!
+    clip: {fileID: 8300000, guid: 1b9d6cf9b06636249bb9d8769244c47b, type: 3}
+    beats: []
+  - key: hit.Badger
+    text: Badger is throwing some weight around out there!
+    clip: {fileID: 8300000, guid: 3295c5ea8fd52594f9227def1c3cd0d3, type: 3}
+    beats: []
+  - key: hit.Glacier
+    text: Big hit from Glacier!
+    clip: {fileID: 8300000, guid: bb2883d75eaa9dd4b9927ed97dfa1f69, type: 3}
+    beats: []
+  - key: hit.Glacier
+    text: Glacier is throwing some weight around out there!
+    clip: {fileID: 8300000, guid: 5587dbd3b8c515749b5ae4bb6341e6ae, type: 3}
+    beats: []
+  - key: hit.Glacier
+    text: Oh! Glacier comes in hard!
+    clip: {fileID: 8300000, guid: a1bfb398963de8249a41a300719478b7, type: 3}
+    beats: []
+  - key: hit.Viper
+    text: Big hit from Viper!
+    clip: {fileID: 8300000, guid: 90869abd84a670f4c80b46d39474a7cc, type: 3}
+    beats: []
+  - key: hit.Viper
+    text: Viper is throwing some weight around out there!
+    clip: {fileID: 8300000, guid: a3663575aa98c0e46b2e768f107b403b, type: 3}
+    beats: []
+  - key: hit.Viper
+    text: Oh! Viper comes in hard!
+    clip: {fileID: 8300000, guid: 400147a7592e57744aa70231c0e11aa2, type: 3}
+    beats: []
+  - key: hit.Rhino
+    text: Big hit from Rhino!
+    clip: {fileID: 8300000, guid: 9280bc893af2a5a4bbaa90d13d5cd74b, type: 3}
+    beats: []
+  - key: hit.Rhino
+    text: Rhino is throwing some weight around out there!
+    clip: {fileID: 8300000, guid: 53d10f098108d3748a91c8bbb63a7dda, type: 3}
+    beats: []
+  - key: hit.Rhino
+    text: Oh! Rhino comes in hard!
+    clip: {fileID: 8300000, guid: c4eaa2ce9198890449985e405d94177a, type: 3}
+    beats: []
+  - key: hit.Ember
+    text: Big hit from Ember!
+    clip: {fileID: 8300000, guid: d35881ef61d93d94b8872391be1c621c, type: 3}
+    beats: []
+  - key: hit.Ember
+    text: Ember is throwing some weight around out there!
+    clip: {fileID: 8300000, guid: a86fff117e2e4fc47b884bf82ffbfa92, type: 3}
+    beats: []
+  - key: defense.Comet
+    text: Comet is playing some serious defense.
+    clip: {fileID: 8300000, guid: 14a676854d0750b4d8a22ec3b6b81a03, type: 3}
+    beats: []
+  - key: defense.Comet
+    text: Comet is not giving up any space at all.
+    clip: {fileID: 8300000, guid: 681101a9035c767448dc02309c07a08c, type: 3}
+    beats: []
+  - key: defense.Badger
+    text: Badger is playing some serious defense.
+    clip: {fileID: 8300000, guid: a358396d9f5e0094bafae5e5dac306c3, type: 3}
+    beats: []
+  - key: defense.Badger
+    text: Badger is not giving up any space at all.
+    clip: {fileID: 8300000, guid: 50f063cca2167da48b0d81e893265af0, type: 3}
+    beats: []
+  - key: defense.Glacier
+    text: Glacier is playing some serious defense.
+    clip: {fileID: 8300000, guid: b5fe90457f862ed40a4f31b95704f079, type: 3}
+    beats: []
+  - key: defense.Glacier
+    text: Glacier is not giving up any space at all.
+    clip: {fileID: 8300000, guid: fbc46a9ecad434040aba9c4b8bc5f049, type: 3}
+    beats: []
+  - key: defense.Viper
+    text: Viper is playing some serious defense.
+    clip: {fileID: 8300000, guid: 0648ad5b708a87841bd5b66948cba016, type: 3}
+    beats: []
+  - key: defense.Viper
+    text: Viper is not giving up any space at all.
+    clip: {fileID: 8300000, guid: dbaf57fa4ae4c0a4cac28a265a13f564, type: 3}
+    beats: []
+  - key: defense.Rhino
+    text: Rhino is playing some serious defense.
+    clip: {fileID: 8300000, guid: 22becdca8274c4f40958df151f9fa609, type: 3}
+    beats: []
+  - key: defense.Rhino
+    text: Rhino is not giving up any space at all.
+    clip: {fileID: 8300000, guid: 6a995f11dc741be46b8010c1ee2f38f5, type: 3}
+    beats: []
+  - key: defense.Ember
+    text: Ember is playing some serious defense.
+    clip: {fileID: 8300000, guid: a78340ebd93eeaf4aa1bc67e9ef5a314, type: 3}
+    beats: []
+  - key: defense.Ember
+    text: Ember is not giving up any space at all.
+    clip: {fileID: 8300000, guid: 30befa439c89d6241995e70c1d3f971b, type: 3}
+    beats: []
+  - key: hangar.Comet
+    text: Comet is heading for the hangar.
+    clip: {fileID: 8300000, guid: 1c3ec7214585af646b0b1927bdf4861d, type: 3}
+    beats: []
+  - key: hangar.Comet
+    text: Comet is lining up for the climb.
+    clip: {fileID: 8300000, guid: ca58fca0f69d7f2449793f7349fd4ee9, type: 3}
+    beats: []
+  - key: hangar.Badger
+    text: Badger is heading for the hangar.
+    clip: {fileID: 8300000, guid: c98c8f4870572b84cb52170e1c66e1f4, type: 3}
+    beats: []
+  - key: hangar.Badger
+    text: Badger is lining up for the climb.
+    clip: {fileID: 8300000, guid: b71b92d54d75ce74a8f46e1018b9b515, type: 3}
+    beats: []
+  - key: hangar.Glacier
+    text: Glacier is heading for the hangar.
+    clip: {fileID: 8300000, guid: b239a7560ea5f6c4a8b36f1d9f5e9680, type: 3}
+    beats: []
+  - key: hangar.Glacier
+    text: Glacier is lining up for the climb.
+    clip: {fileID: 8300000, guid: 1ee6fd7a236f2204b99e1b33a3e16fe1, type: 3}
+    beats: []
+  - key: hangar.Viper
+    text: Viper is heading for the hangar.
+    clip: {fileID: 8300000, guid: 1c49109ff82064c4382dc7b9060bdb15, type: 3}
+    beats: []
+  - key: hangar.Viper
+    text: Viper is lining up for the climb.
+    clip: {fileID: 8300000, guid: 490a729b2fe96af4cb05ae88acca9fb5, type: 3}
+    beats: []
+  - key: hangar.Rhino
+    text: Rhino is heading for the hangar.
+    clip: {fileID: 8300000, guid: 2f0078dfdfc32df4d961b7170895643e, type: 3}
+    beats: []
+  - key: hangar.Rhino
+    text: Rhino is lining up for the climb.
+    clip: {fileID: 8300000, guid: 53ced2a6c3aadbb4a978d3de46cf16f8, type: 3}
+    beats: []
+  - key: hangar.Ember
+    text: Ember is heading for the hangar.
+    clip: {fileID: 8300000, guid: c7060ff931f2a254684976fd75b77fe7, type: 3}
+    beats: []
+  - key: hangar.Ember
+    text: Ember is lining up for the climb.
+    clip: {fileID: 8300000, guid: 9cb17846e5c172349b0c1b1b10cccd3e, type: 3}
+    beats: []
+  - key: climb.Low.Comet
+    text: Comet is up on the low rung, that's four points!
+    clip: {fileID: 8300000, guid: e280a8951069dba4ebc8ae573df3c52f, type: 3}
+    beats: []
+  - key: climb.Low.Badger
+    text: Badger is up on the low rung, that's four points!
+    clip: {fileID: 8300000, guid: af538404f8ddfaf40a579f68b1c35d8a, type: 3}
+    beats: []
+  - key: climb.Low.Glacier
+    text: Glacier is up on the low rung, that's four points!
+    clip: {fileID: 8300000, guid: a2e7047d869222444aa958bf21430f4b, type: 3}
+    beats: []
+  - key: climb.Low.Viper
+    text: Viper is up on the low rung, that's four points!
+    clip: {fileID: 8300000, guid: 8d11cd0178432f441930127fcc8c4c63, type: 3}
+    beats: []
+  - key: climb.Low.Rhino
+    text: Rhino is up on the low rung, that's four points!
+    clip: {fileID: 8300000, guid: cda84e02f7ffeb0479ae3eda28051bf5, type: 3}
+    beats: []
+  - key: climb.Low.Ember
+    text: Ember is up on the low rung, that's four points!
+    clip: {fileID: 8300000, guid: e831ac07efbb22244831cf587e90d812, type: 3}
+    beats: []
+  - key: climb.Mid.Comet
+    text: Comet grabs the mid rung, that's six points!
+    clip: {fileID: 8300000, guid: ca6ec8d5e5fb501459977bf45a962aea, type: 3}
+    beats: []
+  - key: climb.Mid.Badger
+    text: Badger grabs the mid rung, that's six points!
+    clip: {fileID: 8300000, guid: 0d9a276e63703914ab0854639cd39eb2, type: 3}
+    beats: []
+  - key: climb.Mid.Glacier
+    text: Glacier grabs the mid rung, that's six points!
+    clip: {fileID: 8300000, guid: bc7572160d1f6d048bc2c3fbbfac628e, type: 3}
+    beats: []
+  - key: climb.Mid.Viper
+    text: Viper grabs the mid rung, that's six points!
+    clip: {fileID: 8300000, guid: 2d5350888926bb54a8232ccea07b3fb5, type: 3}
+    beats: []
+  - key: climb.Mid.Rhino
+    text: Rhino grabs the mid rung, that's six points!
+    clip: {fileID: 8300000, guid: 71c2e57249e23b744a693033c158b0fd, type: 3}
+    beats: []
+  - key: climb.Mid.Ember
+    text: Ember grabs the mid rung, that's six points!
+    clip: {fileID: 8300000, guid: b067a7e46cabb5542a48ea8d1eea57af, type: 3}
+    beats: []
+  - key: climb.High.Comet
+    text: Comet swings up to the high rung! Ten points!
+    clip: {fileID: 8300000, guid: ef62a04dc311d6b47840b31d872aa069, type: 3}
+    beats: []
+  - key: climb.High.Badger
+    text: Badger swings up to the high rung! Ten points!
+    clip: {fileID: 8300000, guid: 797ff1b231f9ca546941a0c1ec42252a, type: 3}
+    beats: []
+  - key: climb.High.Glacier
+    text: Glacier swings up to the high rung! Ten points!
+    clip: {fileID: 8300000, guid: 7dd4906097e8f2144b31722177df225f, type: 3}
+    beats: []
+  - key: climb.High.Viper
+    text: Viper swings up to the high rung! Ten points!
+    clip: {fileID: 8300000, guid: 159d589b2ec024849b5007c383fc1d1b, type: 3}
+    beats: []
+  - key: climb.High.Rhino
+    text: Rhino swings up to the high rung! Ten points!
+    clip: {fileID: 8300000, guid: c46086663fe76b245ad96fe5e239486e, type: 3}
+    beats: []
+  - key: climb.High.Ember
+    text: Ember swings up to the high rung! Ten points!
+    clip: {fileID: 8300000, guid: 8101e965dade71248b5db84d89ae1016, type: 3}
+    beats: []
+  - key: climb.Traversal.Comet
+    text: Comet makes it to the traversal rung! Fifteen points!
+    clip: {fileID: 8300000, guid: b140f0942ef1a2645aaa296d4bfc4b98, type: 3}
+    beats: []
+  - key: climb.Traversal.Comet
+    text: All the way to the top! Comet reaches the traversal rung!
+    clip: {fileID: 8300000, guid: ef5b5e9753676d244a0a98b6b4d6dbc3, type: 3}
+    beats: []
+  - key: climb.Traversal.Badger
+    text: Badger makes it to the traversal rung! Fifteen points!
+    clip: {fileID: 8300000, guid: 4ece02b5e5cf8ef4c98bd9e3dd2da99a, type: 3}
+    beats: []
+  - key: climb.Traversal.Badger
+    text: All the way to the top! Badger reaches the traversal rung!
+    clip: {fileID: 8300000, guid: a1eaac98224df774b9f1fa01b9a35ac0, type: 3}
+    beats: []
+  - key: climb.Traversal.Glacier
+    text: Glacier makes it to the traversal rung! Fifteen points!
+    clip: {fileID: 8300000, guid: d8d6c00b2efd0ff49bb6418bd387c108, type: 3}
+    beats: []
+  - key: climb.Traversal.Glacier
+    text: All the way to the top! Glacier reaches the traversal rung!
+    clip: {fileID: 8300000, guid: 8f6b5701146d8e64098ea2e91790d8c6, type: 3}
+    beats: []
+  - key: climb.Traversal.Viper
+    text: Viper makes it to the traversal rung! Fifteen points!
+    clip: {fileID: 8300000, guid: 4724b03e6dbe7dd45bef0f97af7a532b, type: 3}
+    beats: []
+  - key: climb.Traversal.Viper
+    text: All the way to the top! Viper reaches the traversal rung!
+    clip: {fileID: 8300000, guid: 082ddc7475756054a8a188d55b68376e, type: 3}
+    beats: []
+  - key: climb.Traversal.Rhino
+    text: Rhino makes it to the traversal rung! Fifteen points!
+    clip: {fileID: 8300000, guid: ae91376ed2013e748955b637494fc1f2, type: 3}
+    beats: []
+  - key: climb.Traversal.Rhino
+    text: All the way to the top! Rhino reaches the traversal rung!
+    clip: {fileID: 8300000, guid: 54bd2fa213b9faa438a0bb440a67f20d, type: 3}
+    beats: []
+  - key: climb.Traversal.Ember
+    text: Ember makes it to the traversal rung! Fifteen points!
+    clip: {fileID: 8300000, guid: d4364c0793fc10e48911aed2f3033794, type: 3}
+    beats: []
+  - key: climb.Traversal.Ember
+    text: All the way to the top! Ember reaches the traversal rung!
+    clip: {fileID: 8300000, guid: d8916e17cfb6f70449aa168b0fa204db, type: 3}
+    beats: []
+  - key: lead.Blue
+    text: And blue takes the lead!
+    clip: {fileID: 8300000, guid: 3edf9ba19ca1b1e4884694ec763c86b9, type: 3}
+    beats: []
+  - key: lead.Blue
+    text: The blue alliance moves in front!
+    clip: {fileID: 8300000, guid: 294ff53d136465840a14a2e33f9413e4, type: 3}
+    beats: []
+  - key: lead.Blue
+    text: We have a new leader, and it's blue!
+    clip: {fileID: 8300000, guid: 7a37325dafe91734b9bc8503f6dbb4b8, type: 3}
+    beats: []
+  - key: lead.Red
+    text: And red takes the lead!
+    clip: {fileID: 8300000, guid: 7c477005ae717794e96e77152d672654, type: 3}
+    beats: []
+  - key: lead.Red
+    text: The red alliance moves in front!
+    clip: {fileID: 8300000, guid: 0711bb4f467c94b4aac6f69d8f8ae0ef, type: 3}
+    beats: []
+  - key: lead.Red
+    text: We have a new leader, and it's red!
+    clip: {fileID: 8300000, guid: 218824d02668db9498f42b5722e7ba27, type: 3}
+    beats: []
+  - key: ahead.Blue
+    text: The blue alliance is starting to pull away.
+    clip: {fileID: 8300000, guid: b798fb11bdd54a94593a967fb9e9e112, type: 3}
+    beats: []
+  - key: ahead.Blue
+    text: Blue is building a comfortable lead here.
+    clip: {fileID: 8300000, guid: 6b54efaed6195dc42bded124c971cc8f, type: 3}
+    beats: []
+  - key: ahead.Red
+    text: The red alliance is starting to pull away.
+    clip: {fileID: 8300000, guid: 7327982b70a3df0479fd51892b9e768d, type: 3}
+    beats: []
+  - key: ahead.Red
+    text: Red is building a comfortable lead here.
+    clip: {fileID: 8300000, guid: 22c3dbffd82cc14498190550d681c9e0, type: 3}
+    beats: []
+  - key: rout.Blue
+    text: This one is getting away from everybody except blue.
+    clip: {fileID: 8300000, guid: 389a4296dfb3bc14998df2da4d10bb58, type: 3}
+    beats: []
+  - key: rout.Blue
+    text: The blue alliance is putting on a clinic.
+    clip: {fileID: 8300000, guid: 6620e55fabf3bae4689bb1bc322643f5, type: 3}
+    beats: []
+  - key: rout.Red
+    text: This one is getting away from everybody except red.
+    clip: {fileID: 8300000, guid: d181ea8fe88b2304cb7718f5a6115788, type: 3}
+    beats: []
+  - key: rout.Red
+    text: The red alliance is putting on a clinic.
+    clip: {fileID: 8300000, guid: 255fa2c35d33b0645bf6f5a30b55b03c, type: 3}
+    beats: []
+  - key: comeback.Blue
+    text: Don't count them out, blue is closing the gap!
+    clip: {fileID: 8300000, guid: 741280313460fa943bdcd66d1d45989e, type: 3}
+    beats: []
+  - key: comeback.Blue
+    text: Here comes the blue alliance, this is a game again!
+    clip: {fileID: 8300000, guid: 51402f13091089e45908e8ef5a86181a, type: 3}
+    beats: []
+  - key: comeback.Red
+    text: Don't count them out, red is closing the gap!
+    clip: {fileID: 8300000, guid: b2eab8a0e745c4d4bb010266b893a973, type: 3}
+    beats: []
+  - key: comeback.Red
+    text: Here comes the red alliance, this is a game again!
+    clip: {fileID: 8300000, guid: 623a305bae73cc1448253ec56f411019, type: 3}
+    beats: []
+  - key: foul.Blue
+    text: The referees call a foul, and the points go to blue.
+    clip: {fileID: 8300000, guid: fd5752500f4cece4b89693906c830b5b, type: 3}
+    beats: []
+  - key: foul.Blue
+    text: That's a penalty. Blue picks up some free points.
+    clip: {fileID: 8300000, guid: d8a64ea8a5b63df45a52a77a3949f5d6, type: 3}
+    beats: []
+  - key: foul.Blue
+    text: Careful out there, that contact gives points to blue.
+    clip: {fileID: 8300000, guid: a2dd4380b4315f54889916d0cbd8efc3, type: 3}
+    beats: []
+  - key: foul.Red
+    text: The referees call a foul, and the points go to red.
+    clip: {fileID: 8300000, guid: 0d230946b091f8b43b96c80c7220117d, type: 3}
+    beats: []
+  - key: foul.Red
+    text: That's a penalty. Red picks up some free points.
+    clip: {fileID: 8300000, guid: ac3de6619c4fcaa47b3445cf9e27f589, type: 3}
+    beats: []
+  - key: foul.Red
+    text: Careful out there, that contact gives points to red.
+    clip: {fileID: 8300000, guid: da98d3078c7a8d64eb605446f2aad8ba, type: 3}
+    beats: []
+  - key: hangar foul.Blue
+    text: Contact in the hangar! That's a traversal climb awarded to blue!
+    clip: {fileID: 8300000, guid: 3ca937ab8c9454d449528ae75b3d7cf1, type: 3}
+    beats: []
+  - key: hangar foul.Red
+    text: Contact in the hangar! That's a traversal climb awarded to red!
+    clip: {fileID: 8300000, guid: ffc4b7a0103326d47b0c15a3c5a71d8e, type: 3}
+    beats: []
+  - key: win.Blue
+    text: That's the match! The blue alliance wins!
+    clip: {fileID: 8300000, guid: e0ab7c01cdf991f45942aaa9c23fba94, type: 3}
+    beats: []
+  - key: win.Blue
+    text: Your winner, the blue alliance!
+    clip: {fileID: 8300000, guid: 9978affa359d8be458a82db8b041429f, type: 3}
+    beats: []
+  - key: win.Blue
+    text: It's all over, and blue takes it!
+    clip: {fileID: 8300000, guid: bcf9307ca3940444f904f08c265d1bfe, type: 3}
+    beats: []
+  - key: win.Red
+    text: That's the match! The red alliance wins!
+    clip: {fileID: 8300000, guid: 6262c4604dbc70146a5c23623c878d51, type: 3}
+    beats: []
+  - key: win.Red
+    text: Your winner, the red alliance!
+    clip: {fileID: 8300000, guid: 2bf8cb2b93945214da0b7d14abd10b36, type: 3}
+    beats: []
+  - key: win.Red
+    text: It's all over, and red takes it!
+    clip: {fileID: 8300000, guid: 364aaedf994ee544e81a02fee2fb998a, type: 3}
+    beats: []
+  - key: win close.Blue
+    text: What a finish! Blue wins it by the smallest of margins!
+    clip: {fileID: 8300000, guid: 9cd447f2007a1f34684445ec297276d1, type: 3}
+    beats: []
+  - key: win close.Blue
+    text: You could not ask for a closer match! Blue survives!
+    clip: {fileID: 8300000, guid: a59d6e1d1ae439d4cbb7167a82b0b113, type: 3}
+    beats: []
+  - key: win close.Red
+    text: What a finish! Red wins it by the smallest of margins!
+    clip: {fileID: 8300000, guid: 78705a1174977b74c9fb2f2226e12c34, type: 3}
+    beats: []
+  - key: win close.Red
+    text: You could not ask for a closer match! Red survives!
+    clip: {fileID: 8300000, guid: a854056544a6f62408af79962fd9414b, type: 3}
+    beats: []
+  - key: win big.Blue
+    text: A dominant performance! Blue wins going away!
+    clip: {fileID: 8300000, guid: 750b6dc6efaa66d42b9d8cb6fc995adc, type: 3}
+    beats: []
+  - key: win big.Blue
+    text: No doubt about this one, blue takes it in style!
+    clip: {fileID: 8300000, guid: cee3e17ae258dcf4287775c7bd79f247, type: 3}
+    beats: []
+  - key: win big.Red
+    text: A dominant performance! Red wins going away!
+    clip: {fileID: 8300000, guid: bc75cb0d1c9d8a545a8cc6b84a7b6c91, type: 3}
+    beats: []
+  - key: win big.Red
+    text: No doubt about this one, red takes it in style!
+    clip: {fileID: 8300000, guid: e728fe827b8cdf64d82ff148e5d09dab, type: 3}
+    beats: []
+  - key: welcome
+    text: Welcome to the finals of Rapid React!
+    clip: {fileID: 8300000, guid: 73482b2204508bd409153d189c42167c, type: 3}
+    beats: []
+  - key: welcome
+    text: Six robots, one hub, and a building full of fans. Let's play Rapid React!
+    clip: {fileID: 8300000, guid: 3e6bf40335690f14d941c0fbb628dd0d, type: 3}
+    beats: []
+  - key: welcome
+    text: Ladies and gentlemen, it is time for another match!
+    clip: {fileID: 8300000, guid: adb93f03a9865d440971b34f9fcba857, type: 3}
+    beats: []
+  - key: welcome duel
+    text: One on one, robot against robot. There is nowhere to hide!
+    clip: {fileID: 8300000, guid: 5a6228725ac6fff46a7ac4ca2aba2d39, type: 3}
+    beats: []
+  - key: welcome duel
+    text: It's a head to head showdown on the big field!
+    clip: {fileID: 8300000, guid: 49746e5b8af014646a1f7ccc53354245, type: 3}
+    beats: []
+  - key: welcome solo
+    text: The field is all yours. Let's see how many you can score!
+    clip: {fileID: 8300000, guid: 44f8a3a87b441c64e815db935291488e, type: 3}
+    beats: []
+  - key: welcome solo
+    text: Practice time. Just one robot, and a lot of cargo to pick up.
+    clip: {fileID: 8300000, guid: 2b02e428168ef3448bdf9c1a2674ba97, type: 3}
+    beats: []
+  - key: ready
+    text: Drivers, get ready!
+    clip: {fileID: 8300000, guid: d4dd2af5c92982d45870933d667b52f2, type: 3}
+    beats: []
+  - key: ready
+    text: Robots are set, and drivers, get your hands on the controls!
+    clip: {fileID: 8300000, guid: 33f2358e3785a5a46b38121e9eda03dc, type: 3}
+    beats: []
+  - key: countdown
+    text: Three! Two! One! Go!
+    clip: {fileID: 8300000, guid: 860eecebc48251b4eac90b4ee1ebf258, type: 3}
+    beats:
+    - 0.03
+    - 0.88
+    - 1.73
+    - 2.58
+  - key: tied
+    text: We are all tied up!
+    clip: {fileID: 8300000, guid: da3a25a534b3c9f4e92242b966488a25, type: 3}
+    beats: []
+  - key: tied
+    text: It's a tie game, folks!
+    clip: {fileID: 8300000, guid: f6f370efe7550094189722f43c73c744, type: 3}
+    beats: []
+  - key: tied
+    text: Dead even, you couldn't draw it up any better!
+    clip: {fileID: 8300000, guid: 81b8186b8ad7a794eb4f9b9423c97588, type: 3}
+    beats: []
+  - key: minute
+    text: One minute left on the clock!
+    clip: {fileID: 8300000, guid: 65316db98c8ce0d4ab43eb625ac3a8b5, type: 3}
+    beats: []
+  - key: minute
+    text: We're down to the final sixty seconds!
+    clip: {fileID: 8300000, guid: 533a0de911fa3094896386671aeb9326, type: 3}
+    beats: []
+  - key: endgame
+    text: Thirty seconds left! It's time to climb!
+    clip: {fileID: 8300000, guid: 753d224b609a0af449775804a151770c, type: 3}
+    beats: []
+  - key: endgame
+    text: This is the endgame! Hang now, or keep on scoring?
+    clip: {fileID: 8300000, guid: 85b81576892d130459cd756bc18c529b, type: 3}
+    beats: []
+  - key: endgame
+    text: Endgame! The hangars are open!
+    clip: {fileID: 8300000, guid: 3db922a3c0a6e3642b59b4a38fe07927, type: 3}
+    beats: []
+  - key: ten
+    text: Ten seconds to go!
+    clip: {fileID: 8300000, guid: d16137da56e558e4b914813ff810269f, type: 3}
+    beats: []
+  - key: ten
+    text: Just ten seconds left, it's now or never!
+    clip: {fileID: 8300000, guid: 1991d28dfb4864a4892ba7c78a23bcf9, type: 3}
+    beats: []
+  - key: tie
+    text: It's a tie! Nobody wants to lose this one!
+    clip: {fileID: 8300000, guid: e059bf9f1ec30aa41b6ff9bdf9b296a8, type: 3}
+    beats: []
+  - key: tie
+    text: After all of that, we finish dead even!
+    clip: {fileID: 8300000, guid: 07868265e7767d8478054990237be101, type: 3}
+    beats: []
+  - key: solo end
+    text: And that's time! Let's take a look at your score!
+    clip: {fileID: 8300000, guid: 76c76ad89290d9b45ab418bd96162e96, type: 3}
+    beats: []
+  - key: solo end
+    text: There's the buzzer. Nice driving out there!
+    clip: {fileID: 8300000, guid: afcbead8dc134d745ab2c6290bfb4294, type: 3}
+    beats: []
+  - key: chatter
+    text: Remember, the upper hub is worth two points, and the lower hub is worth just one.
+    clip: {fileID: 8300000, guid: 13ceb563b66b7c6469ac1068abb69274, type: 3}
+    beats: []
+  - key: chatter
+    text: Those balls come right back out of the hub, so stay close if you want an easy one.
+    clip: {fileID: 8300000, guid: 86660dcbb9a2d034d8df281051b554f8, type: 3}
+    beats: []
+  - key: chatter
+    text: Every trip across the field costs time, and time is points.
+    clip: {fileID: 8300000, guid: f99a0731a96991e4bb999a44267cd881, type: 3}
+    beats: []
+  - key: chatter
+    text: It is getting crowded around that hub.
+    clip: {fileID: 8300000, guid: c855ab07d3d92624c82cd6cb08c4e324, type: 3}
+    beats: []
+  - key: chatter
+    text: Listen to this crowd, they are loving it!
+    clip: {fileID: 8300000, guid: dcf37d6993ce5164fbb03fa6b761a050, type: 3}
+    beats: []
+  - key: chatter
+    text: You can only carry two at a time, so every pickup matters.
+    clip: {fileID: 8300000, guid: cbf5016fab57c9349b2c6dc61d84f0b8, type: 3}
+    beats: []
+  - key: chatter
+    text: A lot of traffic in the middle of the field right now.
+    clip: {fileID: 8300000, guid: 676014b2a7f5d1f4db130c65dfbe2057, type: 3}
+    beats: []
+  - key: chatter
+    text: Watch the launch pads. Touch a robot in there and it will cost you.
+    clip: {fileID: 8300000, guid: 5356702d6842ea148ba8f5de5f5197b8, type: 3}
+    beats: []
+  - key: chatter
+    text: The driving out here today has been something special.
+    clip: {fileID: 8300000, guid: 418d6f420f835c84aa17cdbc18704367, type: 3}
+    beats: []
+  - key: chatter
+    text: Good teams score. Great teams know when to stop scoring and climb.
+    clip: {fileID: 8300000, guid: 3e2d8f31f7ef5eb4a9bf50efa1bc30a1, type: 3}
+    beats: []
+  - key: chatter
+    text: Keep an eye on the clock, this match is moving fast.
+    clip: {fileID: 8300000, guid: 13c397b30a4fbc240ad1413ff9e8525d, type: 3}
+    beats: []
+  - key: chatter
+    text: You can hear those motors working hard down there.
+    clip: {fileID: 8300000, guid: 1bf511138af5641428da24de6b3ce9c9, type: 3}
+    beats: []
+  - key: chatter
+    text: There's plenty of cargo on the floor for whoever wants it most.
+    clip: {fileID: 8300000, guid: a4755e88ed2865b49855a07bbf527890, type: 3}
+    beats: []
+  - key: chatter close
+    text: This match could go either way.
+    clip: {fileID: 8300000, guid: 8e14d7d823eb8aa4a80e82f24a58e010, type: 3}
+    beats: []
+  - key: chatter close
+    text: Nobody is running away with this one.
+    clip: {fileID: 8300000, guid: 2cf465f155df31b42a55e51a3b2bbd94, type: 3}
+    beats: []
+  - key: chatter close
+    text: Just a couple of shots between these two alliances!
+    clip: {fileID: 8300000, guid: d0faad6a4162be84d919b9d537e7f73e, type: 3}
+    beats: []

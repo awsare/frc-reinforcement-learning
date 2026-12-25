@@ -21,8 +21,7 @@ namespace FrcRl.EditorTools
         readonly string name;
         int meshCount;
 
-        static readonly Mesh Cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-        static readonly Mesh Cylinder = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
+        static readonly Vector3 Unit = Vector3.one;
 
         public PartBuilder(string name) => this.name = name;
 
@@ -34,21 +33,23 @@ namespace FrcRl.EditorTools
             list.Add(new CombineInstance { mesh = mesh, transform = Frame * local });
         }
 
-        public void Box(Material material, Vector3 centre, Vector3 size, Quaternion? rotation = null) =>
-            Show(material, Cube, Matrix4x4.TRS(centre, rotation ?? Quaternion.identity, size));
+        public void Show(Material material, Mesh mesh, Vector3 position, Quaternion? rotation = null) =>
+            Show(material, mesh, Matrix4x4.TRS(position, rotation ?? Quaternion.identity, Unit));
 
-        public void Beam(Material material, Vector3 a, Vector3 b, float width, float height) =>
-            Show(material, Cube, Matrix4x4.TRS((a + b) * 0.5f, Along(a, b), new Vector3(width, height, Vector3.Distance(a, b))));
+        public void Box(Material material, Vector3 centre, Vector3 size, Quaternion? rotation = null, float round = 0.003f) =>
+            Show(material, Shapes.Block(size, round), centre, rotation);
 
-        public void Rod(Material material, Vector3 a, Vector3 b, float radius) =>
-            Show(material, Cylinder, Matrix4x4.TRS((a + b) * 0.5f, Along(a, b) * Quaternion.Euler(90f, 0f, 0f),
-                new Vector3(radius * 2f, Vector3.Distance(a, b) * 0.5f, radius * 2f)));
+        public void Beam(Material material, Vector3 a, Vector3 b, float width, float height, float round = 0.003f) =>
+            Show(material, Shapes.Block(new Vector3(width, height, Vector3.Distance(a, b)), round), (a + b) * 0.5f, Along(a, b));
 
-        /// <summary>Square lattice truss between two points.</summary>
-        public void Truss(Material material, Vector3 a, Vector3 b, float size)
+        public void Rod(Material material, Vector3 a, Vector3 b, float radius, int sides = 0) =>
+            Show(material, Shapes.Cylinder(radius, Vector3.Distance(a, b), sides), (a + b) * 0.5f, Along(a, b) * Quaternion.Euler(90f, 0f, 0f));
+
+        /// <summary>Lattice truss of round tubes between two points, like the ones that hold up stage lights.</summary>
+        public void Truss(Material material, Vector3 a, Vector3 b, float size, float tube = 0.025f)
         {
             Quaternion q = Along(a, b);
-            float length = Vector3.Distance(a, b), h = size * 0.5f - 0.02f;
+            float length = Vector3.Distance(a, b), h = size * 0.5f - tube, brace = tube * 0.45f;
             int cells = Mathf.Max(1, Mathf.RoundToInt(length / size));
             Vector3 P(int corner, float t)
             {
@@ -57,42 +58,24 @@ namespace FrcRl.EditorTools
             }
             for (int c = 0; c < 4; c++)
             {
-                Beam(material, P(c, 0f), P(c, 1f), 0.04f, 0.04f);
+                Rod(material, P(c, 0f), P(c, 1f), tube, 12);
                 int next = (c + 1) % 4;
                 for (int i = 0; i < cells; i++)
                 {
                     float t0 = (float)i / cells, t1 = (float)(i + 1) / cells;
-                    Beam(material, P(c, t0), P(next, t0), 0.02f, 0.02f);
-                    Beam(material, i % 2 == 0 ? P(c, t0) : P(next, t0), i % 2 == 0 ? P(next, t1) : P(c, t1), 0.02f, 0.02f);
+                    Rod(material, P(c, t0), P(next, t0), brace, 6);
+                    Rod(material, i % 2 == 0 ? P(c, t0) : P(next, t0), i % 2 == 0 ? P(next, t1) : P(c, t1), brace, 6);
                 }
-                Beam(material, P(c, 1f), P(next, 1f), 0.02f, 0.02f);
+                Rod(material, P(c, 1f), P(next, 1f), brace, 6);
             }
         }
 
-        /// <summary>Open cone wall, visible from both sides.</summary>
-        public void Cone(Material material, float bottomRadius, float bottomHeight, float topRadius, float topHeight)
-        {
-            const int n = 48;
-            var v = new List<Vector3>();
-            var t = new List<int>();
-            for (int i = 0; i < n; i++)
-            {
-                Vector3 d0 = FieldSpec.Direction(i * 360f / n), d1 = FieldSpec.Direction((i + 1) * 360f / n);
-                Vector3 a = d0 * bottomRadius + Vector3.up * bottomHeight, b = d1 * bottomRadius + Vector3.up * bottomHeight;
-                Vector3 c = d1 * topRadius + Vector3.up * topHeight, d = d0 * topRadius + Vector3.up * topHeight;
-                Quad(v, t, a, b, c, d);
-                Quad(v, t, d, c, b, a);
-            }
-            Show(material, MakeMesh(v, t), Matrix4x4.identity);
-        }
+        /// <summary>Clear or painted cone wall, visible from both sides.</summary>
+        public void Cone(Material material, float bottomRadius, float bottomHeight, float topRadius, float topHeight) =>
+            Show(material, Shapes.ConeWall(bottomRadius, bottomHeight, topRadius, topHeight, 0.006f, 64), Vector3.zero);
 
-        public void Ring(Material material, float radius, float height, float thickness)
-        {
-            const int n = 48;
-            for (int i = 0; i < n; i++)
-                Rod(material, FieldSpec.Direction(i * 360f / n) * radius + Vector3.up * height,
-                    FieldSpec.Direction((i + 1.1f) * 360f / n) * radius + Vector3.up * height, thickness);
-        }
+        public void Ring(Material material, float radius, float height, float thickness) =>
+            Show(material, Shapes.Donut(radius, thickness, 72, 12), Vector3.up * height);
 
         // ---- Colliders ----
 
@@ -155,19 +138,21 @@ namespace FrcRl.EditorTools
         // ---- Output ----
 
         /// <summary>Creates the objects and returns the one holding everything visible.</summary>
-        public GameObject Build(Transform parent, string visualsName = "Visuals")
+        public GameObject Build(Transform parent, string visualsName = "Visuals", bool shadows = true)
         {
             var look = new GameObject(visualsName).transform;
             look.SetParent(parent, false);
             foreach (var pair in visuals)
             {
-                var mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
-                mesh.CombineMeshes(pair.Value.ToArray(), true, true);
+                Mesh mesh = Combine(pair.Value);
                 mesh.RecalculateBounds();
+                MeshUtility.Optimize(mesh);
                 var go = new GameObject(pair.Key.name);
                 go.transform.SetParent(look, false);
                 go.AddComponent<MeshFilter>().sharedMesh = Save(mesh, pair.Key.name);
-                go.AddComponent<MeshRenderer>().sharedMaterial = pair.Key;
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = pair.Key;
+                if (!shadows || pair.Key.renderQueue >= (int)RenderQueue.Transparent - 200) r.shadowCastingMode = ShadowCastingMode.Off;
             }
             if (colliders.Count == 0) return look.gameObject;
             var solid = new GameObject("Colliders").transform;
@@ -176,14 +161,22 @@ namespace FrcRl.EditorTools
             return look.gameObject;
         }
 
-        Mesh Save(Mesh mesh, string label)
+        public static Mesh Combine(List<CombineInstance> parts)
         {
-            mesh.name = $"{name} {label}";
-            AssetDatabase.CreateAsset(mesh, $"{SceneBuilder.Generated}/Meshes/{name} {label} {meshCount++}.asset");
+            int corners = 0;
+            foreach (CombineInstance part in parts) corners += part.mesh.vertexCount;
+            var mesh = new Mesh { indexFormat = corners < 65000 ? IndexFormat.UInt16 : IndexFormat.UInt32 };
+            mesh.CombineMeshes(parts.ToArray(), true, true);
             return mesh;
         }
 
-        static GameObject Child(Transform parent, string label, Matrix4x4 m)
+        Mesh Save(Mesh mesh, string label)
+        {
+            mesh.name = $"{name} {label} {meshCount++}";
+            return SceneBuilder.Keep(mesh);
+        }
+
+        internal static GameObject Child(Transform parent, string label, Matrix4x4 m)
         {
             var go = new GameObject(label);
             go.transform.SetParent(parent, false);
@@ -191,7 +184,7 @@ namespace FrcRl.EditorTools
             return go;
         }
 
-        static Quaternion Along(Vector3 a, Vector3 b)
+        public static Quaternion Along(Vector3 a, Vector3 b)
         {
             Vector3 d = (b - a).normalized;
             return Quaternion.LookRotation(d, Mathf.Abs(d.y) > 0.99f ? Vector3.forward : Vector3.up);

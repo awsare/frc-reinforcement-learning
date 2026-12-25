@@ -3,6 +3,7 @@
     "rootNamespace": "FrcRl.Tests",
     "references": [
         "FrcRl",
+        "FrcRl.Show",
         "Unity.ML-Agents",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",

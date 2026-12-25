@@ -5,7 +5,10 @@ using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UIElements;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+using FrcRl.Show;
 using F = FrcRl.FieldSpec;
 
 namespace FrcRl.EditorTools
@@ -18,11 +21,11 @@ namespace FrcRl.EditorTools
     public static class SceneBuilder
     {
         public const string Generated = "Assets/Generated";
-        public const string ScenePath = Generated + "/Match.unity";
+        public const string ScenePath = Generated + "/Match.unity", PlayScenePath = Generated + "/Play.unity";
         public const string TrainingScenePath = Generated + "/Training.unity";
         const string SpecPath = "Assets/Config/RobotSpec.asset";
 
-        static Material carpet, darkMetal, metal, truss, clear, white, blue, red, blueTape, redTape, black, yellow, orange, green;
+        static MeshStore meshes;
         static PhysicsMaterial carpetPhysics, wallPhysics, bumperPhysics, cargoPhysics;
 
         [MenuItem("FRC/Rebuild Match Scene")]
@@ -37,19 +40,35 @@ namespace FrcRl.EditorTools
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             AssetDatabase.DeleteAsset(Generated);
             AssetDatabase.CreateFolder("Assets", "Generated");
-            foreach (string f in new[] { "Meshes", "Materials", "Prefabs" }) AssetDatabase.CreateFolder(Generated, f);
+            foreach (string f in new[] { "Materials", "Prefabs" }) AssetDatabase.CreateFolder(Generated, f);
+
+            AssetDatabase.CreateAsset(meshes = ScriptableObject.CreateInstance<MeshStore>(), Generated + "/Meshes.asset");
 
             ProjectSetup();
-            MakeMaterials();
+            Look.UseHighEndGraphics();
+            Look.ImportTextures();
+            Look.MakeMaterials();
+            ShowBuilder.MakeAssets();
+            MakeSurfaces();
             RobotSpec spec = AssetDatabase.LoadAssetAtPath<RobotSpec>(SpecPath);
             if (spec == null) AssetDatabase.CreateAsset(spec = ScriptableObject.CreateInstance<RobotSpec>(), SpecPath);
 
             GameObject field = BuildField(BuildCargo(Alliance.Blue), BuildCargo(Alliance.Red));
             GameObject blueRobot = BuildRobot(Alliance.Blue, spec), redRobot = BuildRobot(Alliance.Red, spec);
             BuildTrainingScene(field, blueRobot, redRobot);
-            BuildScene(field, blueRobot, redRobot);
+            GameObject arena = SavePrefab(ArenaBuilder.Build());
+            BuildPlayScene(field, blueRobot, redRobot, arena);
+            BuildScene(field, blueRobot, redRobot, arena);
             AssetDatabase.SaveAssets();
             Debug.Log("SceneBuilder: done");
+        }
+
+        /// <summary>Stores a generated mesh in one shared file.</summary>
+        internal static Mesh Keep(Mesh mesh)
+        {
+            if (string.IsNullOrEmpty(mesh.name)) mesh.name = "Mesh";
+            AssetDatabase.AddObjectToAsset(mesh, meshes);
+            return mesh;
         }
 
         static void ProjectSetup()
@@ -60,48 +79,15 @@ namespace FrcRl.EditorTools
             PlayerSettings.runInBackground = true;
         }
 
-        // ---- Materials ----
+        // ---- Physics surfaces ----
 
-        static void MakeMaterials()
+        static void MakeSurfaces()
         {
-            carpet = Paint("Carpet", new Color(0.17f, 0.17f, 0.18f), 0.02f);
-            darkMetal = Paint("Dark metal", new Color(0.22f, 0.24f, 0.28f), 0.3f);
-            metal = Paint("Metal", new Color(0.42f, 0.46f, 0.54f), 0.35f);
-            truss = Paint("Truss", new Color(0.70f, 0.72f, 0.76f), 0.4f);
-            clear = Paint("Clear plastic", new Color(0.75f, 0.85f, 0.95f, 0.22f), 0.6f);
-            white = Paint("White", new Color(0.90f, 0.90f, 0.90f), 0.2f);
-            blue = Paint("Blue", new Color(0.05f, 0.20f, 0.80f), 0.2f);
-            red = Paint("Red", new Color(0.80f, 0.06f, 0.06f), 0.2f);
-            blueTape = Paint("Blue tape", new Color(0.05f, 0.15f, 0.75f), 0f);
-            redTape = Paint("Red tape", new Color(0.70f, 0.05f, 0.05f), 0f);
-            black = Paint("Black", new Color(0.03f, 0.03f, 0.03f), 0.1f);
-            yellow = Paint("Yellow", new Color(0.90f, 0.75f, 0.05f), 0.1f);
-            orange = Paint("Orange", new Color(0.95f, 0.40f, 0.05f), 0.2f);
-            green = Paint("Green", new Color(0.35f, 0.65f, 0.20f), 0.2f);
-
             // Bounciness is multiplied on contact, so ball x carpet gives the manual's drop-test rebound.
             carpetPhysics = Surface("Carpet surface", 0.8f, 0.905f);
             wallPhysics = Surface("Wall surface", 0.3f, 0.55f);
             bumperPhysics = Surface("Bumper surface", 0.4f, 0.35f);
             cargoPhysics = Surface("Cargo surface", 0.8f, 0.93f);
-        }
-
-        static Material Paint(string name, Color color, float smoothness)
-        {
-            var m = new Material(Shader.Find("Standard")) { name = name, color = color };
-            m.SetFloat("_Glossiness", smoothness);
-            if (color.a < 1f)
-            {
-                m.SetFloat("_Mode", 3f);
-                m.SetOverrideTag("RenderType", "Transparent");
-                m.SetInt("_SrcBlend", (int)BlendMode.One);
-                m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-                m.SetInt("_ZWrite", 0);
-                m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
-                m.renderQueue = (int)RenderQueue.Transparent;
-            }
-            AssetDatabase.CreateAsset(m, $"{Generated}/Materials/{name}.mat");
-            return m;
         }
 
         static PhysicsMaterial Surface(string name, float friction, float bounce)
@@ -117,12 +103,19 @@ namespace FrcRl.EditorTools
 
         // ---- Cargo ----
 
+        static Mesh ball;
+
         static GameObject BuildCargo(Alliance alliance)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             go.name = $"Cargo {alliance}";
             go.transform.localScale = Vector3.one * F.CargoRadius * 2f;
-            go.GetComponent<Renderer>().sharedMaterial = alliance == Alliance.Blue ? blue : red;
+            Object.DestroyImmediate(go.GetComponent<MeshRenderer>());
+            Object.DestroyImmediate(go.GetComponent<MeshFilter>());
+            var look = new GameObject("Look");
+            look.transform.SetParent(go.transform, false);
+            look.AddComponent<MeshFilter>().sharedMesh = ball ? ball : ball = Keep(Shapes.Ball(40, 24));
+            look.AddComponent<MeshRenderer>().sharedMaterial = alliance == Alliance.Blue ? Look.BlueCargo : Look.RedCargo;
             go.GetComponent<SphereCollider>().sharedMaterial = cargoPhysics;
             var body = go.AddComponent<Rigidbody>();
             body.mass = F.CargoMass;
@@ -144,16 +137,16 @@ namespace FrcRl.EditorTools
             root.AddComponent<Field>();
 
             var p = new PartBuilder("Field");
-            p.Box(carpet, new Vector3(0f, -0.05f, 0f), new Vector3(24f, 0.1f, 11f));
+            p.Box(Look.Carpet, new Vector3(0f, -0.05f, 0f), new Vector3(21f, 0.1f, 10.8f), null, 0f);
             p.BoxCollider("Floor", new Vector3(0f, -0.5f, 0f), new Vector3(24f, 1f, 14f), carpetPhysics);
             Vector3 centreLine = F.Direction(113.7f) * (F.HalfWidth / Mathf.Sin(66.3f * Mathf.Deg2Rad));
-            Tape(p, white, -centreLine, centreLine);
+            Tape(p, Look.WhiteTape, -centreLine, centreLine);
             BuildSideWalls(p);
             foreach (Alliance side in new[] { Alliance.Blue, Alliance.Red })
             {
                 p.Frame = Matrix4x4.Rotate(Quaternion.Euler(0f, side == Alliance.Blue ? 0f : 180f, 0f));
-                BuildAllianceEnd(p, side, side == Alliance.Blue ? blue : red, side == Alliance.Blue ? blueTape : redTape);
-                BuildEndWalls(root.transform, p.Frame, side, side == Alliance.Blue ? blue : red);
+                BuildAllianceEnd(p, side, side == Alliance.Blue ? Look.Blue : Look.Red, side == Alliance.Blue ? Look.BlueTape : Look.RedTape);
+                BuildEndWalls(root.transform, p.Frame, side);
             }
             p.Frame = Matrix4x4.identity;
             p.Build(root.transform);
@@ -174,15 +167,22 @@ namespace FrcRl.EditorTools
                 p.BoxCollider("Guardrail", new Vector3(0f, WallHeight / 2f, s * (F.HalfWidth + 0.5f)), new Vector3(18f, WallHeight, 1f), wallPhysics);
                 // The guardrail stops where the terminal cuts the corner: -X end on the near side, +X end on the far side.
                 float from = s < 0f ? -TerminalX : -F.HalfLength, to = s < 0f ? F.HalfLength : TerminalX;
-                p.Box(clear, new Vector3((from + to) / 2f, 0.26f, z), new Vector3(to - from, 0.48f, 0.01f));
-                foreach (float y in new[] { 0.03f, 0.5f })
-                    p.Rod(truss, new Vector3(from, y, z), new Vector3(to, y, z), 0.022f);
-                int posts = 10;
+                float outside = z + s * 0.03f;
+                p.Box(Look.Clear, new Vector3((from + to) / 2f, 0.26f, z), new Vector3(to - from, 0.48f, 0.01f));
+                p.Box(Look.Aluminum, new Vector3((from + to) / 2f, 0.022f, outside), new Vector3(to - from, 0.044f, 0.05f));
+                p.Box(Look.Aluminum, new Vector3((from + to) / 2f, 0.505f, outside), new Vector3(to - from, 0.035f, 0.05f), null, 0.006f);
+                int posts = 12;
                 for (int i = 0; i <= posts; i++)
                 {
-                    float x = Mathf.Lerp(from, to, i / (float)posts);
-                    p.Rod(truss, new Vector3(x, 0f, z), new Vector3(x, 0.5f, z), 0.022f);
+                    float x = Mathf.Lerp(from + 0.02f, to - 0.02f, i / (float)posts);
+                    p.Box(Look.Aluminum, new Vector3(x, 0.26f, outside), new Vector3(0.035f, 0.47f, 0.035f));
+                    p.Beam(Look.Aluminum, new Vector3(x, 0.44f, outside + s * 0.02f), new Vector3(x, 0.02f, outside + s * 0.34f), 0.025f, 0.025f);
+                    p.Box(Look.Aluminum, new Vector3(x, 0.006f, outside + s * 0.2f), new Vector3(0.06f, 0.012f, 0.42f));
+                    p.Box(Look.Black, new Vector3(x, 0.505f, outside), new Vector3(0.05f, 0.045f, 0.06f), null, 0.008f);
                 }
+                // Light strip under the top rail, in the color of the nearest alliance.
+                p.Box(Look.BlueGlow, new Vector3((from + 0f) / 2f, 0.480f, outside + s * 0.028f), new Vector3(-from, 0.012f, 0.006f), null, 0f);
+                p.Box(Look.RedGlow, new Vector3((to + 0f) / 2f, 0.480f, outside + s * 0.028f), new Vector3(to, 0.012f, 0.006f), null, 0f);
             }
         }
 
@@ -190,15 +190,15 @@ namespace FrcRl.EditorTools
         const float TerminalX = 6.33f, TerminalZ = 2.0f;
 
         /// <summary>Alliance wall and terminal, as separate objects so the follow camera can hide either one.</summary>
-        static void BuildEndWalls(Transform root, Matrix4x4 frame, Alliance side, Material color)
+        static void BuildEndWalls(Transform root, Matrix4x4 frame, Alliance side)
         {
             var wall = new PartBuilder($"{side} alliance wall") { Frame = frame };
-            BuildAllianceWall(wall, color);
+            BuildAllianceWall(wall, side);
             wall.Build(root, $"{side} alliance wall").AddComponent<CutawayWall>().Configure(
                 frame.MultiplyPoint3x4(new Vector3(-F.HalfLength, 0f, 0f)), frame.MultiplyVector(Vector3.right));
 
             var terminal = new PartBuilder($"{side} terminal") { Frame = frame };
-            BuildTerminal(terminal);
+            BuildTerminal(terminal, side);
             Vector3 along = new Vector3(F.HalfLength - TerminalX, 0f, TerminalZ - F.HalfWidth).normalized;
             terminal.Build(root, $"{side} terminal").AddComponent<CutawayWall>().Configure(
                 frame.MultiplyPoint3x4(new Vector3(-TerminalX, 0f, -F.HalfWidth)), frame.MultiplyVector(Vector3.Cross(along, Vector3.up)));
@@ -211,25 +211,45 @@ namespace FrcRl.EditorTools
 
             // Cargo line, where three opposing cargo wait against the wall.
             float x = -F.HalfLength;
-            Tape(p, black, new Vector3(x + 0.30f, 0f, -TerminalZ + 0.05f), new Vector3(x + 0.30f, 0f, -TerminalZ + 0.96f));
+            Tape(p, Look.BlackTape, new Vector3(x + 0.30f, 0f, -TerminalZ + 0.05f), new Vector3(x + 0.30f, 0f, -TerminalZ + 0.96f));
 
             foreach (float angle in new[] { 159f, 249f }) BuildTarmac(p, tape, angle);
         }
 
         /// <summary>Three driver stations, then the hangar wall in the hangar corner.</summary>
-        static void BuildAllianceWall(PartBuilder p, Material color)
+        static void BuildAllianceWall(PartBuilder p, Alliance side)
         {
             float x = -F.HalfLength;
             p.BoxCollider("Alliance wall", new Vector3(x - 0.5f, WallHeight / 2f, 0f), new Vector3(1f, WallHeight, 10f), wallPhysics);
             float station = (F.HalfWidth - 0.85f + TerminalZ) / 3f;
+            Material color = side == Alliance.Blue ? Look.Blue : Look.Red, glow = side == Alliance.Blue ? Look.BlueGlow : Look.RedGlow;
             for (int i = 0; i < 3; i++)
             {
-                float z = -TerminalZ + station * (i + 0.5f);
-                p.Box(truss, new Vector3(x - 0.03f, 0.465f, z), new Vector3(0.05f, 0.93f, station - 0.03f));
-                p.Box(color, new Vector3(x - 0.03f, 0.95f, z), new Vector3(0.06f, 0.05f, station - 0.03f));
-                p.Box(clear, new Vector3(x - 0.03f, 1.50f, z), new Vector3(0.02f, 1.05f, station - 0.03f));
+                float z = -TerminalZ + station * (i + 0.5f), w = station - 0.03f;
+                p.Box(Look.Plate, new Vector3(x - 0.03f, 0.465f, z), new Vector3(0.05f, 0.93f, w));
+                p.Box(color, new Vector3(x - 0.03f, 0.95f, z), new Vector3(0.07f, 0.05f, w), null, 0.008f);
+                p.Box(Look.Clear, new Vector3(x - 0.03f, 1.50f, z), new Vector3(0.012f, 1.05f, w));
+                foreach (float s in new[] { -1f, 1f }) p.Box(Look.Aluminum, new Vector3(x - 0.035f, 1.0f, z + s * w / 2f), new Vector3(0.045f, 2.0f, 0.045f), null, 0.005f);
+                p.Box(Look.Aluminum, new Vector3(x - 0.035f, 2.04f, z), new Vector3(0.05f, 0.05f, station), null, 0.005f);
+                p.Box(glow, new Vector3(x - 0.004f, 2.04f, z), new Vector3(0.006f, 0.018f, w), null, 0f);
+                // Shelf with two laptops, the team sign and the stack light, all outside the field.
+                p.Box(Look.Aluminum, new Vector3(x - 0.23f, 0.94f, z), new Vector3(0.36f, 0.02f, w), null, 0.004f);
+                foreach (float s in new[] { -0.33f, 0.33f })
+                {
+                    Quaternion lid = Quaternion.Euler(0f, 0f, 14f);
+                    p.Box(Look.Black, new Vector3(x - 0.24f, 0.96f, z + s), new Vector3(0.24f, 0.018f, 0.34f), null, 0.004f);
+                    p.Box(Look.Black, new Vector3(x - 0.10f, 1.07f, z + s), new Vector3(0.012f, 0.23f, 0.34f), lid, 0.004f);
+                    p.Box(Look.WhiteGlow, new Vector3(x - 0.108f, 1.07f, z + s), new Vector3(0.004f, 0.205f, 0.31f), lid, 0f);
+                }
+                p.Box(Look.Black, new Vector3(x - 0.05f, 2.20f, z), new Vector3(0.10f, 0.24f, 0.72f), null, 0.01f);
+                foreach (float s in new[] { -1f, 1f }) // seen from the field and from behind
+                    p.Show(Look.Numbers[(side == Alliance.Blue ? 0 : 3) + i], Shapes.Card(0.60f, 0.225f), new Vector3(x - 0.05f + s * 0.0515f, 2.20f, z), Quaternion.Euler(0f, s * 90f, 0f));
+                p.Rod(Look.Black, new Vector3(x - 0.05f, 2.06f, z + w * 0.42f), new Vector3(x - 0.05f, 2.24f, z + w * 0.42f), 0.03f);
+                p.Rod(glow, new Vector3(x - 0.05f, 2.24f, z + w * 0.42f), new Vector3(x - 0.05f, 2.32f, z + w * 0.42f), 0.032f);
+                p.Rod(Look.AmberGlow, new Vector3(x - 0.05f, 2.325f, z + w * 0.42f), new Vector3(x - 0.05f, 2.37f, z + w * 0.42f), 0.032f);
             }
-            p.Box(clear, new Vector3(x - 0.03f, 0.985f, F.HalfWidth - 0.425f), new Vector3(0.02f, 1.97f, 0.82f));
+            p.Box(Look.Clear, new Vector3(x - 0.03f, 0.985f, F.HalfWidth - 0.425f), new Vector3(0.012f, 1.97f, 0.82f));
+            p.Box(Look.Aluminum, new Vector3(x - 0.035f, 1.99f, F.HalfWidth - 0.425f), new Vector3(0.045f, 0.045f, 0.84f), null, 0.005f);
         }
 
         static void BuildTarmac(PartBuilder p, Material tape, float angle)
@@ -243,7 +263,7 @@ namespace FrcRl.EditorTools
             for (int i = 0; i + 1 < outline.Length; i++) Tape(p, tape, outline[i], outline[i + 1]);
         }
 
-        static void BuildTerminal(PartBuilder p)
+        static void BuildTerminal(PartBuilder p, Alliance side)
         {
             Matrix4x4 outer = p.Frame;
             Vector3 a = new Vector3(-F.HalfLength, 0f, -TerminalZ), b = new Vector3(-TerminalX, 0f, -F.HalfWidth);
@@ -256,21 +276,24 @@ namespace FrcRl.EditorTools
             Mesh ramp = PartBuilder.Loft(
                 new[] { new Vector3(-width / 2f, 0f, 0f), new Vector3(width / 2f, 0f, 0f), new Vector3(width / 2f, 0f, 0.25f), new Vector3(-width / 2f, 0f, 0.25f) },
                 new[] { new Vector3(-width / 2f, 0.07f, 0f), new Vector3(width / 2f, 0.07f, 0f), new Vector3(width / 2f, 0.005f, 0.25f), new Vector3(-width / 2f, 0.005f, 0.25f) });
-            p.Show(white, ramp, Matrix4x4.identity);
+            p.Show(Look.White, Shapes.Faceted(ramp), Vector3.zero);
             p.MeshCollider("Terminal ramp", ramp, wallPhysics);
 
-            p.Box(truss, new Vector3(0f, 0.55f, -0.03f), new Vector3(width, 0.30f, 0.05f));
-            p.Box(truss, new Vector3(0f, 0.035f, -0.03f), new Vector3(width, 0.07f, 0.05f));
-            for (int i = 0; i < 5; i++) p.Box(black, new Vector3((i - 2) * 0.49f, 0.24f, -0.04f), new Vector3(0.44f, 0.34f, 0.03f));
-            for (int i = 0; i <= 5; i++) p.Box(truss, new Vector3((i - 2.5f) * 0.49f, 0.35f, -0.03f), new Vector3(0.05f, 0.7f, 0.06f));
-            p.Box(clear, new Vector3(0f, 0.89f, -0.03f), new Vector3(2.47f, 0.39f, 0.02f));
-            p.Beam(clear, new Vector3(0f, 1.09f, 0f), new Vector3(0f, 1.27f, -1.1f), 2.47f, 0.02f);
-            p.Rod(truss, new Vector3(-1.235f, 1.57f, -0.4f), new Vector3(1.235f, 1.57f, -0.4f), 0.022f);
+            p.Box(Look.Plate, new Vector3(0f, 0.55f, -0.03f), new Vector3(width, 0.30f, 0.05f));
+            p.Box(Look.Plate, new Vector3(0f, 0.035f, -0.03f), new Vector3(width, 0.07f, 0.05f));
+            for (int i = 0; i < 5; i++) p.Box(Look.Black, new Vector3((i - 2) * 0.49f, 0.24f, -0.04f), new Vector3(0.44f, 0.34f, 0.03f));
+            for (int i = 0; i <= 5; i++) p.Box(Look.Aluminum, new Vector3((i - 2.5f) * 0.49f, 0.35f, -0.03f), new Vector3(0.05f, 0.7f, 0.06f));
+            p.Box(Look.Clear, new Vector3(0f, 0.89f, -0.03f), new Vector3(2.47f, 0.39f, 0.02f));
+            p.Beam(Look.Clear, new Vector3(0f, 1.09f, 0f), new Vector3(0f, 1.27f, -1.1f), 2.47f, 0.02f);
+            p.Rod(Look.Aluminum, new Vector3(-1.235f, 1.57f, -0.4f), new Vector3(1.235f, 1.57f, -0.4f), 0.022f);
             foreach (float s in new[] { -1.235f, 1.235f })
             {
-                p.Rod(truss, new Vector3(s, 0f, -0.03f), new Vector3(s, 1.09f, -0.03f), 0.022f);
-                p.Rod(truss, new Vector3(s, 0f, -0.4f), new Vector3(s, 1.57f, -0.4f), 0.022f);
+                p.Rod(Look.Aluminum, new Vector3(s, 0f, -0.03f), new Vector3(s, 1.09f, -0.03f), 0.022f);
+                p.Rod(Look.Aluminum, new Vector3(s, 0f, -0.4f), new Vector3(s, 1.57f, -0.4f), 0.022f);
             }
+            Material glow = side == Alliance.Blue ? Look.BlueGlow : Look.RedGlow, paint = side == Alliance.Blue ? Look.Blue : Look.Red;
+            p.Box(paint, new Vector3(0f, 0.715f, -0.028f), new Vector3(width, 0.035f, 0.065f), null, 0.006f);
+            p.Box(glow, new Vector3(0f, 1.60f, -0.4f), new Vector3(2.4f, 0.02f, 0.02f), null, 0f);
             p.Frame = outer;
         }
 
@@ -281,17 +304,17 @@ namespace FrcRl.EditorTools
 
             Tape(p, tape, new Vector3(wall, 0f, rail - 2.925f), new Vector3(wall + 3.245f, 0f, rail - 2.925f));
             Tape(p, tape, new Vector3(wall + 3.245f, 0f, rail - 2.925f), new Vector3(wall + 3.245f, 0f, rail));
-            p.Box(darkMetal, new Vector3(wall + depth / 2f, 0.003f, rail - width / 2f), new Vector3(depth, 0.006f, width - 2f * size));
+            p.Box(Look.Plate, new Vector3(wall + depth / 2f, 0.003f, rail - width / 2f), new Vector3(depth, 0.006f, width - 2f * size));
 
             foreach (float z in new[] { rail - half, rail - width + half })
             {
                 foreach (float x in new[] { wall + half, wall + depth - half })
                 {
-                    p.Truss(truss, new Vector3(x, 0f, z), new Vector3(x, top - size, z), size);
+                    p.Truss(Look.Truss, new Vector3(x, 0f, z), new Vector3(x, top - size, z), size);
                     p.BoxCollider("Hangar leg", new Vector3(x, (top - size) / 2f, z), new Vector3(size, top - size, size), wallPhysics);
-                    p.Box(black, new Vector3(x, 0.004f, z), new Vector3(size + 0.3f, 0.008f, size + 0.3f));
+                    p.Box(Look.Steel, new Vector3(x, 0.004f, z), new Vector3(size + 0.3f, 0.008f, size + 0.3f));
                 }
-                p.Truss(truss, new Vector3(wall, top - half, z), new Vector3(wall + depth, top - half, z), size);
+                p.Truss(Look.Truss, new Vector3(wall, top - half, z), new Vector3(wall + depth, top - half, z), size);
                 p.MeshCollider("Hangar beam", BeamWithSlopedTop(wall, wall + depth, z, half, top, z > rail - 1f), wallPhysics);
 
                 // Launch pad on the leg nearest the hub.
@@ -305,11 +328,12 @@ namespace FrcRl.EditorTools
                 float fromWall = F.RungFromWall(rung), height = F.RungHeight(rung);
                 float x = wall + fromWall, near = rail - width + half, far = rail - half;
                 p.Rod(color, new Vector3(x, height, near), new Vector3(x, height, far), 0.021f);
+                foreach (float z in new[] { near + 0.17f, far - 0.17f }) p.Rod(Look.Black, new Vector3(x, height, z - 0.03f), new Vector3(x, height, z + 0.03f), 0.032f);
                 p.RodCollider("Rung", new Vector3(x, height, near), new Vector3(x, height, far), 0.021f, wallPhysics);
                 foreach (float z in new[] { near, far })
                 {
-                    if (height > top) p.Beam(metal, new Vector3(x, top, z), new Vector3(x, height + 0.03f, z), 0.12f, 0.03f);
-                    if (fromWall > depth) p.Beam(metal, new Vector3(x - 0.36f, height, z), new Vector3(x + 0.03f, height, z), 0.10f, 0.08f);
+                    if (height > top) p.Beam(Look.Steel, new Vector3(x, top, z), new Vector3(x, height + 0.03f, z), 0.12f, 0.03f);
+                    if (fromWall > depth) p.Beam(Look.Steel, new Vector3(x - 0.36f, height, z), new Vector3(x + 0.03f, height, z), 0.10f, 0.08f);
                 }
             }
         }
@@ -351,9 +375,11 @@ namespace FrcRl.EditorTools
             for (int i = 0; i < 4; i++)
             {
                 Quaternion face = Quaternion.Euler(0f, 90f * i, 0f), corner = Quaternion.Euler(0f, 90f * i + 45f, 0f);
-                p.Box(white, face * new Vector3(0f, h / 2f, d - 0.01f), new Vector3(w, h, 0.02f), face);
-                p.Box(blue, face * new Vector3(-w / 2f + 0.17f, h - 0.07f, d - 0.005f), new Vector3(0.34f, 0.14f, 0.02f), face);
-                p.Box(green, face * new Vector3(w / 2f - 0.17f, 0.07f, d - 0.005f), new Vector3(0.34f, 0.14f, 0.02f), face);
+                p.Box(Look.White, face * new Vector3(0f, h / 2f, d - 0.01f), new Vector3(w, h, 0.02f), face);
+                p.Box(Look.Black, face * new Vector3(-w / 2f + 0.17f, h - 0.07f, d - 0.005f), new Vector3(0.34f, 0.14f, 0.02f), face);
+                p.Box(Look.Yellow, face * new Vector3(0f, 0.02f, d - 0.004f), new Vector3(w, 0.035f, 0.02f), face);
+                p.Box(Look.Steel, face * new Vector3(0f, h + 0.012f, d - 0.03f), new Vector3(w + 0.02f, 0.025f, 0.07f), face, 0.006f);
+                foreach (float s in new[] { -1f, 1f }) p.Box(Look.Steel, face * new Vector3(s * w / 2f, h / 2f, d - 0.02f), new Vector3(0.04f, h, 0.05f), face, 0.006f);
                 BuildLowerExit(p, corner);
                 BuildUpperExit(p, corner);
             }
@@ -365,25 +391,39 @@ namespace FrcRl.EditorTools
             }.Select(v => v * scale + Vector3.up * y).ToArray();
             // Low enough inside the goal that a ball counts as scored before it touches bottom.
             Mesh skirt = PartBuilder.Loft(Octagon(1f, h - 0.01f), Octagon(0.8f, 0.70f));
-            p.Show(metal, skirt, Matrix4x4.identity);
+            p.Show(Look.Steel, Shapes.Faceted(skirt), Vector3.zero);
             p.MeshCollider("Skirt", skirt, wallPhysics);
 
-            p.Cone(clear, 0.52f, 0.72f, F.LowerRimRadius, F.LowerRimHeight);
-            p.Ring(metal, F.LowerRimRadius + 0.02f, F.LowerRimHeight, 0.022f);
+            p.Cone(Look.Clear, 0.52f, 0.72f, F.LowerRimRadius, F.LowerRimHeight);
+            p.Ring(Look.Aluminum, F.LowerRimRadius + 0.02f, F.LowerRimHeight, 0.022f);
             p.FunnelCollider("Lower funnel", 0.52f, 0.72f, F.LowerRimRadius, F.LowerRimHeight, wallPhysics);
 
-            p.Cone(clear, 0.33f, 2.10f, F.UpperRimRadius, F.UpperRimHeight);
-            p.Ring(metal, F.UpperRimRadius + 0.015f, F.UpperRimHeight, 0.018f);
-            p.Ring(darkMetal, 0.33f, 2.10f, 0.02f);
+            p.Cone(Look.Clear, 0.33f, 2.10f, F.UpperRimRadius, F.UpperRimHeight);
+            p.Ring(Look.Aluminum, F.UpperRimRadius + 0.015f, F.UpperRimHeight, 0.018f);
+            p.Ring(Look.Powder, 0.33f, 2.10f, 0.02f);
             p.FunnelCollider("Upper funnel", 0.33f, 2.10f, F.UpperRimRadius, F.UpperRimHeight, wallPhysics);
             for (int i = 0; i < 16; i++) // retroreflective vision tape
             {
                 Vector3 outward = F.Direction((i + 0.5f) * 22.5f);
-                p.Box(green, outward * 0.655f + Vector3.up * 2.605f, new Vector3(0.127f, 0.05f, 0.006f), Quaternion.LookRotation(outward));
+                p.Box(Look.GreenGlow, outward * 0.655f + Vector3.up * 2.605f, new Vector3(0.127f, 0.05f, 0.006f), Quaternion.LookRotation(outward));
             }
-            p.Box(darkMetal, new Vector3(0f, 2.0f, 0f), new Vector3(0.5f, 0.2f, 0.5f), Quaternion.Euler(0f, 45f, 0f));
+            p.Box(Look.Powder, new Vector3(0f, 2.0f, 0f), new Vector3(0.5f, 0.2f, 0.5f), Quaternion.Euler(0f, 45f, 0f));
             p.BoxCollider("Upper centre", new Vector3(0f, 2.0f, 0f), new Vector3(0.5f, 0.2f, 0.5f), wallPhysics, Quaternion.Euler(0f, 45f, 0f));
+            // Ribs hold the clear funnels, with light rings that flash when a ball scores.
+            for (int i = 0; i < 16; i++)
+            {
+                Vector3 outward = F.Direction((i + 0.5f) * 22.5f);
+                p.Beam(Look.Steel, outward * 0.345f + Vector3.up * 2.10f, outward * (F.UpperRimRadius + 0.012f) + Vector3.up * F.UpperRimHeight, 0.012f, 0.03f);
+                if (i % 2 == 0) p.Beam(Look.Steel, outward * 0.535f + Vector3.up * 0.72f, outward * (F.LowerRimRadius + 0.012f) + Vector3.up * F.LowerRimHeight, 0.012f, 0.03f);
+            }
             p.Build(hub.transform);
+            var glow = new PartBuilder("Hub lights");
+            glow.Ring(Look.Goal, F.UpperRimRadius + 0.034f, F.UpperRimHeight - 0.03f, 0.007f);
+            glow.Ring(Look.Goal, 0.355f, 2.12f, 0.006f);
+            glow.Build(hub.transform, "Upper lights", false);
+            glow = new PartBuilder("Hub lights low");
+            glow.Ring(Look.Goal, F.LowerRimRadius + 0.043f, F.LowerRimHeight - 0.03f, 0.007f);
+            glow.Build(hub.transform, "Lower lights", false);
         }
 
         /// <summary>Solid, so cargo cannot roll in where robots cannot reach it. The hub releases cargo at the mouth.</summary>
@@ -397,17 +437,17 @@ namespace FrcRl.EditorTools
                 new[] { new Vector3(-half, h, 0.6f), new Vector3(half, h, 0.6f), new Vector3(half, h, reach), new Vector3(-half, h, reach) }.Select(v => corner * v).ToArray(),
                 new[] { new Vector3(-half, h + 0.26f, 0.6f), new Vector3(half, h + 0.26f, 0.6f), new Vector3(half, h + 0.01f, reach), new Vector3(-half, h + 0.01f, reach) }.Select(v => corner * v).ToArray());
             p.MeshCollider("Lower exit roof", roof, wallPhysics);
-            p.Show(clear, roof, Matrix4x4.identity);
+            p.Show(Look.Clear, Shapes.Faceted(roof), Vector3.zero);
 
-            p.Box(black, corner * new Vector3(0f, h / 2f, 1.03f), new Vector3(2f * half, h, 0.02f), corner);
+            p.Box(Look.Black, corner * new Vector3(0f, h / 2f, 1.03f), new Vector3(2f * half, h, 0.02f), corner);
             foreach (float s in new[] { -half, half })
             {
-                p.Box(clear, corner * new Vector3(s, h / 2f, 1.19f), new Vector3(0.012f, h, 0.34f), corner);
-                p.Beam(metal, corner * new Vector3(s, 0f, reach - 0.02f), corner * new Vector3(s, h, reach - 0.02f), 0.04f, 0.04f);
-                p.Beam(metal, corner * new Vector3(s, h, 1.0f), corner * new Vector3(s, h, reach), 0.04f, 0.04f);
-                p.Beam(metal, corner * new Vector3(s, 0.02f, 1.0f), corner * new Vector3(s, 0.02f, reach), 0.04f, 0.04f);
+                p.Box(Look.Clear, corner * new Vector3(s, h / 2f, 1.19f), new Vector3(0.012f, h, 0.34f), corner);
+                p.Beam(Look.Steel, corner * new Vector3(s, 0f, reach - 0.02f), corner * new Vector3(s, h, reach - 0.02f), 0.04f, 0.04f);
+                p.Beam(Look.Steel, corner * new Vector3(s, h, 1.0f), corner * new Vector3(s, h, reach), 0.04f, 0.04f);
+                p.Beam(Look.Steel, corner * new Vector3(s, 0.02f, 1.0f), corner * new Vector3(s, 0.02f, reach), 0.04f, 0.04f);
             }
-            p.Beam(metal, corner * new Vector3(-half, h, reach - 0.02f), corner * new Vector3(half, h, reach - 0.02f), 0.04f, 0.04f);
+            p.Beam(Look.Steel, corner * new Vector3(-half, h, reach - 0.02f), corner * new Vector3(half, h, reach - 0.02f), 0.04f, 0.04f);
         }
 
         static void BuildUpperExit(PartBuilder p, Quaternion corner)
@@ -416,12 +456,12 @@ namespace FrcRl.EditorTools
             Vector3 middle = (inner + outer) / 2f, tip = Vector3.Lerp(inner, outer, 0.92f);
             Quaternion tilt = corner * Quaternion.LookRotation(outer - inner);
             float length = Vector3.Distance(inner, outer);
-            p.Box(metal, corner * middle, new Vector3(0.34f, 0.04f, length), tilt);
-            p.Box(metal, corner * tip, new Vector3(0.62f, 0.04f, length * 0.16f), tilt);
+            p.Box(Look.Steel, corner * middle, new Vector3(0.34f, 0.04f, length), tilt);
+            p.Box(Look.Steel, corner * tip, new Vector3(0.62f, 0.04f, length * 0.16f), tilt);
             foreach (float s in new[] { -0.17f, 0.17f })
             {
                 Vector3 guide = corner * (Vector3.Lerp(inner, outer, 0.42f) + new Vector3(s, 0.09f, 0f)), guideSize = new Vector3(0.01f, 0.16f, length * 0.6f);
-                p.Box(clear, guide, guideSize, tilt);
+                p.Box(Look.Clear, guide, guideSize, tilt);
                 p.BoxCollider("Upper exit guide", guide, guideSize, wallPhysics, tilt);
             }
             p.BoxCollider("Upper exit", corner * middle, new Vector3(0.34f, 0.04f, length), wallPhysics, tilt);
@@ -429,8 +469,8 @@ namespace FrcRl.EditorTools
 
             const float legBottom = 0.55f, legTop = 1.83f;
             Vector3 leg = new Vector3(0f, (legBottom + legTop) / 2f, 0.88f);
-            p.Box(metal, corner * leg, new Vector3(0.10f, legTop - legBottom, 0.10f), corner);
-            p.Box(black, corner * new Vector3(0f, 1.34f, 0.88f), new Vector3(0.105f, 0.05f, 0.105f), corner);
+            p.Box(Look.Steel, corner * leg, new Vector3(0.10f, legTop - legBottom, 0.10f), corner);
+            p.Box(Look.Black, corner * new Vector3(0f, 1.34f, 0.88f), new Vector3(0.105f, 0.05f, 0.105f), corner);
             p.BoxCollider("Hub leg", corner * leg, new Vector3(0.10f, legTop - legBottom, 0.10f), wallPhysics, corner);
         }
 
@@ -479,7 +519,6 @@ namespace FrcRl.EditorTools
             body.collisionDetectionMode = CollisionDetectionMode.Continuous;
             body.sleepThreshold = 0f; // a sleeping robot would stop reporting contacts to the referee
 
-            Material side = alliance == Alliance.Blue ? blue : red;
             float f = spec.frameSize / 2f, o = spec.HalfWidthWithBumpers, t = spec.bumperThickness;
             var p = new PartBuilder($"Robot {alliance}");
 
@@ -489,39 +528,12 @@ namespace FrcRl.EditorTools
             // The pointed top stops cargo from riding on the robot.
             p.MeshCollider("Body", PartBuilder.Loft(Square(f, 0.08f), Square(f, 0.72f), Square(0.03f, 0.94f)), bumperPhysics);
 
-            foreach (float s in new[] { -1f, 1f })
-            {
-                p.Box(side, new Vector3(0f, 0.145f, s * (f + t / 2f)), new Vector3(2f * o, 0.13f, t));
-                p.Box(side, new Vector3(s * (f + t / 2f), 0.145f, 0f), new Vector3(t, 0.13f, 2f * f));
-                p.Box(clear, new Vector3(s * 0.21f, 0.48f, -0.02f), new Vector3(0.012f, 0.52f, 0.62f));
-                p.Box(white, new Vector3(s * (o + 0.002f), 0.145f, 0f), new Vector3(0.004f, 0.08f, 0.22f)); // number panel
-                foreach (float z in new[] { -1f, 1f })
-                {
-                    p.Rod(black, new Vector3(s * 0.27f, 0.05f, z * 0.3f), new Vector3(s * 0.33f, 0.05f, z * 0.3f), 0.05f);
-                    p.Box(darkMetal, new Vector3(s * 0.3f, 0.17f, z * 0.3f), new Vector3(0.13f, 0.12f, 0.13f));
-                    p.Beam(metal, new Vector3(s * 0.23f, 0.2f, z * 0.3f), new Vector3(s * 0.23f, 0.72f, z * 0.3f), 0.035f, 0.035f);
-                }
-                p.Beam(metal, new Vector3(s * 0.23f, 0.73f, -0.32f), new Vector3(s * 0.23f, 0.73f, 0.32f), 0.035f, 0.035f);
-                p.Box(metal, new Vector3(s * 0.15f, 0.86f, -0.04f), new Vector3(0.012f, 0.24f, 0.30f)); // shooter side plates
-            }
-            p.Box(darkMetal, new Vector3(0f, 0.12f, 0f), new Vector3(2f * f, 0.05f, 2f * f));
-            foreach (float z in new[] { -0.17f, 0.09f }) // shooter mount
-                p.Beam(metal, new Vector3(-0.23f, 0.745f, z), new Vector3(0.23f, 0.745f, z), 0.035f, 0.035f);
-            p.Box(darkMetal, new Vector3(0f, 0.24f, -0.27f), new Vector3(0.36f, 0.14f, 0.15f));
-            p.Rod(orange, new Vector3(-0.15f, 0.84f, 0.03f), new Vector3(0.15f, 0.84f, 0.03f), 0.05f);
-            p.Box(metal, new Vector3(0f, 0.93f, -0.17f), new Vector3(0.30f, 0.16f, 0.012f), Quaternion.Euler(25f, 0f, 0f));
-            p.Build(root.transform);
+            p.Build(root.transform); // colliders only
 
-            // Intake: hinged at the front, folded up unless it is running.
+            // Hinged at the front, folded up unless it is running.
             var arm = new GameObject("Intake").transform;
             arm.SetParent(root.transform, false);
             arm.localPosition = new Vector3(0f, 0.26f, f - 0.04f);
-            var a = new PartBuilder($"Intake {alliance}");
-            float reach = o + spec.intakeReach - arm.localPosition.z - 0.06f, halfWidth = spec.intakeWidth / 2f;
-            foreach (float s in new[] { -halfWidth, halfWidth }) a.Box(metal, new Vector3(s, 0f, reach / 2f), new Vector3(0.015f, 0.05f, reach));
-            a.Rod(orange, new Vector3(-halfWidth, 0f, reach), new Vector3(halfWidth, 0f, reach), 0.035f);
-            a.Rod(orange, new Vector3(-halfWidth, 0f, reach * 0.45f), new Vector3(halfWidth, 0f, reach * 0.45f), 0.025f);
-            a.Build(arm);
             arm.localRotation = Quaternion.Euler(-75f, 0f, 0f);
 
             // Next to shoot sits on top.
@@ -536,17 +548,7 @@ namespace FrcRl.EditorTools
             root.AddComponent<Robot>().Configure(alliance, spec, slots, arm);
             root.AddComponent<ScriptedDriver>();
             AddAgent(root, alliance);
-            var arms = new Transform[4];
-            for (int i = 0; i < arms.Length; i++)
-            {
-                var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Object.DestroyImmediate(part.GetComponent<BoxCollider>());
-                part.name = $"Climber arm {i + 1}";
-                part.GetComponent<Renderer>().sharedMaterial = truss;
-                part.transform.SetParent(root.transform, false);
-                arms[i] = part.transform;
-            }
-            root.AddComponent<ClimberArms>().Configure(climber, arms);
+            RobotBuilder.AddLook(root, alliance, spec, arm);
             return SavePrefab(root);
         }
 
@@ -573,26 +575,15 @@ namespace FrcRl.EditorTools
 
         // ---- Scenes ----
 
-        static void BuildScene(GameObject fieldPrefab, GameObject blueRobot, GameObject redRobot)
+        static void BuildScene(GameObject fieldPrefab, GameObject blueRobot, GameObject redRobot, GameObject arenaPrefab)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.52f, 0.54f, 0.58f);
             RenderSettings.skybox = null;
-
-            var light = new GameObject("Light").AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.intensity = 1.1f;
-            light.shadows = LightShadows.Soft;
-            light.shadowStrength = 0.6f;
-            light.transform.rotation = Quaternion.Euler(58f, -28f, 0f);
-
+            var arena = (GameObject)PrefabUtility.InstantiatePrefab(arenaPrefab);
             GameObject field = PlaceField(fieldPrefab, blueRobot, redRobot, out Robot driven);
+            ShowBuilder.Build(arena, field.GetComponent<Field>());
 
-            var cam = new GameObject("Camera").AddComponent<Camera>();
-            cam.tag = "MainCamera";
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.09f, 0.10f, 0.12f);
+            Camera cam = MakeCamera();
             cam.fieldOfView = ViewCamera.FieldView;
             cam.transform.SetPositionAndRotation(ViewCamera.AngledPosition, ViewCamera.AngledRotation);
             var controls = new GameObject("Controls");
@@ -604,7 +595,52 @@ namespace FrcRl.EditorTools
             controls.AddComponent<Hud>().Configure(field.GetComponent<Field>(), keyboard, generations);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(PlayScenePath, true), new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        static Camera MakeCamera()
+        {
+            var cam = new GameObject("Camera").AddComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.gameObject.AddComponent<AudioListener>();
+            cam.nearClipPlane = 0.08f;
+            cam.farClipPlane = 90f;
+            var lens = cam.gameObject.AddComponent<HDAdditionalCameraData>();
+            lens.antialiasing = HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing;
+            lens.TAAQuality = HDAdditionalCameraData.TAAQualityLevel.Medium;
+            lens.allowDynamicResolution = true;
+            return cam;
+        }
+
+        /// <summary>The game: a menu, then matches you drive in yourself.</summary>
+        static void BuildPlayScene(GameObject fieldPrefab, GameObject blueRobot, GameObject redRobot, GameObject arenaPrefab)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            RenderSettings.skybox = null;
+            var arena = (GameObject)PrefabUtility.InstantiatePrefab(arenaPrefab);
+            Field field = PlaceField(fieldPrefab, blueRobot, redRobot, out _).GetComponent<Field>();
+            ShowDirector show = ShowBuilder.Build(arena, field);
+
+            Camera cam = MakeCamera();
+            var view = cam.gameObject.AddComponent<PlayCamera>();
+            view.Configure(field.GetComponentsInChildren<CutawayWall>());
+
+            var game = new GameObject("Game");
+            game.AddComponent<UIDocument>().panelSettings = ShowBuilder.OverlayPanel;
+            var ai = game.AddComponent<AiDriver>();
+            ai.Configure(field);
+            var driver = game.AddComponent<PlayerDriver>();
+            game.AddComponent<PlayGame>().Configure(field, view, ai, driver, show, show.GetComponentInChildren<Announcer>(), Levels(), arena.GetComponentInChildren<UnityEngine.Rendering.Volume>());
+            EditorSceneManager.SaveScene(scene, PlayScenePath);
+        }
+
+        /// <summary>Difficulty settings. Created once with only the scripted robots, so edits to them are kept.</summary>
+        public static AiLevels Levels()
+        {
+            const string path = "Assets/Config/AiLevels.asset";
+            var levels = AssetDatabase.LoadAssetAtPath<AiLevels>(path);
+            if (levels == null) AssetDatabase.CreateAsset(levels = ScriptableObject.CreateInstance<AiLevels>(), path);
+            return levels;
         }
 
         /// <summary>No camera or controls, just a field to copy. Training runs without a window.</summary>
@@ -613,9 +649,29 @@ namespace FrcRl.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             GameObject field = PlaceField(fieldPrefab, blueRobot, redRobot, out _);
             field.name = "Field to copy";
+            RemoveVisuals(field);
             field.SetActive(false);
             new GameObject("Training").AddComponent<TrainingArena>().Configure(field);
             EditorSceneManager.SaveScene(scene, TrainingScenePath);
+        }
+
+        /// <summary>Training never draws anything, so its robots and field carry no graphics at all.</summary>
+        static void RemoveVisuals(GameObject field)
+        {
+            PrefabUtility.UnpackPrefabInstance(field, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            foreach (RobotSound sound in field.GetComponentsInChildren<RobotSound>(true)) Object.DestroyImmediate(sound);
+            foreach (RobotLook look in field.GetComponentsInChildren<RobotLook>(true)) Object.DestroyImmediate(look);
+            foreach (ClimberArms arms in field.GetComponentsInChildren<ClimberArms>(true)) Object.DestroyImmediate(arms);
+            foreach (CutawayWall wall in field.GetComponentsInChildren<CutawayWall>(true)) Object.DestroyImmediate(wall);
+            foreach (Renderer r in field.GetComponentsInChildren<Renderer>(true))
+            {
+                GameObject part = r.gameObject;
+                Object.DestroyImmediate(r);
+                Object.DestroyImmediate(part.GetComponent<MeshFilter>());
+            }
+            // Then the empty objects that held them, deepest first.
+            foreach (Transform t in field.GetComponentsInChildren<Transform>(true).Reverse().ToArray())
+                if (t != field.transform && t.childCount == 0 && t.GetComponents<Component>().Length == 1 && !t.name.StartsWith("Slot") && t.name != "Intake") Object.DestroyImmediate(t.gameObject);
         }
 
         static GameObject PlaceField(GameObject fieldPrefab, GameObject blueRobot, GameObject redRobot, out Robot first)
@@ -636,6 +692,9 @@ namespace FrcRl.EditorTools
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, field);
             go.name = name;
             go.GetComponent<ScriptedDriver>().Role = role;
+            int number = (name[0] == 'b' ? 0 : 3) + name[name.Length - 1] - '1';
+            go.GetComponent<RobotLook>().SetNumber(Look.Numbers[number]);
+            go.GetComponent<RobotLook>().SetName(ShowBuilder.Names[number]);
             Vector3 outward = F.Direction(angle);
             go.transform.SetLocalPositionAndRotation(outward * 1.95f, Quaternion.LookRotation(outward));
             return go.GetComponent<Robot>();
