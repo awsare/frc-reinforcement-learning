@@ -154,20 +154,26 @@ namespace FrcRl.Tests
             yield return Seconds(0.2f);
             Assert.That(me.Command.intake, Is.False);
 
-            // Resuming with A must not drop the cargo on board. Pressing A again does.
+            // Resuming with A must not start aiming. Pressing A again does, and the right bumper drops cargo.
+            me.Teleport(new Vector3(-5f, 0f, -1.5f), Quaternion.Euler(0f, 250f, 0f));
             me.Load(field.Cargo.First(c => c.Alliance == Alliance.Blue));
             yield return Press(GamepadButton.Start);
             Assert.That(game.Stage, Is.EqualTo(GameStage.Paused));
             Hold(buttons: GamepadButton.South);
-            yield return Seconds(0.6f);
+            yield return Seconds(0.5f);
             Assert.That(game.Stage, Is.EqualTo(GameStage.Playing));
-            Assert.That(me.Held, Has.Count.EqualTo(1), "choosing Resume should not drop cargo");
+            float Off() => Vector3.Angle(me.Body.rotation * Vector3.forward, me.AimDirection(Goal.Upper));
+            Assert.That(Off(), Is.GreaterThan(90f), "choosing Resume should not turn the robot");
             Hold();
             yield return Seconds(0.2f);
             Hold(buttons: GamepadButton.South);
+            yield return Seconds(1.6f);
+            Assert.That(Off(), Is.LessThan(4f), "A aims at the hub");
+            Assert.That(me.Held, Has.Count.EqualTo(1), "aiming alone should not drop or shoot");
+            Hold(buttons: GamepadButton.RightShoulder);
             yield return Seconds(0.6f);
             Hold();
-            Assert.That(me.Held, Is.Empty, "A drops cargo");
+            Assert.That(me.Held, Is.Empty, "the right bumper drops cargo");
         }
 
         [UnityTest]
@@ -184,7 +190,7 @@ namespace FrcRl.Tests
             me.Load(ball);
             float worst = 0f;
             me.Shot += (r, c) => worst = Vector3.Angle(r.Body.rotation * Vector3.forward, r.AimDirection(Goal.Upper));
-            Hold(shoot: 1f, buttons: GamepadButton.RightShoulder);
+            Hold(shoot: 1f, buttons: GamepadButton.South);
             yield return Seconds(0.1f);
             Assert.That(me.Held, Has.Count.EqualTo(1), "it should not shoot while facing away");
             yield return Seconds(1.6f);
@@ -236,12 +242,12 @@ namespace FrcRl.Tests
             Hold();
             Assert.That(game.Player.Climber.OffFloor, Is.True);
 
-            // The right stick now circles the hangar, and the view stays where it was left.
+            // The left stick now circles the hangar, and the view stays where it was left.
             Transform eye = Camera.main.transform;
             Vector3 middle = field.HangarFor(Alliance.Blue).Point(FieldSpec.HangarDepth / 2f, FieldSpec.HangarWidth / 2f);
             float Side() => Mathf.Atan2(eye.position.x - middle.x, eye.position.z - middle.z) * Mathf.Rad2Deg;
             float before = Side(), turned = 0f;
-            Hold(right: Vector2.right);
+            Hold(left: Vector2.right);
             for (float until = Time.time + 1.5f; Time.time < until;) { yield return null; turned += Mathf.DeltaAngle(before, Side()); before = Side(); }
             Hold();
             Assert.That(turned, Is.InRange(120f, 260f), "holding the stick for 1.5 s should go about half way round");
@@ -251,7 +257,8 @@ namespace FrcRl.Tests
             Assert.That(Mathf.Abs(Mathf.DeltaAngle(rest, Side())), Is.LessThan(5f), "it should stay there");
             field.Match.SkipTo(1f);
             yield return Reach(GameStage.Results);
-            yield return Seconds(1f);
+            // The announcer finishes a line it is in the middle of, then calls the result.
+            for (float until = Time.time + 7f; Time.time < until && !said.Last().StartsWith("win") && said.Last() != "tie";) yield return null;
             if (Object.FindAnyObjectByType<Announcer>().Lines.Count > 0)
             {
                 Assert.That(said, Has.Some.EqualTo("endgame"));
@@ -420,14 +427,20 @@ namespace FrcRl.Tests
             Assert.That(names.Distinct().Count(), Is.EqualTo(6));
             var missing = new List<string>();
             foreach (string n in names)
-                foreach (string k in new[] { "score", "double", "streak", "long", "defense", "climb.Low", "climb.Mid", "climb.High", "climb.Traversal", "intro" })
+                foreach (string k in new[] { "score", "double", "streak", "long", "close", "pressure", "clutch", "points 20", "points 40", "lower", "defense", "climb.Low", "climb.Mid", "climb.High", "climb.Traversal", "intro" })
                     if (!lines.Has($"{k}.{n}")) missing.Add($"{k}.{n}");
             foreach (string a in new[] { "Blue", "Red" })
-                foreach (string k in new[] { "lead", "by 10", "by 20", "by 30", "comeback", "foul points", "hangar foul", "win", "win close", "win big" })
+                foreach (string k in new[] { "lead", "run", "by 10", "by 20", "by 30", "comeback", "foul points", "hangar foul", "win", "win close", "win big" })
                     if (!lines.Has($"{k}.{a}")) missing.Add($"{k}.{a}");
             foreach (string k in new[] { "welcome", "welcome duel", "welcome solo", "countdown", "tied", "minute", "endgame", "ten", "tie", "solo end", "chatter", "chatter close" })
                 if (!lines.Has(k)) missing.Add(k);
             Assert.That(missing, Is.Empty);
+
+            // The same wording should not come back soon with only the robot changed.
+            var heard = new List<string>();
+            for (int i = 0; i < 18; i++) heard.Add(lines.Pick("score." + names[i % 6]).like);
+            Assert.That(heard, Has.None.Null.And.None.Empty);
+            for (int i = 6; i < heard.Count; i++) Assert.That(heard.Skip(i - 6).Take(6), Has.No.Member(heard[i]), string.Join(", ", heard));
             Assert.That(lines.Pick("countdown").beats, Has.Length.EqualTo(4));
             yield return null;
         }

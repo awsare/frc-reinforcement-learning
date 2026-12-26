@@ -5,7 +5,7 @@ namespace FrcRl.Show
     /// <summary>
     /// The game's camera. Chase sits behind a robot and looks past it at the middle of the field, far enough
     /// back to show the floor behind the robot too. There is also a driver station view, a broadcast view,
-    /// and slow crane shots for the menu and introductions. Turning while the robot hangs circles its hangar.
+    /// and slow crane shots for the menu and introductions. Steering while the robot hangs circles its hangar.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public class PlayCamera : MonoBehaviour

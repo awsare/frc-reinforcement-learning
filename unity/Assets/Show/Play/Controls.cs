@@ -31,7 +31,7 @@ namespace FrcRl.Show
         Vector2Int held;
 
         /// <summary>
-        /// Buttons that also work the menus do nothing in the match until they are let go, so choosing Resume does not drop cargo.
+        /// Buttons that also work the menus do nothing in the match until they are let go, so choosing Resume does not turn the robot.
         /// </summary>
         public void IgnoreMenuButtons() => waitSouth = waitEast = true;
 
@@ -53,9 +53,9 @@ namespace FrcRl.Show
                 waitEast &= Pad.buttonEast.isPressed;
                 Intake = Pad.leftTrigger.ReadValue() > 0.25f;
                 Upper = Pad.rightTrigger.ReadValue() > 0.35f;
-                Aim = Pad.rightShoulder.isPressed;
+                Aim = Pad.buttonSouth.isPressed && !waitSouth;
                 Lower = Pad.leftShoulder.isPressed;
-                Eject = Pad.buttonSouth.isPressed && !waitSouth;
+                Eject = Pad.rightShoulder.isPressed;
                 ClimbUp = Pad.buttonEast.isPressed && !waitEast;
                 ClimbLow = Pad.buttonWest.isPressed;
                 View = Pad.buttonNorth.wasPressedThisFrame;
@@ -121,11 +121,11 @@ namespace FrcRl.Show
         }
 
         // What to call each control on screen.
-        public string AimName => PadNames ? Sony ? "R1" : "RB" : "Right mouse";
+        public string AimName => PadNames ? Sony ? "Cross" : "A" : "Right mouse";
         public string UpperName => PadNames ? Sony ? "R2" : "RT" : "Left mouse";
         public string LowerName => PadNames ? Sony ? "L1" : "LB" : "F";
         public string IntakeName => PadNames ? Sony ? "L2" : "LT" : "Left Shift";
-        public string EjectName => PadNames ? Sony ? "Cross" : "A" : "X";
+        public string EjectName => PadNames ? Sony ? "R1" : "RB" : "X";
         public string ClimbName => PadNames ? Sony ? "Circle" : "B" : "G";
         public string LowClimbName => PadNames ? Sony ? "Square" : "X" : "B";
         public string ViewName => PadNames ? Sony ? "Triangle" : "Y" : "C";

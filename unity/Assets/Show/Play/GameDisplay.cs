@@ -193,8 +193,8 @@ namespace FrcRl.Show
             bool locked = ready && r.Held.Count > 0 && !climb.OffFloor;
             card.Paint(Ui.PanelTop, Ui.Panel, locked ? new Color(0.35f, 1f, 0.55f, 0.9f) : new Color(0.55f, 0.75f, 1f, 0.35f), locked ? new Color(0.2f, 1f, 0.45f, 0.55f) : default);
             if (!driving) return;
-            if (climb.State == ClimbState.Hanging) { if (climb.CanClimb(ClimbCommand.Up)) Hints(c.ClimbName, "keep climbing", c.TurnName, "look around"); else Hints(c.TurnName, "look around"); }
-            else if (climb.State == ClimbState.Climbing) Hints(c.ClimbName, "hold to go higher", c.TurnName, "look around");
+            if (climb.State == ClimbState.Hanging) { if (climb.CanClimb(ClimbCommand.Up)) Hints(c.ClimbName, "keep climbing", c.DriveName, "look around"); else Hints(c.DriveName, "look around"); }
+            else if (climb.State == ClimbState.Climbing) Hints(c.ClimbName, "hold to go higher", c.DriveName, "look around");
             else if (canHang) Hints(c.ClimbName, "hold to climb", c.LowClimbName, "hold for the low rung");
             else if (r.Held.Count == 0) Hints(c.IntakeName, "hold to collect");
             else if (r.Held.Count < r.Spec.capacity) Hints(c.AimName, "hold to aim", c.UpperName, "shoot", c.IntakeName, "collect");

@@ -17,20 +17,21 @@ namespace FrcRl.Show
         const int Chatter = 0, Play = 2, Big = 3, Clock = 4, Result = 5;
 
         class Wish { public string key; public int weight; public float expires; }
-        class Tally { public int row; public float lastUpper = -99f, pushing; }
+        class Tally { public int row, points; public float lastUpper = -99f, pushing; }
 
         [SerializeField] Field field;
         [SerializeField] AnnouncerLines lines;
         [SerializeField] SoundBooth booth;
 
         readonly List<Wish> wishes = new List<Wish>();
-        readonly Dictionary<Cargo, (Robot by, float distance, float time)> shots = new Dictionary<Cargo, (Robot, float, float)>();
+        readonly Dictionary<Cargo, (Robot by, float distance, float time, bool pressed)> shots = new Dictionary<Cargo, (Robot, float, float, bool)>();
         readonly Dictionary<Robot, Tally> tallies = new Dictionary<Robot, Tally>();
         readonly Dictionary<Robot, (ClimbState state, Rung rung)> climbs = new Dictionary<Robot, (ClimbState, Rung)>();
         readonly Dictionary<string, float> lastSaid = new Dictionary<string, float>();
         readonly List<Cargo> landed = new List<Cargo>();
         AudioSource source;
-        int speaking = -1, leader, biggestGap;
+        int speaking = -1, leader, biggestGap, run;
+        Alliance runner;
         float speechEnds, quietUntil, lastTime, lastStanding;
         bool finished;
 
@@ -95,8 +96,8 @@ namespace FrcRl.Show
             wishes.Clear();
             shots.Clear();
             climbs.Clear();
-            foreach (Tally t in tallies.Values) (t.row, t.lastUpper, t.pushing) = (0, -99f, 0f);
-            leader = biggestGap = 0;
+            foreach (Tally t in tallies.Values) (t.row, t.points, t.lastUpper, t.pushing) = (0, 0, -99f, 0f);
+            leader = biggestGap = run = 0;
             finished = false;
             lastStanding = Time.time;
             lastTime = field.Match ? field.Match.TimeLeft : 0f;
@@ -192,7 +193,15 @@ namespace FrcRl.Show
         void Shot(Robot robot, Cargo ball)
         {
             Vector3 p = robot.transform.position - field.Hub.transform.position;
-            shots[ball] = (robot, new Vector2(p.x, p.z).magnitude, Time.time);
+            shots[ball] = (robot, new Vector2(p.x, p.z).magnitude, Time.time, Pressed(robot));
+        }
+
+        /// <summary>True with an opponent right next to the robot.</summary>
+        bool Pressed(Robot robot)
+        {
+            foreach (Robot o in field.Robots)
+                if (o.Alliance != robot.Alliance && !o.Climber.OffFloor && (o.transform.position - robot.transform.position).sqrMagnitude < 1.35f * 1.35f) return true;
+            return false;
         }
 
         void Scored(Cargo ball, Goal goal)
@@ -206,13 +215,35 @@ namespace FrcRl.Show
                 bool upper = goal == Goal.Upper, second = upper && Time.time - t.lastUpper < 2.5f; // the lines say how many points it was
                 if (upper) t.lastUpper = second ? -99f : Time.time;
                 wishes.RemoveAll(w => w.key == "score." + name);
-                if (shot.distance > 4.8f) Want("long." + name, Play, 2.5f, 15f);
-                else if (t.row >= 5 && t.row % 3 == 2) Want("streak." + name, Play, 2.5f, 20f);
-                else if (second) Want("double." + name, Play, 2.5f, 7f);
+                int before = t.points;
+                t.points += FieldSpec.Points(goal);
+                bool Reached(int mark) => before < mark && t.points >= mark;
+                // The rarest thing that fits comes first. Each kind then rests for a while, so the calls keep changing.
+                if (!Solo && field.Match.TimeLeft < 15f && Gap <= 8 && Rested("clutch", 8f)) Want("clutch." + name, Play, 2.5f);
+                else if (Reached(40)) Want("points 40." + name, Play, 5f);
+                else if (Reached(20)) Want("points 20." + name, Play, 5f);
+                else if (upper && shot.pressed && Rested("pressure", 40f)) Want("pressure." + name, Play, 2.5f);
+                else if (shot.distance > 4.8f && Rested("long", 15f)) Want("long." + name, Play, 2.5f);
+                else if (t.row >= 5 && Rested("streak", 32f)) Want("streak." + name, Play, 2.5f);
+                else if (second && Rested("double", 9f)) Want("double." + name, Play, 2.5f);
+                else if (upper && shot.distance < 1.7f && Rested("close", 25f)) Want("close." + name, Play, 1.4f);
                 else if (upper) Want("score." + name, Play, 1.4f);
+                else if (Rested("lower", 12f)) Want("lower." + name, Play, 1.4f);
+            }
+            if (ball.Alliance != runner) (runner, run) = (ball.Alliance, 0);
+            run += FieldSpec.Points(goal);
+            if (!Solo && run >= 12 && field.Match.RobotsEnabled)
+            {
+                run = 0;
+                Want("run." + runner, Play, 4f, 25f);
             }
             WatchLead();
         }
+
+        int Gap => Mathf.Abs(field.Match.Total(Alliance.Blue) - field.Match.Total(Alliance.Red));
+
+        /// <summary>True if this kind of line has not been heard for some seconds.</summary>
+        bool Rested(string kind, float seconds) => !lastSaid.TryGetValue(kind, out float last) || Time.time - last >= seconds;
 
         void WatchLead()
         {

@@ -17,7 +17,7 @@ namespace FrcRl.EditorTools
         const string Sounds = "Assets/Art/Sounds/", Voice = "Assets/Art/Announcer/", Ui = SceneBuilder.Generated + "/UI";
 
         [Serializable] class Script { public Entry[] lines; }
-        [Serializable] class Entry { public string file, key, text; public float[] beats; }
+        [Serializable] class Entry { public string file, key, text, like; public float[] beats; }
 
         static PanelSettings screenPanel, overlayPanel;
         static AnnouncerLines announcerLines;
@@ -51,7 +51,7 @@ namespace FrcRl.EditorTools
             if (File.Exists(Voice + "lines.json"))
                 announcerLines.Fill(JsonUtility.FromJson<Script>(File.ReadAllText(Voice + "lines.json")).lines.Select(l => new AnnouncerLines.Line
                 {
-                    key = l.key, text = l.text, beats = l.beats,
+                    key = l.key, text = l.text, like = l.like, beats = l.beats,
                     clip = AssetDatabase.LoadAssetAtPath<AudioClip>(Voice + l.file + ".ogg"),
                 }).ToArray());
             AssetDatabase.CreateAsset(announcerLines, Ui + "/Announcer lines.asset");

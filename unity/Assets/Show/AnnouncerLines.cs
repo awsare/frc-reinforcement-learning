@@ -11,6 +11,7 @@ namespace FrcRl.Show
         public struct Line
         {
             public string key, text;
+            [Tooltip("Lines with the same wording for different robots share this")] public string like;
             public AudioClip clip;
             [Tooltip("Seconds into the clip where each word of a countdown starts")] public float[] beats;
         }
@@ -18,7 +19,8 @@ namespace FrcRl.Show
         [SerializeField] Line[] lines = Array.Empty<Line>();
 
         Dictionary<string, List<int>> byKey;
-        readonly Dictionary<string, Queue<int>> bags = new Dictionary<string, Queue<int>>();
+        readonly Dictionary<string, int> used = new Dictionary<string, int>();
+        int picks;
 
         public int Count => lines.Length;
         public IReadOnlyList<Line> All => lines;
@@ -30,23 +32,27 @@ namespace FrcRl.Show
             return byKey.ContainsKey(key);
         }
 
-        /// <summary>A line for this key. Every line gets a turn before any repeats.</summary>
+        /// <summary>
+        /// A line for this key. Chosen from the wordings heard longest ago, for any robot, so the same sentence does not come
+        /// back with only the name changed.
+        /// </summary>
         public Line Pick(string key)
         {
             Index();
-            if (!bags.TryGetValue(key, out Queue<int> bag)) bags[key] = bag = new Queue<int>();
-            if (bag.Count == 0)
+            var order = new List<int>(byKey[key]);
+            for (int i = order.Count - 1; i > 0; i--)
             {
-                var order = new List<int>(byKey[key]);
-                while (order.Count > 0)
-                {
-                    int i = UnityEngine.Random.Range(0, order.Count);
-                    bag.Enqueue(order[i]);
-                    order.RemoveAt(i);
-                }
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (order[i], order[j]) = (order[j], order[i]);
             }
-            return lines[bag.Dequeue()];
+            int LastUsed(int i) => used.TryGetValue(Wording(i), out int at) ? at : 0;
+            int best = order[0];
+            foreach (int i in order) if (LastUsed(i) < LastUsed(best)) best = i;
+            used[Wording(best)] = ++picks;
+            return lines[best];
         }
+
+        string Wording(int i) => string.IsNullOrEmpty(lines[i].like) ? lines[i].text : lines[i].like;
 
         void Index()
         {
@@ -62,7 +68,7 @@ namespace FrcRl.Show
         void OnEnable()
         {
             byKey = null;
-            bags.Clear();
+            used.Clear();
         }
     }
 }

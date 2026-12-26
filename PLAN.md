@@ -349,10 +349,10 @@ New layouts, not used to choose it. "Without" is the same match with one more Ei
 | Controls | Controller, or keyboard and mouse, listed on the Controls page. Hold to auto-aim; shots wait until the robot is lined up |
 | Difficulty | Saved training generations, set in `config/difficulty.json`. The harder levels always play their best move. Trained partners share out loose cargo, and leave you the balls nearest your robot |
 | Defense robot | A switch per alliance in 3v3 and Watch the AI, and one for your 1v1 opponent. Off by default |
-| Cameras | Behind the robot (pulls back when you drive toward it, so the floor behind you stays in view), driver station, broadcast. Turning while hanging circles the hangar. Walls in front of the camera fade to see-through |
+| Cameras | Behind the robot (pulls back when you drive toward it, so the floor behind you stays in view), driver station, broadcast. Steering while hanging circles the hangar. Walls in front of the camera fade to see-through |
 | Display | Arcade sports style: glowing score pods with a tag per robot (balls held, or points for its rung), robot card, map, and a menu with your robot on a turning stage |
 | Arena | High Definition Render Pipeline, live scoreboards, light show, sparks and confetti. About 2,900 people in the stands who sit, clap and jump up on their own, plus drivers, referees and field crew |
-| Announcer | About 180 recorded lines, chosen by what is happening. Calls robots by team number, sometimes with their name, and leaves quiet stretches between key moments |
+| Announcer | 401 recorded lines, chosen by what is happening, with the wordings heard longest ago first. Calls robots by team number, sometimes with their name, and leaves quiet stretches between key moments |
 | Quality | Fast, Balanced, High, Ultra: 166, 152, 105 and 75 frames per second at 1080p on this PC, with training and test matches running at the same time |
 
 - **Code:** `Assets/Show` holds everything visual and `Assets/Show/Play` the game itself. Nothing in `Assets/Scripts` depends on either, and training leaves them out.
