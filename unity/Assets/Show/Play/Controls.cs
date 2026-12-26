@@ -27,7 +27,13 @@ namespace FrcRl.Show
         public Gamepad Pad { get; private set; }
 
         float repeatAt;
+        bool waitSouth, waitEast;
         Vector2Int held;
+
+        /// <summary>
+        /// Buttons that also work the menus do nothing in the match until they are let go, so choosing Resume does not drop cargo.
+        /// </summary>
+        public void IgnoreMenuButtons() => waitSouth = waitEast = true;
 
         public void Read()
         {
@@ -43,12 +49,14 @@ namespace FrcRl.Show
                 Vector2 left = Pad.leftStick.ReadValue(), right = Pad.rightStick.ReadValue();
                 Move = left.normalized * Mathf.Pow(Mathf.Clamp01(left.magnitude), 1.6f); // gentle near the middle, full speed at the edge
                 Turn = Mathf.Sign(right.x) * Mathf.Pow(Mathf.Abs(right.x), 1.8f);
-                Aim = Pad.leftTrigger.ReadValue() > 0.25f;
+                waitSouth &= Pad.buttonSouth.isPressed;
+                waitEast &= Pad.buttonEast.isPressed;
+                Intake = Pad.leftTrigger.ReadValue() > 0.25f;
                 Upper = Pad.rightTrigger.ReadValue() > 0.35f;
-                Lower = Pad.rightShoulder.isPressed;
-                Intake = Pad.leftShoulder.isPressed;
-                Eject = Pad.buttonEast.isPressed;
-                ClimbUp = Pad.buttonSouth.isPressed;
+                Aim = Pad.rightShoulder.isPressed;
+                Lower = Pad.leftShoulder.isPressed;
+                Eject = Pad.buttonSouth.isPressed && !waitSouth;
+                ClimbUp = Pad.buttonEast.isPressed && !waitEast;
                 ClimbLow = Pad.buttonWest.isPressed;
                 View = Pad.buttonNorth.wasPressedThisFrame;
                 Pause = Pad.startButton.wasPressedThisFrame;
@@ -113,12 +121,12 @@ namespace FrcRl.Show
         }
 
         // What to call each control on screen.
-        public string AimName => PadNames ? Sony ? "L2" : "LT" : "Right mouse";
+        public string AimName => PadNames ? Sony ? "R1" : "RB" : "Right mouse";
         public string UpperName => PadNames ? Sony ? "R2" : "RT" : "Left mouse";
-        public string LowerName => PadNames ? Sony ? "R1" : "RB" : "F";
-        public string IntakeName => PadNames ? Sony ? "L1" : "LB" : "Left Shift";
-        public string EjectName => PadNames ? Sony ? "Circle" : "B" : "X";
-        public string ClimbName => PadNames ? Sony ? "Cross" : "A" : "G";
+        public string LowerName => PadNames ? Sony ? "L1" : "LB" : "F";
+        public string IntakeName => PadNames ? Sony ? "L2" : "LT" : "Left Shift";
+        public string EjectName => PadNames ? Sony ? "Cross" : "A" : "X";
+        public string ClimbName => PadNames ? Sony ? "Circle" : "B" : "G";
         public string LowClimbName => PadNames ? Sony ? "Square" : "X" : "B";
         public string ViewName => PadNames ? Sony ? "Triangle" : "Y" : "C";
         public string PauseName => PadNames ? Sony ? "Options" : "Menu" : "Esc";

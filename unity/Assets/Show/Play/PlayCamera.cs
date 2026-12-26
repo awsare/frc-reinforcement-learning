@@ -5,12 +5,12 @@ namespace FrcRl.Show
     /// <summary>
     /// The game's camera. Chase sits behind a robot and looks past it at the middle of the field, far enough
     /// back to show the floor behind the robot too. There is also a driver station view, a broadcast view,
-    /// and slow crane shots for the menu and introductions.
+    /// and slow crane shots for the menu and introductions. Turning while the robot hangs circles its hangar.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public class PlayCamera : MonoBehaviour
     {
-        const float FieldView = 60f;
+        const float FieldView = 60f, CircleSpeed = 130f, CircleRadius = 5.2f;
 
         [SerializeField] CutawayWall[] walls;
         [SerializeField] Showroom stage;
@@ -18,12 +18,16 @@ namespace FrcRl.Show
         Camera lens;
         Vector3 smoothed, velocity, look, lookVelocity;
         float shake, seed, retreat, retreatVelocity;
-        bool cut = true;
+        float circle, circleVelocity, angle;
+        bool cut = true, circling;
         PlayView shown;
         Robot last;
 
         /// <summary>The robot to follow, or null for a crane shot.</summary>
         public Robot Target { get; set; }
+
+        /// <summary>-1 to 1: how fast to look around while the robot hangs.</summary>
+        public float Orbit { get; set; }
 
         public void Configure(CutawayWall[] cutaways, Showroom showroom)
         {
@@ -41,6 +45,7 @@ namespace FrcRl.Show
         void LateUpdate()
         {
             if (Target != last || PlayOptions.View != shown) cut = true;
+            if (Target != last) { circling = false; circle = 0f; }
             last = Target;
             shown = PlayOptions.View;
             Vector3 position;
@@ -50,6 +55,8 @@ namespace FrcRl.Show
             else if (Target == null) Crane(out position, out rotation, out field);
             else if (shown == PlayView.Chase) Chase(out position, out rotation, out field);
             else Fixed(shown == PlayView.DriverStation, out position, out rotation, out field);
+
+            if (Target != null) Circle(ref position, ref rotation, ref field);
 
             shake = Mathf.MoveTowards(shake, 0f, Time.deltaTime * 2.2f);
             seed += Time.deltaTime * 24f;
@@ -87,6 +94,33 @@ namespace FrcRl.Show
             rotation = Quaternion.LookRotation(-outward) * Quaternion.Euler(tilt * Mathf.Rad2Deg, 0f, 0f);
             float speed = Target.Climber.OffFloor ? 0f : Target.Body.linearVelocity.magnitude / Target.Spec.maxSpeed;
             field = FieldView + 4f * speed; // a hint of speed
+        }
+
+        /// <summary>
+        /// Glides from the usual view to one that circles the hangar, once the player looks around while hanging. It stays
+        /// where the player leaves it, until the robot is back on the floor.
+        /// </summary>
+        void Circle(ref Vector3 position, ref Quaternion rotation, ref float field)
+        {
+            if (!Target.Climber.OffFloor) circling = false;
+            else if (Mathf.Abs(Orbit) > 0.02f)
+            {
+                if (!circling && circle < 0.05f) angle = 0f;
+                circling = true;
+                angle += Orbit * CircleSpeed * Time.deltaTime;
+            }
+            circle = Mathf.SmoothDamp(circle, circling ? 1f : 0f, ref circleVelocity, 0.25f);
+            if (circle < 0.001f) return;
+            float side = Target.Alliance == Alliance.Blue ? 1f : -1f;
+            var middle = new Vector3(side * (FieldSpec.HangarDepth * 0.5f - FieldSpec.HalfLength), 0f, side * (FieldSpec.HalfWidth - FieldSpec.HangarWidth * 0.5f));
+            Vector3 from = Quaternion.Euler(0f, angle, 0f) * new Vector3(smoothed.x, 0f, smoothed.z).normalized;
+            Vector3 at = Vector3.Lerp(middle, smoothed, 0.6f);
+            at.y = smoothed.y + 0.25f;
+            Vector3 eye = middle + from * CircleRadius;
+            eye.y = smoothed.y + 1.1f;
+            position = Vector3.Lerp(position, eye, circle);
+            rotation = Quaternion.Slerp(rotation, Quaternion.LookRotation(at - eye), circle);
+            field = Mathf.Lerp(field, FieldView, circle);
         }
 
         /// <summary>Floor between a robot and the edge of the field, going away from the middle.</summary>

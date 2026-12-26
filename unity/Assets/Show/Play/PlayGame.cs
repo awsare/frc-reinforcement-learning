@@ -201,7 +201,7 @@ namespace FrcRl.Show
             foreach (string device in new[] { "KEYBOARD", "CONTROLLER" }) Ui.Text(head, device, 28f, Ui.Amber).Use(Ui.Face.BoldItalic).style.width = key;
             string[] actions =
             {
-                "Drive, relative to the camera", "Turn", "Hold to collect cargo", "Hold to aim at the hub", "Shoot at the upper hub", "Shoot at the lower hub", "Drop cargo", "Hold in the hangar to climb", "Hold for the low rung",
+                "Drive, relative to the camera", "Turn, or look around while hanging", "Hold to collect cargo", "Hold to aim at the hub", "Shoot at the upper hub", "Shoot at the lower hub", "Drop cargo", "Hold in the hangar to climb", "Hold for the low rung",
                 "Change camera", "Pause",
             };
             string[] keys = controls.AllNames(false), buttons = controls.AllNames(true);
@@ -450,7 +450,9 @@ namespace FrcRl.Show
 
         void Update()
         {
+            if (Stage != GameStage.Playing) controls.IgnoreMenuButtons();
             controls.Read();
+            view.Orbit = Stage == GameStage.Playing ? controls.Turn : 0f;
             if (leaving) return;
             menu.Update(controls);
             Match m = field.Match;

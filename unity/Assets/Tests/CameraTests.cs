@@ -33,7 +33,8 @@ namespace FrcRl.Tests
                 {
                     bool behind = wall.name.Contains("alliance wall") && (wall.name.Contains("Blue") ? camera.x < -FieldSpec.HalfLength : camera.x > FieldSpec.HalfLength);
                     if (wall.name.Contains("alliance wall")) Assert.That(wall.Hidden, Is.EqualTo(behind), $"{wall.name} from {spot}");
-                    Assert.That(wall.GetComponentsInChildren<Renderer>().All(r => r.enabled != wall.Hidden), "hiding should apply to every part");
+                    Assert.That(wall.Shown, Is.EqualTo(wall.Hidden ? CutawayWall.Faint : 1f).Within(0.001f), $"{wall.name} should have finished fading");
+                    Assert.That(wall.GetComponentsInChildren<Renderer>().All(r => r.enabled && r.sharedMaterial.name.EndsWith("(fading)") == wall.Hidden), "fading should apply to every part");
                 }
             }
 

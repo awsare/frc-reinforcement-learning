@@ -59,9 +59,9 @@ namespace FrcRl.Tests
             field = Object.FindAnyObjectByType<Field>();
         }
 
-        void Hold(Vector2 left = default, Vector2 right = default, float aim = 0f, float shoot = 0f, params GamepadButton[] buttons)
+        void Hold(Vector2 left = default, Vector2 right = default, float intake = 0f, float shoot = 0f, params GamepadButton[] buttons)
         {
-            var s = new GamepadState { leftStick = left, rightStick = right, leftTrigger = aim, rightTrigger = shoot };
+            var s = new GamepadState { leftStick = left, rightStick = right, leftTrigger = intake, rightTrigger = shoot };
             foreach (GamepadButton b in buttons) s = s.WithButton(b);
             pad.MakeCurrent();
             InputSystem.QueueStateEvent(pad, s);
@@ -139,6 +139,38 @@ namespace FrcRl.Tests
         }
 
         [UnityTest]
+        public IEnumerator EveryButtonDoesItsJob()
+        {
+            yield return StartMatch(2);
+            Robot me = game.Player;
+            foreach (Cargo c in field.Cargo) c.HoldInHub(field.Hub.transform.position);
+            field.Hub.Clear();
+            me.ResetRobot();
+            me.Teleport(new Vector3(-5f, 0f, -1.5f), Quaternion.identity);
+            Hold(intake: 1f);
+            yield return Seconds(0.2f);
+            Assert.That(me.Command.intake, Is.True, "the left trigger puts the intake down");
+            Hold();
+            yield return Seconds(0.2f);
+            Assert.That(me.Command.intake, Is.False);
+
+            // Resuming with A must not drop the cargo on board. Pressing A again does.
+            me.Load(field.Cargo.First(c => c.Alliance == Alliance.Blue));
+            yield return Press(GamepadButton.Start);
+            Assert.That(game.Stage, Is.EqualTo(GameStage.Paused));
+            Hold(buttons: GamepadButton.South);
+            yield return Seconds(0.6f);
+            Assert.That(game.Stage, Is.EqualTo(GameStage.Playing));
+            Assert.That(me.Held, Has.Count.EqualTo(1), "choosing Resume should not drop cargo");
+            Hold();
+            yield return Seconds(0.2f);
+            Hold(buttons: GamepadButton.South);
+            yield return Seconds(0.6f);
+            Hold();
+            Assert.That(me.Held, Is.Empty, "A drops cargo");
+        }
+
+        [UnityTest]
         public IEnumerator HoldingAimLinesUpAndOnlyThenShoots()
         {
             yield return StartMatch(2);
@@ -152,7 +184,7 @@ namespace FrcRl.Tests
             me.Load(ball);
             float worst = 0f;
             me.Shot += (r, c) => worst = Vector3.Angle(r.Body.rotation * Vector3.forward, r.AimDirection(Goal.Upper));
-            Hold(aim: 1f, shoot: 1f);
+            Hold(shoot: 1f, buttons: GamepadButton.RightShoulder);
             yield return Seconds(0.1f);
             Assert.That(me.Held, Has.Count.EqualTo(1), "it should not shoot while facing away");
             yield return Seconds(1.6f);
@@ -196,13 +228,27 @@ namespace FrcRl.Tests
             yield return Press(GamepadButton.South);
             Assert.That(game.Stage, Is.EqualTo(GameStage.Playing));
 
-            // Climb in the endgame by holding A in the hangar.
+            // Climb in the endgame by holding B in the hangar.
             field.Match.SkipTo(30.2f);
             game.Player.Teleport(field.HangarFor(Alliance.Blue).Point(1.7f, 2.4f), Quaternion.Euler(0f, 90f, 0f));
-            Hold(buttons: GamepadButton.South);
+            Hold(buttons: GamepadButton.East);
             yield return Seconds(8f);
             Hold();
             Assert.That(game.Player.Climber.OffFloor, Is.True);
+
+            // The right stick now circles the hangar, and the view stays where it was left.
+            Transform eye = Camera.main.transform;
+            Vector3 middle = field.HangarFor(Alliance.Blue).Point(FieldSpec.HangarDepth / 2f, FieldSpec.HangarWidth / 2f);
+            float Side() => Mathf.Atan2(eye.position.x - middle.x, eye.position.z - middle.z) * Mathf.Rad2Deg;
+            float before = Side(), turned = 0f;
+            Hold(right: Vector2.right);
+            for (float until = Time.time + 1.5f; Time.time < until;) { yield return null; turned += Mathf.DeltaAngle(before, Side()); before = Side(); }
+            Hold();
+            Assert.That(turned, Is.InRange(120f, 260f), "holding the stick for 1.5 s should go about half way round");
+            yield return Seconds(0.5f);
+            float rest = Side();
+            yield return Seconds(1f);
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(rest, Side())), Is.LessThan(5f), "it should stay there");
             field.Match.SkipTo(1f);
             yield return Reach(GameStage.Results);
             yield return Seconds(1f);

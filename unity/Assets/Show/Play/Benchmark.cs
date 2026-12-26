@@ -82,7 +82,7 @@ namespace FrcRl.Show
             match.SkipTo(30.5f);
             yield return new WaitForSeconds(1.4f);
             yield return Picture(folder, "8 endgame");
-            yield return new WaitForSeconds(19f);
+            yield return HangTour(folder, game);
             yield return Picture(folder, "9 last seconds");
             game.SendMessage("Pause");
             yield return new WaitForSecondsRealtime(0.8f);
@@ -92,6 +92,29 @@ namespace FrcRl.Show
             yield return new WaitForSeconds(0.8f);
             yield return Picture(folder, "11 results");
             Application.Quit();
+        }
+
+        /// <summary>Hangs the player's robot and circles the hangar.</summary>
+        IEnumerator HangTour(string folder, PlayGame game)
+        {
+            Robot robot = game.Player;
+            var driver = FindAnyObjectByType<PlayerDriver>();
+            var view = FindAnyObjectByType<PlayCamera>();
+            driver.Take(null);
+            robot.Teleport(robot.Field.HangarFor(robot.Alliance).Point(1.7f, 2.4f), Quaternion.Euler(0f, 90f, 0f));
+            int shot = 0;
+            float turned = 0f;
+            for (float t = 0f; t < 19f; t += Time.deltaTime)
+            {
+                robot.Command = new RobotCommand { climb = ClimbCommand.Up };
+                bool turn = t > 6f && turned < 0.7f * shot;
+                view.Orbit = turn ? 1f : 0f;
+                if (turn) turned += Time.deltaTime;
+                else if (t > 6f + 2f * shot && shot < 5) yield return Picture(folder, $"8 hang {++shot}");
+                yield return null;
+            }
+            driver.Take(robot);
+            driver.Active = true;
         }
 
         IEnumerator Freezes(string folder)

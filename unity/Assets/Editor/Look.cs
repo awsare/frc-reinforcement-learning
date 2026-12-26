@@ -265,6 +265,21 @@ namespace FrcRl.EditorTools
             return m;
         }
 
+        static readonly Dictionary<Material, Material> seeThrough = new Dictionary<Material, Material>();
+
+        /// <summary>The same material made transparent, for walls that fade out in front of the camera.</summary>
+        public static Material SeeThrough(Material solid)
+        {
+            if (seeThrough.TryGetValue(solid, out Material m) && m != null) return m;
+            m = new Material(solid) { name = solid.name + " (fading)" };
+            m.SetFloat("_SurfaceType", 1f);
+            m.SetFloat("_BlendMode", 0f);
+            m.SetFloat("_AlphaCutoffEnable", 0f);
+            m.SetFloat("_EnableBlendModePreserveSpecularLighting", 0f); // or reflections and lights would stay at full strength
+            m.SetFloat("_TransparentCullMode", (float)CullMode.Back);
+            return seeThrough[solid] = Save(m);
+        }
+
         static Material Save(Material m)
         {
             HDMaterial.ValidateMaterial(m);

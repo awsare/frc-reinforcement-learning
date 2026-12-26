@@ -191,18 +191,26 @@ namespace FrcRl.EditorTools
         // The terminal face cuts the corner between these two points (blue end).
         const float TerminalX = 6.33f, TerminalZ = 2.0f;
 
-        /// <summary>Alliance wall and terminal, as separate objects so the follow camera can hide either one.</summary>
+        static CutawayWall Fading(GameObject visuals)
+        {
+            var wall = visuals.AddComponent<CutawayWall>();
+            Renderer[] parts = visuals.GetComponentsInChildren<Renderer>();
+            wall.FadeWith(parts, System.Array.ConvertAll(parts, r => Look.SeeThrough(r.sharedMaterial)));
+            return wall;
+        }
+
+        /// <summary>Alliance wall and terminal, as separate objects so the follow camera can see through either one.</summary>
         static void BuildEndWalls(Transform root, Matrix4x4 frame, Alliance side)
         {
             var wall = new PartBuilder($"{side} alliance wall") { Frame = frame };
             BuildAllianceWall(wall, side);
-            wall.Build(root, $"{side} alliance wall").AddComponent<CutawayWall>().Configure(
+            Fading(wall.Build(root, $"{side} alliance wall")).Configure(
                 frame.MultiplyPoint3x4(new Vector3(-F.HalfLength, 0f, 0f)), frame.MultiplyVector(Vector3.right));
 
             var terminal = new PartBuilder($"{side} terminal") { Frame = frame };
             BuildTerminal(terminal, side);
             Vector3 along = new Vector3(F.HalfLength - TerminalX, 0f, TerminalZ - F.HalfWidth).normalized;
-            terminal.Build(root, $"{side} terminal").AddComponent<CutawayWall>().Configure(
+            Fading(terminal.Build(root, $"{side} terminal")).Configure(
                 frame.MultiplyPoint3x4(new Vector3(-TerminalX, 0f, -F.HalfWidth)), frame.MultiplyVector(Vector3.Cross(along, Vector3.up)));
         }
 
