@@ -2,7 +2,9 @@
 
 Robots that taught themselves to play the 2022 FIRST Robotics Competition game, *Rapid React*, three against three. They learn by playing matches in a physics simulation built in Unity, and you can play with or against them in the included game.
 
-![A 3v3 match in the game](docs/images/match.jpg)
+![Six Einstein robots, the best trained level, scoring in a 3v3 match](docs/images/einstein-scoring.webp)
+
+*Six robots at the best trained level, Einstein, playing each other. Ten seconds at normal speed.*
 
 This is an unofficial fan project. It is not affiliated with or endorsed by FIRST®. FIRST®, the FIRST® Robotics Competition and *Rapid React* belong to their owners.
 
@@ -36,9 +38,12 @@ Two alliances of three robots collect cargo (balls), shoot them into a central h
 
 | | |
 |---|---|
-| ![Main menu](docs/images/menu.jpg)<br>Main menu | ![Match setup](docs/images/setup.jpg)<br>Match setup, with a defense robot switch for each team |
-| ![Climbing](docs/images/climb.jpg)<br>Climbing in the last 30 seconds | ![Traversal rung](docs/images/traversal.jpg)<br>Hanging from the traversal rung |
-| ![Results](docs/images/results.jpg)<br>Results | ![Match](docs/images/match.jpg)<br>Following your robot |
+| ![Following a robot](docs/images/follow.jpg)<br>The game's follow camera | ![At floor level](docs/images/floor.jpg)<br>Shots in the air, from the floor |
+| ![Above the hub](docs/images/hub.jpg)<br>Looking down on the hub | ![Contact](docs/images/contact.jpg)<br>Two robots bumper to bumper |
+| ![From the corner](docs/images/corner.jpg)<br>From the corner of the field | ![Overhead](docs/images/overhead.jpg)<br>The whole field from above |
+| ![Hangar](docs/images/hangar.jpg)<br>Climbing in the last seconds | ![Main menu](docs/images/menu.jpg)<br>Main menu |
+
+The match pictures show a trained team in blue against the scripted team in red. Except for the first, they use a free camera that isn't in the game.
 
 ## Simulation and training details
 
