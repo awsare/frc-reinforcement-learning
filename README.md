@@ -38,12 +38,12 @@ Two alliances of three robots collect cargo (balls), shoot them into a central h
 
 | | |
 |---|---|
-| ![Following a robot](docs/images/follow.jpg)<br>The game's follow camera | ![At floor level](docs/images/floor.jpg)<br>Shots in the air, from the floor |
-| ![Above the hub](docs/images/hub.jpg)<br>Looking down on the hub | ![Contact](docs/images/contact.jpg)<br>Two robots bumper to bumper |
-| ![From the corner](docs/images/corner.jpg)<br>From the corner of the field | ![Overhead](docs/images/overhead.jpg)<br>The whole field from above |
-| ![Hangar](docs/images/hangar.jpg)<br>Climbing in the last seconds | ![Main menu](docs/images/menu.jpg)<br>Main menu |
+| ![Collecting](docs/images/collecting.jpg)<br>Collecting cargo near the hub, with a shot lined up | ![Scoring](docs/images/scoring.jpg)<br>Shooting between two opponents |
+| ![Pushing](docs/images/pushing.jpg)<br>Robots pushing for position | ![Foul](docs/images/foul.jpg)<br>A launch pad foul, from the broadcast camera |
+| ![Driver station](docs/images/driver-station.jpg)<br>The driver station camera | ![Climbing](docs/images/climbing.jpg)<br>Climbing with 14 seconds left |
+| ![Hanging](docs/images/hanging.jpg)<br>Looking around the hangar during a climb | ![Main menu](docs/images/menu.jpg)<br>Main menu |
 
-The match pictures show a trained team in blue against the scripted team in red. Except for the first, they use a free camera that isn't in the game.
+The match pictures show a trained team in blue against the scripted team in red.
 
 ## Simulation and training details
 
