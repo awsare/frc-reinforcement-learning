@@ -113,6 +113,47 @@ namespace FrcRl
             return true;
         }
 
+        /// <summary>
+        /// For a robot that something else drives: the command that keeps a loaded opponent within reach from scoring.
+        /// False while there is none, and the robot is free to score. Shows a defense robot how it is done.
+        /// </summary>
+        public bool DefendWithin(float reach, out RobotCommand command)
+        {
+            Prepare();
+            command = default;
+            if (!field.Match.RobotsEnabled || climber.State != ClimbState.Idle) return false;
+            bool leaving = IsHangarProtected && field.HangarFor(Opponent).Contains(Here, 1.2f);
+            if (!leaving && Now >= backOffUntil)
+            {
+                PickMark();
+                bool loaded = false;
+                if (mark) foreach (Cargo c in mark.Held) if (c.Alliance == mark.Alliance) loaded = true;
+                float limit = holdingBack ? reach + 1.5f : reach;
+                holdingBack = loaded && Vector3.ProjectOnPlane(Local(mark) - Here, Vector3.up).magnitude < limit;
+                if (!holdingBack) return false;
+            }
+            BotRole usual = role;
+            role = BotRole.Defender;
+            command = leaving || IsPinning() ? Decide() : AvoidGettingStuck(Defend());
+            role = usual;
+            return true;
+        }
+
+        /// <summary>
+        /// For a robot that something else drives: the command that backs it away from an opponent it is about to be called
+        /// for pinning. False while there is no such danger.
+        /// </summary>
+        public bool LetGo(out RobotCommand command)
+        {
+            Prepare();
+            command = default;
+            if (!field.Match.RobotsEnabled || climber.State != ClimbState.Idle || !IsPinning()) return false;
+            command = BackOff();
+            return true;
+        }
+
+        bool holdingBack;
+
         RobotCommand Decide()
         {
             if (!field.Match.RobotsEnabled) return default;

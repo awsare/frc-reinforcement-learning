@@ -43,3 +43,4 @@ MonoBehaviour:
     duel: {fileID: 0}
     sure: 0
     share: 0
+  defender: {fileID: 5022602860645237092, guid: b3dc76befceeab1418342da83e891d2e, type: 3}

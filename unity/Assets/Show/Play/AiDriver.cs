@@ -26,11 +26,12 @@ namespace FrcRl.Show
 
         public void Play(Robot robot, AiLevels.Level level, bool duel) => Play(robot, level.Model(duel), level.sure, level.share);
 
-        /// <summary>The robot trained to hold the opponents back. It leaves its partners first pick of the cargo.</summary>
+        /// <summary>The robot trained to hold the opponents back. It leaves its partners first pick of the cargo, and lets go
+        /// of opponents before a pin is called.</summary>
         public void Defend(Robot robot, ModelAsset model)
         {
             Play(robot, model, true, true);
-            robot.Defends = true;
+            robot.Defends = robot.GetComponent<RobotAgent>().AvoidPins = true;
         }
 
         void Play(Robot robot, ModelAsset model, bool sure, bool share)
@@ -54,7 +55,7 @@ namespace FrcRl.Show
         {
             var agent = robot.GetComponent<RobotAgent>();
             trained.Remove(agent);
-            agent.enabled = false;
+            agent.enabled = agent.AvoidPins = false;
             robot.PlayedByPolicy = robot.Defends = false;
             robot.Driver.enabled = false;
             robot.Command = default;

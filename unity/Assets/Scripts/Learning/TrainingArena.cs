@@ -108,6 +108,7 @@ namespace FrcRl
                 var other = new Lineup { robots = robots, model = who < 0.6 ? strong : weaker, scripted = who > 0.8, defends = both };
                 bool blue = random.Next(2) == 0;
                 TrainingMatch match = AddField(blue ? own : other, blue ? other : own, random.Next(), Mathf.Max(10f, full * (i + (float)random.NextDouble()) / count));
+                foreach (RobotAgent agent in match.Agents) agent.AvoidPins = agent.Robot.Defends;
                 match.StatsName = (duel ? "Defense 1v1" : both ? "Two defenders" : "Defense") + (who < 0.6 ? "" : who < 0.8 ? " against a weaker team" : " against scripts");
             }
         }

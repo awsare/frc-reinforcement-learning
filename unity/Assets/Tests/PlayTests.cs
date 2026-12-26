@@ -316,6 +316,7 @@ namespace FrcRl.Tests
             Assert.That(game.Player.Defends, Is.False);
             foreach (Robot r in field.Robots)
                 if (r != game.Player) Assert.That(r.GetComponent<Unity.MLAgents.Policies.BehaviorParameters>().Model == levels.Defender, Is.EqualTo(r.Defends), r.name);
+            foreach (Robot r in field.Robots) Assert.That(r.GetComponent<RobotAgent>().AvoidPins, Is.EqualTo(r.Defends), r.name);
         }
 
         [UnityTest]

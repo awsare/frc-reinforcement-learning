@@ -115,6 +115,9 @@ if __name__ == "__main__":
     parser.add_argument("--best", action="store_true", help="robots always take the action they rate best, instead of choosing with some chance as in training")
     parser.add_argument("--defender", help="the last robot is a defense robot, as run:steps")
     parser.add_argument("--red-defender", help="the same for the opponents")
+    parser.add_argument("--avoid-pins", action="store_true", help="defense robots back off just before they would be called for pinning, as in the game")
+    parser.add_argument("--teacher", type=float, default=0, help="the last robot plays the scripted defense while a loaded opponent is within this many meters")
+    parser.add_argument("--examples", type=Path, help="with --teacher, a folder to record that robot in, for copy_defender.py")
     parser.add_argument("--results", type=Path, default=ROOT / "results")
     parser.add_argument("--project", type=Path, default=ROOT / "unity")
     parser.add_argument("--unity", type=Path, default=UNITY)
@@ -135,15 +138,17 @@ if __name__ == "__main__":
     defender, red_defender = one(o.defender), one(o.red_defender)
     copy({**players, **opponent, **defender, **red_defender}, o.project / "Assets" / "Resources" / "Generations")
 
+    if o.examples:
+        o.examples.mkdir(parents=True, exist_ok=True)
     folder = (o.results / o.run).resolve()
-    name = "generations" + (f"_{o.matches}" if o.steps or o.against or o.best or o.share or o.share_both or o.hang_in_time or o.shot_check or defender or red_defender or o.seed != 1 else "") + "".join(f"_{step / 1e6:g}M" for step in o.steps or []) + (f"_seed{o.seed}" if o.seed != 1 else "") + (f"_against_{next(iter(opponent))}" if opponent else "") + ("_best" if o.best else "") + ("_shareboth" if o.share_both else "_share" if o.share else "") + ("_hang" if o.hang_in_time else "") + (f"_check{o.shot_check:g}" if o.shot_check else "") + "".join(f"_defended_by_{d}" for d in defender) + "".join(f"_against_defender_{d}" for d in red_defender)
+    name = "generations" + (f"_{o.matches}" if o.steps or o.against or o.best or o.share or o.share_both or o.hang_in_time or o.shot_check or defender or red_defender or o.teacher or o.seed != 1 else "") + "".join(f"_{step / 1e6:g}M" for step in o.steps or []) + (f"_seed{o.seed}" if o.seed != 1 else "") + (f"_against_{next(iter(opponent))}" if opponent else "") + ("_best" if o.best else "") + ("_shareboth" if o.share_both else "_share" if o.share else "") + ("_hang" if o.hang_in_time else "") + (f"_check{o.shot_check:g}" if o.shot_check else "") + ("_nopins" if o.avoid_pins else "") + (f"_teacher{o.teacher:g}" if o.teacher else "") + "".join(f"_defended_by_{d}" for d in defender) + "".join(f"_against_defender_{d}" for d in red_defender)
     out, log = folder / f"{name}.csv", folder / "report.log"
     out.unlink(missing_ok=True)
     subprocess.run([str(o.unity), "-batchmode", "-nographics", "-projectPath", str(o.project.resolve()), "-runTests",
                     "-testPlatform", "PlayMode", "-testFilter", "FrcRl.Tests.GenerationReport", "-testResults",
                     str(folder / "report.xml"), "-logFile", str(log)],
                    env={**os.environ, "FRC_REPORT": str(out), "FRC_REPORT_MATCHES": o.matches,
-                        "FRC_REPORT_DEFENDER": next(iter(defender), ""), "FRC_REPORT_RED_DEFENDER": next(iter(red_defender), ""), "FRC_REPORT_PLAYERS": ",".join(players), "FRC_REPORT_OPPONENT": next(iter(opponent), ""), "FRC_REPORT_BEST": "1" if o.best else "", "FRC_REPORT_SEED": str(o.seed), "FRC_REPORT_SHOT_CHECK": str(o.shot_check), "FRC_REPORT_HANG": "1" if o.hang_in_time else "", "FRC_REPORT_SHARE": "both" if o.share_both else "1" if o.share else "", "FRC_REPORT_SKIP_SCRIPTS": "1" if o.skip_scripts else ""})
+                        "FRC_REPORT_AVOID_PINS": "1" if o.avoid_pins else "", "FRC_REPORT_TEACHER": str(o.teacher), "FRC_REPORT_EXAMPLES": str(o.examples.resolve()) if o.examples else "", "FRC_REPORT_DEFENDER": next(iter(defender), ""), "FRC_REPORT_RED_DEFENDER": next(iter(red_defender), ""), "FRC_REPORT_PLAYERS": ",".join(players), "FRC_REPORT_OPPONENT": next(iter(opponent), ""), "FRC_REPORT_BEST": "1" if o.best else "", "FRC_REPORT_SEED": str(o.seed), "FRC_REPORT_SHOT_CHECK": str(o.shot_check), "FRC_REPORT_HANG": "1" if o.hang_in_time else "", "FRC_REPORT_SHARE": "both" if o.share_both else "1" if o.share else "", "FRC_REPORT_SKIP_SCRIPTS": "1" if o.skip_scripts else ""})
     if not out.exists():
         raise SystemExit(f"Unity did not finish the report. See {log}")
     show(out, contested="v0" not in o.matches)

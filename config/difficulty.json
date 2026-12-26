@@ -1,4 +1,5 @@
 {
+  "defender": "defense4/Robot-1499955",
   "levels": [
     { "name": "Rookie", "about": "Trained alone for 2.2 million steps. Has just learned to aim, and misses a lot.", "team": "solo/Robot-2249958", "duel": "", "sure": false, "share": true },
     { "name": "Regional", "about": "After 1 million steps of real matches. Scores from close by and gives away fouls.", "team": "3v3_scripted2/Robot-999989", "duel": "", "sure": false, "share": true },

@@ -287,6 +287,7 @@ namespace FrcRl.Tests
                     Assert.That(learns, Is.EqualTo(a.Robot.Defends), "only the defender learns");
                     if (learns) Assert.That(behavior.TeamId, Is.EqualTo(0));
                     Assert.That(a.ShareCargo, Is.True);
+                    Assert.That(a.AvoidPins, Is.EqualTo(a.Robot.Defends));
                 }
             }
             Assert.That(arena.Matches.Count(m => m.Field.Robots.Count == 2), Is.EqualTo(4), "as many duels as asked for");

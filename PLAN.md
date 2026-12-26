@@ -290,6 +290,30 @@ The cost: Rookie and Regional robots follow balls into the opponents' hangar mor
 - **No clear defense or fixed roles.**
 - **Lock-ups between trained teams:** without cargo sharing, a few matches got stuck in shoving, and one gave away 424 points in pinning fouls. With sharing on for both teams, as in the game, the most in 64 matches was 28.
 
+### The defense robot
+
+An optional robot, off by default, that replaces one robot of a team. The robots above are unchanged. Reward: minus every point the opponents gain (fouls included), plus a quarter of its own points.
+
+| Run | What was tried | Result |
+|---|---|---|
+| `defense`, 1.5M steps | Start from Einstein, let it find out | Failed. Hardly ever touched an opponent |
+| `defense2`, 2M steps | No credit for its own points, mostly 1v1 | Failed. Stopped scoring, still did not defend |
+| `defense_copy` | Copy 256 recorded matches of Einstein with the scripted defense taking over within 5 m of a loaded opponent | Defends, but gives away 30 points a match in fouls |
+| `defense3`, 2.5M steps | Train on from the copy, reminders of the examples fade out by 1M | Better in 1v1, but still 23 points a match for pinning in 3v3 |
+| `defense4`, 1.5M steps | Same, with a rule that backs it away just before a pin is called | **Used in the game** |
+
+New layouts, not used to choose it. "Without" is the same match with one more Einstein instead:
+
+| | Own points, without / with | Opponents' points, without / with | Foul points given, without / with | Wins, without / with |
+|---|---|---|---|---|
+| 3v3 against Einstein, 128 matches | 225 / 193 | 222 / **205** | 4.7 / 5.2 | 73.5 / 41 |
+| 3v3 against the scripts, 64 matches | 193 / 160 | 168 / **149** | 1.9 / 7.5 | 62 / 45 |
+| 1v1 against Einstein, 64 matches | 108 / 44 | 113 / **63** | 0.2 / 1.1 | 28 / 4 |
+
+- **It defends, but does not pay off:** it takes 17 to 19 points from the opponents in 3v3 and costs its own team about 32.
+- **Not all learned:** the style began as a copy of the scripted defender, and letting go before a pin is a rule.
+- **Repeat it:** the commands are at the top of `config/defense.yaml` and `config/defense2.yaml`. `training/defense_graph.py` draws `results/defense.html`.
+
 ## 5. Finding strategies
 - **Metrics:** points, cycle time, hang start time and rung, accuracy, opposing cargo held, contact time, fouls drawn and committed.
 - **Role-splitting:** does one robot consistently defend while two score?
@@ -324,6 +348,7 @@ The cost: Rookie and Regional robots follow balls into the opponents' hangar mor
 | Matches | 3v3 with two AI teammates, 1v1, solo practice, or watching the AI |
 | Controls | Controller, or keyboard and mouse. Hold to auto-aim; shots wait until the robot is lined up |
 | Difficulty | Saved training generations, set in `config/difficulty.json`. The harder levels always play their best move. Trained partners share out loose cargo, and leave you the balls nearest your robot |
+| Defense robot | A switch per alliance in 3v3 and Watch the AI, and one for your 1v1 opponent. Off by default |
 | Cameras | Behind the robot (pulls back when you drive toward it, so the floor behind you stays in view), driver station, broadcast |
 | Display | Arcade sports style: glowing score pods with a tag per robot (balls held, or points for its rung), robot card, map, and a menu with your robot on a turning stage |
 | Arena | High Definition Render Pipeline, live scoreboards, light show, sparks and confetti. About 2,900 people in the stands who sit, clap and jump up on their own, plus drivers, referees and field crew |

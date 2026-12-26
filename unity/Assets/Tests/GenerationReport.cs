@@ -84,6 +84,22 @@ namespace FrcRl.Tests
                         agent.HangInTime = hangInTime && agent.Robot.Alliance == Alliance.Blue;
                         if (agent.Robot.Alliance == Alliance.Blue) agent.ShotCheck = shotCheck;
                     }
+                    // The teacher for a defense robot: the generation, with the scripted defense taking over near loaded opponents.
+                    if (float.TryParse(Environment.GetEnvironmentVariable("FRC_REPORT_TEACHER"), NumberStyles.Float, CultureInfo.InvariantCulture, out float reach) && reach > 0f)
+                    {
+                        Robot last = field.Field.Robots.Last(r => r.Alliance == Alliance.Blue);
+                        last.Defends = true;
+                        last.GetComponent<RobotAgent>().DefendWithin = reach;
+                        string examples = Environment.GetEnvironmentVariable("FRC_REPORT_EXAMPLES"); // a folder to record them in
+                        if (!string.IsNullOrEmpty(examples))
+                        {
+                            var file = new BinaryWriter(File.Create(Path.Combine(examples, $"{blue}v{red}_{(opponents.scripted ? "scripts" : "trained")}_{start}.bin")));
+                            last.GetComponent<RobotAgent>().Recorder = file;
+                            field.MatchFinished += _ => { last.GetComponent<RobotAgent>().Recorder = null; file.Dispose(); };
+                        }
+                    }
+                    if (Environment.GetEnvironmentVariable("FRC_REPORT_AVOID_PINS") == "1")
+                        foreach (Robot r in field.Field.Robots) if (r.Defends) r.GetComponent<RobotAgent>().AvoidPins = true;
                     var watch = new Watch(field.Field);
                     var fired = new Shots(field.Field);
                     watching.Add(watch);

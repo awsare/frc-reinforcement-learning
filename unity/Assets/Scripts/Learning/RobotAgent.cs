@@ -19,7 +19,10 @@ namespace FrcRl
         readonly float[] self = new float[RobotView.SelfSize];
         readonly float[] other = new float[RobotView.OtherSize];
         readonly float[] ball = new float[RobotView.CargoSize];
+        readonly float[] seen = new float[RobotView.SelfSize + RobotView.MaxOthers * RobotView.OtherSize + RobotView.MaxCargo * RobotView.CargoSize];
         Robot robot;
+        int shoved;
+        Vector2 shove;
 
         /// <summary>Sideways, forward and turning, then intake, shooter and climb choices.</summary>
         public static ActionSpec Actions => new ActionSpec(3, new[] { 2, 4, 3 });
@@ -51,6 +54,24 @@ namespace FrcRl
         /// </summary>
         public bool HangInTime { get; set; }
 
+        /// <summary>
+        /// The scripted defense takes over while a loaded opponent is within this many metres. 0 for never. Only for
+        /// recording examples that a defense robot learns from.
+        /// </summary>
+        public float DefendWithin { get; set; }
+
+        /// <summary>
+        /// The scripted driver backs the robot away just before it would be called for pinning, then hands it back. For
+        /// defense robots, which hold opponents up for a living.
+        /// </summary>
+        public bool AvoidPins { get; set; }
+
+        /// <summary>
+        /// Writes down what the robot sees and does at every decision, for training/copy_defender.py. While recording it is
+        /// shoved off course now and then, so that the examples also show how to recover. The shove itself is not written.
+        /// </summary>
+        public System.IO.BinaryWriter Recorder { get; set; }
+
         public Robot Robot => robot ? robot : robot = GetComponent<Robot>();
 
         public void Configure(BufferSensorComponent otherRobots, BufferSensorComponent looseCargo)
@@ -62,13 +83,23 @@ namespace FrcRl
         public override void CollectObservations(VectorSensor sensor)
         {
             RobotView.Self(Robot, self);
+            if (Recorder != null) System.Array.Clear(seen, 0, seen.Length);
+            int at = 0;
+            void See(float[] part, int most)
+            {
+                if (Recorder != null && at + part.Length <= most) part.CopyTo(seen, at);
+                at += part.Length;
+            }
+            See(self, seen.Length);
             sensor.AddObservation(self);
             foreach (Robot r in robot.Field.Robots)
             {
                 if (r == robot) continue;
                 RobotView.Other(robot, r, other);
                 others.AppendObservation(other);
+                See(other, seen.Length);
             }
+            at = RobotView.SelfSize + RobotView.MaxOthers * RobotView.OtherSize;
             CargoClaims claims = ShareCargo ? robot.Field.ClaimsFor(robot.Alliance) : null;
             foreach (Cargo c in robot.Field.Cargo)
             {
@@ -76,6 +107,7 @@ namespace FrcRl
                 if (claims != null && claims.Owner(c) is Robot owner && owner != robot) continue;
                 RobotView.Ball(robot, c, ball);
                 cargo.AppendObservation(ball);
+                See(ball, seen.Length);
             }
         }
 
@@ -112,6 +144,17 @@ namespace FrcRl
                 robot.Command = hang;
                 return;
             }
+            if (AvoidPins && Robot.Driver.LetGo(out RobotCommand away))
+            {
+                robot.Command = away;
+                return;
+            }
+            if (DefendWithin > 0f && Robot.Driver.DefendWithin(DefendWithin, out RobotCommand defense))
+            {
+                robot.Command = defense;
+                Record();
+                return;
+            }
             ActionSegment<float> move = actions.ContinuousActions;
             ActionSegment<int> choice = actions.DiscreteActions;
             Vector2 drive = Vector2.ClampMagnitude(new Vector2(move[0], move[1]), 1f) * Robot.Spec.maxSpeed;
@@ -124,6 +167,30 @@ namespace FrcRl
                 shooter = (ShooterAction)choice[ShooterBranch],
                 climb = (ClimbCommand)choice[ClimbBranch],
             };
+            Record();
+        }
+
+        void Record()
+        {
+            if (Recorder == null) return;
+            foreach (float v in seen) Recorder.Write(v);
+            RobotCommand c = robot.Command;
+            Vector3 own = Quaternion.Euler(0f, -robot.Body.rotation.eulerAngles.y, 0f) * new Vector3(c.velocity.x, 0f, c.velocity.y) / robot.Spec.maxSpeed;
+            Recorder.Write(own.x);
+            Recorder.Write(own.z);
+            Recorder.Write(Mathf.Clamp(c.yawRate / robot.Spec.maxYawRate, -1f, 1f));
+            Recorder.Write(c.intake ? 1f : 0f);
+            Recorder.Write((float)c.shooter);
+            Recorder.Write((float)c.climb);
+            if (shoved == 0 && Random.value < 0.03f)
+            {
+                shoved = Random.Range(3, 10);
+                shove = Random.insideUnitCircle * robot.Spec.maxSpeed;
+            }
+            if (shoved == 0 || c.climb != ClimbCommand.None) return;
+            shoved--;
+            c.velocity = shove;
+            robot.Command = c;
         }
 
         /// <summary>With no trainer and no trained model, the robot stands still.</summary>
