@@ -11,7 +11,7 @@ namespace FrcRl.Show
     /// </summary>
     class ScoreBar : VisualElement
     {
-        class Pod { public Plate plate; public Label score; public VisualElement tags; public int shown = -1; public float pop; public readonly List<Tag> robots = new List<Tag>(); }
+        class Pod { public Plate plate; public Label score, people; public VisualElement tags; public int shown = -1; public float pop; public readonly List<Tag> robots = new List<Tag>(); }
         class Tag { public Robot robot; public Plate plate; public BallSlot[] slots; public Label points; }
 
         const float Width = 860f, Middle = 236f, Side = 238f, High = 124f, Low = 100f, Hidden = 22f;
@@ -48,7 +48,15 @@ namespace FrcRl.Show
             p.score = Ui.Text(p.plate, "0", 82f, Color.white, false, TextAnchor.MiddleCenter).Use(Ui.Face.BlackItalic).Shadow(8f).Place(blue ? 14f : 20f, Hidden - 4f, Side - 34f, Low);
             p.tags = Ui.Box(this, true).Place(left + (blue ? 24f : 18f), Low + 10f, Side - 42f, 30f);
             p.tags.style.justifyContent = Justify.Center;
+            p.people = Ui.Text(this, "", 21f, Color.white, true, TextAnchor.MiddleCenter).Shadow(6f).Place(left - 60f, Low + 40f, Side + 120f, 28f);
+            p.people.enableRichText = false;
             return p;
+        }
+
+        /// <summary>Lists the people on each side under its robots.</summary>
+        public void NameRobots(Dictionary<Robot, string> names)
+        {
+            for (int i = 0; i < 2; i++) pods[i].people.text = string.Join("   ", names.Where(n => n.Key.Alliance == (Alliance)i).OrderBy(n => n.Key.Index).Select(n => n.Value));
         }
 
         public void Update(Robot player)

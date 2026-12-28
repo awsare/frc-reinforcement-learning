@@ -111,7 +111,7 @@ namespace FrcRl.Tests
         [UnityTest]
         public IEnumerator SoloIsOneRobotDrivenOnlyByThePlayer()
         {
-            yield return StartMatch(2);
+            yield return StartMatch(3);
             Assert.That(field.Robots, Has.Count.EqualTo(1));
             Robot me = game.Player;
             Assert.That(field.Robots[0], Is.EqualTo(me));
@@ -141,7 +141,7 @@ namespace FrcRl.Tests
         [UnityTest]
         public IEnumerator EveryButtonDoesItsJob()
         {
-            yield return StartMatch(2);
+            yield return StartMatch(3);
             Robot me = game.Player;
             foreach (Cargo c in field.Cargo) c.HoldInHub(field.Hub.transform.position);
             field.Hub.Clear();
@@ -179,7 +179,7 @@ namespace FrcRl.Tests
         [UnityTest]
         public IEnumerator HoldingAimLinesUpAndOnlyThenShoots()
         {
-            yield return StartMatch(2);
+            yield return StartMatch(3);
             Robot me = game.Player;
             foreach (Cargo c in field.Cargo) c.HoldInHub(field.Hub.transform.position);
             field.Hub.Clear();
@@ -315,7 +315,7 @@ namespace FrcRl.Tests
             Assert.That(stage.GetComponentsInChildren<Rigidbody>(true), Is.Empty);
             Assert.That(stage.GetComponentsInChildren<Robot>(true), Is.Empty);
             string main = game.Menu.Title;
-            foreach (int row in new[] { 0, 1, 2, 3, 4, 5 })
+            foreach (int row in new[] { 0, 1, 2, 3, 4, 5, 6 })
             {
                 for (int i = 0; i < row; i++) yield return Press(GamepadButton.DpadDown);
                 yield return Press(GamepadButton.South);
@@ -323,7 +323,7 @@ namespace FrcRl.Tests
                 yield return Press(GamepadButton.East);
                 Assert.That(game.Menu.Title, Is.EqualTo(main), $"back should leave the page of row {row}");
             }
-            yield return StartMatch(2);
+            yield return StartMatch(3);
             stage = Object.FindAnyObjectByType<Showroom>();
             Assert.That(stage.Open, Is.False);
             Assert.That(SoundBooth.FieldLevel, Is.EqualTo(1f));
@@ -333,7 +333,7 @@ namespace FrcRl.Tests
         [UnityTest]
         public IEnumerator TheFollowCameraShowsTheFloorBehindTheRobot()
         {
-            yield return StartMatch(2);
+            yield return StartMatch(3);
             Robot me = game.Player;
             Camera view = Camera.main;
             foreach (Vector3 spot in new[] { new Vector3(-3f, 0f, 1f), new Vector3(-5.2f, 0f, -1.5f), new Vector3(-7.4f, 0f, 0.5f), new Vector3(1f, 0f, -3.2f), new Vector3(6f, 0f, 1.5f) })
@@ -386,7 +386,7 @@ namespace FrcRl.Tests
         [UnityTest]
         public IEnumerator WatchingHasNoPlayer()
         {
-            yield return StartMatch(3);
+            yield return StartMatch(4);
             Assert.That(game.Player, Is.Null);
             Assert.That(field.Robots, Has.Count.EqualTo(6));
             Assert.That(field.Robots.All(r => r.Driver.enabled || r.PlayedByPolicy), Is.True);
@@ -397,7 +397,7 @@ namespace FrcRl.Tests
         public IEnumerator TheAnnouncerLeavesQuietStretches()
         {
             PlayOptions.Teammates = PlayOptions.Opponents = 3;
-            yield return StartMatch(3);
+            yield return StartMatch(4);
             var announcer = Object.FindAnyObjectByType<Announcer>();
             if (announcer.Lines.Count == 0) Assert.Ignore("The announcer has not been recorded");
             var calls = new List<(string key, float start, float end)>();

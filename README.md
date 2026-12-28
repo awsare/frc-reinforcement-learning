@@ -174,6 +174,22 @@ The built game is not in this repository, so you run it from Unity or build it o
 
 If it stutters, lower **Graphics** in the settings.
 
+### Play online
+
+One to six people can play a 3v3, on either alliance, or two people a 1v1. AI robots take the empty spots. Robots that people drive have a name above them, and AI robots do not. You do not see your own name.
+
+1. One player chooses **Play online > Host a game** and sends the code to the others.
+2. They choose **Play online > Join a game** and type or paste it.
+3. In the lobby, everyone picks a robot. The host sets the match type and AI levels, and starts.
+
+- **Who should host:** whoever has the fastest computer, because it runs the whole match. The host also has no delay.
+- **Everyone needs the same version of the game.** The game says so if they differ.
+- **If someone leaves,** the AI drives their robot. They get it back by joining again with the same name and code. If the host leaves, the game ends for everyone.
+- **On one network, without internet,** set **Host for** to *Same network*. The code is then the host's address, and Windows may ask the host to allow the game through its firewall.
+- **The menu does not stop an online match.**
+
+Internet codes use [Unity Relay](https://unity.com/products/relay), so players sign in without an account and do not see each other's addresses. If you build your own version, link it to your own Unity cloud project with Relay turned on (**Edit > Project Settings > Services**).
+
 ### Controls
 
 | Action | Xbox | PlayStation | Keyboard and mouse |

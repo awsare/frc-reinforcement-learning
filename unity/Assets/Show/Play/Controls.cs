@@ -26,6 +26,9 @@ namespace FrcRl.Show
         public bool OnGamepad { get; private set; }
         public Gamepad Pad { get; private set; }
 
+        /// <summary>True while the keyboard is writing words. Then only Enter and Escape mean anything else.</summary>
+        public bool Typing { get; set; }
+
         float repeatAt;
         bool waitSouth, waitEast;
         Vector2Int held;
@@ -65,7 +68,13 @@ namespace FrcRl.Show
                 way = Pad.dpad.ReadValue() + left;
                 if (left.magnitude > 0.2f || right.magnitude > 0.2f || Aim || Upper || Lower || Intake || Eject || ClimbUp || ClimbLow || View || Pause || Pad.dpad.IsPressed()) OnGamepad = true;
             }
-            if (k != null)
+            if (k != null && Typing)
+            {
+                Select |= k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame;
+                Back |= k.escapeKey.wasPressedThisFrame;
+                if (k.anyKey.wasPressedThisFrame) OnGamepad = false;
+            }
+            else if (k != null)
             {
                 Vector2 keys = new Vector2(Axis(k.dKey.isPressed, k.aKey.isPressed), Axis(k.wKey.isPressed, k.sKey.isPressed));
                 if (keys != Vector2.zero) Move = keys.normalized;

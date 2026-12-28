@@ -14,6 +14,8 @@ namespace FrcRl.Show
         /// <summary>True while the player holds aim and the robot is lined up.</summary>
         public bool LinedUp { get; private set; }
         public bool Active { get; set; }
+        /// <summary>For trials without a person: something else gives the robot its commands.</summary>
+        public bool Autopilot { get; set; }
 
         public void Take(Robot robot)
         {
@@ -24,6 +26,7 @@ namespace FrcRl.Show
         public void Drive(Controls c)
         {
             if (Robot == null) return;
+            if (Autopilot) return;
             if (!Active) { Robot.Command = default; return; }
             Camera view = Camera.main;
             Vector3 right = view ? view.transform.right : Vector3.right;
@@ -53,6 +56,12 @@ namespace FrcRl.Show
             if (c.ClimbUp) command.climb = ClimbCommand.Up;
             else if (c.ClimbLow) command.climb = ClimbCommand.Low;
             Robot.Command = command;
+        }
+
+        /// <summary>Takes the hands off the controls, for a menu during a match that goes on.</summary>
+        public void LetGo()
+        {
+            if (Robot != null && !Autopilot) Robot.Command = default;
         }
 
         /// <summary>Shakes the controller. Fades out by itself.</summary>

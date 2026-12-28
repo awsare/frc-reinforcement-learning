@@ -20,7 +20,9 @@ namespace FrcRl.Online
         const int Repeats = 8;              // every command is sent this many times in case packets get lost
         const int MostAhead = 45;           // steps past the last snapshot, after which the copy waits
         const float SpareSteps = 1f;        // how early the commands should arrive, at worst
-        const float Glide = 0.09f;          // seconds for a correction to mostly fade
+        // Seconds for a correction to mostly fade. Other robots change direction in ways this copy cannot foresee, so their
+        // corrections are larger and look better slower.
+        const float Glide = 0.09f, OtherGlide = 0.16f;
         const float JumpDistance = 1.5f, JumpAngle = 100f;
         const int MarginSamples = 40;       // about the last second and a half
 
@@ -271,10 +273,11 @@ namespace FrcRl.Online
 
         void Draw(float dt)
         {
-            float keep = Mathf.Exp(-dt / Glide);
+            float keepMine = Mathf.Exp(-dt / Glide), keepOther = Mathf.Exp(-dt / OtherGlide);
             foreach (Body b in bodies)
             {
                 if (!b.Loose) continue;
+                float keep = b.ball != null || mine && b.rigid == mine.Body ? keepMine : keepOther;
                 b.slip *= keep;
                 b.turn = Quaternion.Slerp(Quaternion.identity, b.turn, keep);
                 if (b.slip.sqrMagnitude < 1e-8f) b.slip = Vector3.zero;

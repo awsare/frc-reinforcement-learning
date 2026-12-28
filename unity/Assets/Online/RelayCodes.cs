@@ -42,6 +42,7 @@ namespace FrcRl.Online
             {
                 await SignIn();
                 Allocation room = await RelayService.Instance.CreateAllocationAsync(guests);
+                Debug.Log("Relay server in " + room.Region);
                 string code = await RelayService.Instance.GetJoinCodeAsync(room.AllocationId);
                 RelayServerEndpoint server = room.ServerEndpoints.First(e => e.ConnectionType == Secure);
                 return (TransportLink.Host(new RelayServerData(server.Host, (ushort)server.Port, room.AllocationIdBytes, room.ConnectionData, room.ConnectionData, room.Key, server.Secure)), code);

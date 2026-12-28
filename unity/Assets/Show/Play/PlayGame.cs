@@ -14,7 +14,7 @@ namespace FrcRl.Show
     /// <summary>Runs the game around the match: menu, introductions, countdown, pause and results.</summary>
     [DefaultExecutionOrder(50)]
     [RequireComponent(typeof(UIDocument))]
-    public class PlayGame : MonoBehaviour
+    public partial class PlayGame : MonoBehaviour
     {
         [SerializeField] Field field;
         [SerializeField] PlayCamera view;
@@ -51,7 +51,8 @@ namespace FrcRl.Show
         {
             PlayOptions.Load(levels.Count);
             PlayOptions.ApplySound();
-            ShowStage(!startAtOnce);
+            bool online = JoinSession();
+            ShowStage(!startAtOnce && !online);
             Time.timeScale = 1f;
             AudioListener.pause = false;
             VisualElement root = GetComponent<UIDocument>().rootVisualElement;
@@ -62,7 +63,8 @@ namespace FrcRl.Show
             field.CargoScored += Scored;
             field.Match.FoulCalled += Foul;
             StartCoroutine(FadeIn());
-            if (startAtOnce) StartCoroutine(BeginMatch());
+            if (online) StartCoroutine(BeginOnline());
+            else if (startAtOnce) StartCoroutine(BeginMatch());
             else ShowMain();
             startAtOnce = false;
         }
@@ -94,6 +96,7 @@ namespace FrcRl.Show
         {
             Time.timeScale = 1f;
             AudioListener.pause = false;
+            LeaveSession();
         }
 
         IEnumerator FadeIn()
@@ -113,7 +116,9 @@ namespace FrcRl.Show
             // The best robots play behind the menu.
             field.ResetField();
             foreach (Robot r in field.Robots) ai.Play(r, levels[levels.Count - 1], false);
-            MainMenu();
+            if (session != null) ShowLobby();
+            else if (notice != null) ShowNotice();
+            else MainMenu();
         }
 
         void MainMenu()
@@ -121,6 +126,7 @@ namespace FrcRl.Show
             menu.Begin("RAPID REACT", "Championship finals", null)
                 .Button("Play 3v3", "You and two AI teammates against three AI robots.", () => SetupMenu(MatchKind.Team))
                 .Button("Play 1v1", "Just you and one AI robot.", () => SetupMenu(MatchKind.Duel))
+                .Button("Play online", "Up to six friends on either alliance. AI robots fill the empty spots.", OnlineMenu)
                 .Button("Solo practice", "The whole field to yourself. Score as much as you can.", () => SetupMenu(MatchKind.Solo))
                 .Button("Watch the AI", "Sit back and watch six AI robots play.", () => SetupMenu(MatchKind.Watch))
                 .Button("Controls", "What every button does.", ControlsMenu)
@@ -231,6 +237,7 @@ namespace FrcRl.Show
 
         void Pause()
         {
+            if (session != null) { PauseOnline(); return; }
             Stage = GameStage.Paused;
             Time.timeScale = 0f;
             AudioListener.pause = true;
@@ -266,7 +273,8 @@ namespace FrcRl.Show
             bool solo = PlayOptions.Kind == MatchKind.Solo;
             Alliance side = PlayOptions.Side;
             string heading = solo ? $"{m.Total(side)} POINTS" : blue == red ? "TIE" : Player == null ? blue > red ? "BLUE WINS" : "RED WINS" : (blue > red) == (side == Alliance.Blue) ? "YOU WIN" : "YOU LOSE";
-            menu.Begin(heading, solo ? "Solo practice" : $"Blue {blue}, red {red}", () => Leave(false))
+            if (session != null) OnlineResults(heading);
+            else menu.Begin(heading, solo ? "Solo practice" : $"Blue {blue}, red {red}", () => Leave(false))
                 .Button(Player == null ? "Watch another" : "Play again", "Same settings, new layout.", () => Leave(true))
                 .Button("Change setup", "", () => SetupMenu(PlayOptions.Kind))
                 .Button("Main menu", "", () => Leave(false));
@@ -366,9 +374,30 @@ namespace FrcRl.Show
             }
             field.ResetField();
             field.enabled = false; // the clock and the robots wait for the countdown
+            Board(mine);
+            announcer.Solo = kind == MatchKind.Solo;
+
+            Ui.Show(display.Root, false);
+            view.Target = null;
+            StartCoroutine(PrepareRobots(mine, kind == MatchKind.Duel));
+            yield return Speak(Welcome(kind), 1.5f);
+            view.Target = watched;
+            Ui.Show(display.Root, true);
+            if (kind == MatchKind.Team || kind == MatchKind.Duel) yield return Speak("intro." + watched.GetComponent<RobotLook>().Nickname, 0.5f);
+            float go = Time.time + CountdownLength;
+            yield return CountDown(() => go - Time.time);
+            field.enabled = true;
+            foreach (Robot r in field.Robots) if (r != mine && !r.PlayedByPolicy) ai.Script(r);
+            Play();
+        }
+
+        static string Welcome(MatchKind kind) => kind switch { MatchKind.Duel => "welcome duel", MatchKind.Solo => "welcome solo", _ => "welcome" };
+
+        /// <summary>Puts the player in a robot, or in the stands, before a match.</summary>
+        void Board(Robot mine)
+        {
             driver.Take(mine);
             watched = mine ? mine : field.Robots[0];
-            announcer.Solo = kind == MatchKind.Solo;
             show.Loud = announcer.Live = true;
             if (mine)
             {
@@ -376,28 +405,33 @@ namespace FrcRl.Show
                 mine.PickedUp += (_, __) => driver.Shake(0.1f, 0.35f);
                 mine.GetComponent<RobotSound>().Hit += (_, __, ___, strength) => { driver.Shake(strength * 0.9f, strength * 0.5f); view.Shake(strength); };
             }
+        }
 
-            Ui.Show(display.Root, false);
-            view.Target = null;
-            StartCoroutine(PrepareRobots(mine, kind == MatchKind.Duel));
-            yield return Speak(kind switch { MatchKind.Duel => "welcome duel", MatchKind.Solo => "welcome solo", _ => "welcome" }, 1.5f);
-            view.Target = watched;
-            Ui.Show(display.Root, true);
-            if (kind == MatchKind.Team || kind == MatchKind.Duel) yield return Speak("intro." + watched.GetComponent<RobotLook>().Nickname, 0.5f);
+        AnnouncerLines.Line Countdown => announcer.Lines != null && announcer.Lines.Has("countdown") && Announcer.Amount != Talk.Off ? announcer.Lines.All.First(l => l.key == "countdown") : default;
+        float[] Beats => Countdown.beats is { Length: 4 } beats ? beats : defaultBeats;
+        /// <summary>Seconds from the first word of the countdown to the start.</summary>
+        float CountdownLength => Beats[3];
 
-            AnnouncerLines.Line line = announcer.SayNow("countdown");
-            float[] beats = line.beats != null && line.beats.Length == 4 ? line.beats : defaultBeats;
-            float start = Time.time;
+        /// <summary>3, 2, 1, so that it ends when there are no seconds left. Anyone who is late joins in where it is.</summary>
+        IEnumerator CountDown(Func<float> left)
+        {
+            float[] beats = Beats;
+            while (left() > beats[3]) yield return null;
+            if (left() > beats[3] - 0.3f) announcer.SayNow("countdown");
             for (int i = 0; i < 4; i++)
             {
-                while (Time.time < start + beats[i]) yield return null;
+                while (left() > beats[3] - beats[i]) yield return null;
                 if (i == 3) break;
+                if (left() < beats[3] - beats[i + 1]) continue;
                 display.Count((3 - i).ToString());
-                if (line.clip == null) show.Booth.Count();
+                if (Countdown.clip == null) show.Booth.Count();
             }
-            field.enabled = true;
+        }
+
+        /// <summary>The start itself.</summary>
+        void Play()
+        {
             driver.Active = true;
-            foreach (Robot r in field.Robots) if (r != mine && !r.PlayedByPolicy) ai.Script(r);
             show.Booth.StartHorn();
             display.Count("GO!", "", 0.8f);
             Stage = GameStage.Playing;
@@ -421,12 +455,13 @@ namespace FrcRl.Show
         }
 
         /// <summary>Says a line and waits for it, or until the player skips.</summary>
-        IEnumerator Speak(string key, float otherwise)
+        IEnumerator Speak(string key, float otherwise, Func<bool> enough = null)
         {
             AnnouncerLines.Line line = announcer.SayNow(key);
             float until = Time.time + (line.clip ? line.clip.length + 0.2f : otherwise);
             yield return null;
-            while (Time.time < until && !controls.Skip) yield return null;
+            // In an online match only the host can skip, because that starts it for everyone.
+            while (Time.time < until && !(controls.Skip && following == null) && !(enough != null && enough())) yield return null;
         }
 
         void PlayerShot(Robot robot, Cargo ball)
@@ -451,6 +486,7 @@ namespace FrcRl.Show
         void Update()
         {
             if (Stage != GameStage.Playing) controls.IgnoreMenuButtons();
+            controls.Typing = menu.Writing;
             controls.Read();
             view.Orbit = Stage == GameStage.Playing && Player != null ? controls.Move.x : 0f;
             if (leaving) return;
@@ -478,6 +514,7 @@ namespace FrcRl.Show
                     if (controls.Pause) Pause();
                     break;
             }
+            if (session != null) UpdateOnline();
             if (Stage != GameStage.Menu) display.Update(watched, Stage == GameStage.Playing && Player != null, controls, announcer);
             if (Stage == GameStage.Results || Stage == GameStage.Playing && Player != null && !m.RobotsEnabled) display.Hints();
             driver.UpdateShake(controls);

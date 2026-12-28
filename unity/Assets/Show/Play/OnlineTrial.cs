@@ -1,0 +1,192 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using FrcRl.Online;
+using UnityEngine;
+
+namespace FrcRl.Show
+{
+    /// <summary>
+    /// Plays online without anybody at the controls, to test several copies of the game together:
+    ///   "Rapid React.exe" -trial C:\some\folder -as Ann -host internet -players 3
+    ///   "Rapid React.exe" -trial C:\some\folder -as Bo -profile bo
+    /// The first makes a code (use "network" for an address instead) and leaves it in the folder for the others. A script
+    /// drives everyone's robot. Each copy writes a report and pictures, then closes. With -quits, a player leaves during
+    /// the match and comes back. With -quality High, the pictures look better.
+    /// </summary>
+    public class OnlineTrial : MonoBehaviour
+    {
+        const float Patience = 60f;
+
+        string folder, me;
+        readonly List<string> report = new List<string>();
+        readonly List<float> own = new List<float>(), others = new List<float>(), frames = new List<float>();
+        PlayGame game;
+        bool counting;
+
+        static string Argument(string name)
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, name);
+            return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Check()
+        {
+            if (Argument("-trial") == null) return;
+            var go = new GameObject("Online trial");
+            DontDestroyOnLoad(go);
+            var t = go.AddComponent<OnlineTrial>();
+            t.folder = Argument("-trial");
+            t.me = Argument("-as") ?? "Nobody";
+            t.StartCoroutine(t.Run());
+        }
+
+        void Note(string what)
+        {
+            report.Add(FormattableString.Invariant($"{Time.realtimeSinceStartup:0.0}: {what}"));
+            File.WriteAllLines(Path.Combine(folder, me + ".txt"), report);
+        }
+
+        IEnumerator Until(Func<bool> done, string what)
+        {
+            for (float limit = Time.realtimeSinceStartup + Patience; !(Find() && done());)
+            {
+                if (Time.realtimeSinceStartup > limit)
+                {
+                    Note($"FAILED waiting for {what}. Menu {game?.Menu?.Title}, stage {game?.Stage}, session {game?.Session?.Stage} {game?.Session?.Ending}");
+                    yield return Picture("failed");
+                    Application.Quit(1);
+                    while (true) yield return null;
+                }
+                yield return null;
+            }
+            Note(what);
+        }
+
+        bool Find() => game != null || (game = FindAnyObjectByType<PlayGame>()) != null;
+
+        IEnumerator Picture(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, $"{me} {name}.png"));
+            yield return null;
+            yield return null;
+        }
+
+        void Update()
+        {
+            if (!counting) return;
+            frames.Add(Time.unscaledDeltaTime);
+        }
+
+        IEnumerator Run()
+        {
+            Directory.CreateDirectory(folder);
+            Application.logMessageReceived += (text, trace, type) => { if (type == LogType.Exception || type == LogType.Error) Note($"{type}: {text} {trace}"); };
+            PlayOptions.Remember = false;
+            string host = Argument("-host"), codeFile = Path.Combine(folder, "code.txt");
+            yield return new WaitForSeconds(2f);
+            yield return Until(() => true, "started");
+            PlayOptions.Name = me;
+            game.SetQuality(Enum.TryParse(Argument("-quality"), out Quality wanted) ? wanted : Quality.Fast);
+            if (host != null)
+            {
+                PlayOptions.Internet = host == "internet";
+                game.SendMessage("OnlineMenu");
+                yield return new WaitForSeconds(0.5f);
+                yield return Picture("0 online");
+                game.SendMessage("Host");
+                yield return Until(() => game.Session != null && game.Menu.Title == "LOBBY", "in the lobby");
+                File.WriteAllText(codeFile + ".new", game.Session.Code);
+                File.Move(codeFile + ".new", codeFile);
+                int players = int.Parse(Argument("-players") ?? "2");
+                yield return Until(() => game.Session.Players.Count == players, $"{players} players");
+            }
+            else
+            {
+                yield return Until(() => File.Exists(codeFile), "a code");
+                yield return Join(File.ReadAllText(codeFile));
+            }
+            yield return new WaitForSeconds(1.5f);
+            yield return Picture("1 lobby");
+            if (host != null) game.Session.StartMatch();
+            yield return Match(1, true);
+            if (host != null) game.Session.StartMatch();
+            yield return Until(() => game.Stage != GameStage.Results, "leaving the results");
+            yield return Match(2, false);
+            if (host != null)
+            {
+                game.Session.ReturnToLobby();
+                yield return Until(() => game.Stage == GameStage.Menu && game.Menu.Title == "LOBBY", "back in the lobby");
+                yield return new WaitForSeconds(2f);
+                Online.Online.Leave();
+            }
+            else yield return Until(() => game.Stage == GameStage.Menu && game.Session == null, "hearing that the host left");
+            yield return new WaitForSeconds(1f);
+            yield return Picture("6 end");
+            Note("done");
+            Application.Quit();
+        }
+
+        IEnumerator Join(string code)
+        {
+            game.SendMessage("Join", code);
+            yield return Until(() => game.Session != null && game.Session.Stage != Stage.Connecting, "let in");
+        }
+
+        IEnumerator Match(int number, bool pictures)
+        {
+            yield return Until(() => game.Stage == GameStage.Intro || game.Stage == GameStage.Playing, $"match {number} loading");
+            yield return Until(() => game.Stage == GameStage.Playing, $"match {number} starting");
+            Field field = Drive();
+            if (pictures) yield return Picture("2 start");
+            own.Clear(); others.Clear(); frames.Clear();
+            counting = true;
+            yield return new WaitForSeconds(8f);
+            if (pictures) yield return Picture("3 match");
+            if (pictures && Environment.GetCommandLineArgs().Contains("-quits"))
+            {
+                counting = false;
+                string code = game.Session.Code;
+                Online.Online.Leave();
+                yield return Until(() => game.Stage == GameStage.Menu && game.Session == null, "out of the match");
+                yield return new WaitForSeconds(3f);
+                yield return Join(code);
+                yield return Until(() => game.Stage == GameStage.Playing, "back in the match");
+                field = Drive();
+                counting = true;
+            }
+            yield return new WaitForSeconds(9f);
+            if (pictures) yield return Picture("4 match");
+            game.SendMessage("Pause");
+            yield return new WaitForSeconds(1f);
+            if (pictures) yield return Picture("4 pause");
+            game.SendMessage("Resume");
+            if (game.Hosting) field.Match.SkipTo(number == 1 ? 22f : 2f);
+            yield return Until(() => game.Stage == GameStage.Results, "results");
+            counting = false;
+            Match m = field.Match;
+            Note($"match {number}: blue {m.Total(Alliance.Blue)} ({m.CargoPoints(Alliance.Blue)} cargo, {m.HangPoints(Alliance.Blue)} hang, {m.FoulPoints(Alliance.Blue)} fouls), red {m.Total(Alliance.Red)} ({m.CargoPoints(Alliance.Red)} cargo, {m.HangPoints(Alliance.Red)} hang, {m.FoulPoints(Alliance.Red)} fouls)");
+            Note(FormattableString.Invariant($"{frames.Count / frames.Sum():0} fps, longest frame {frames.Max() * 1000f:0} ms"));
+            if (game.Following) Note(FormattableString.Invariant($"delay {game.Following.Delay * 1000f:0} ms, at most {game.Following.LongestReplay} steps played again, own robot corrected {Share(own, 0.5f):0.0} mm half the time, {Share(own, 0.95f):0} mm 95%, others {Share(others, 0.5f):0.0} and {Share(others, 0.95f):0} mm"));
+            yield return new WaitForSeconds(1f);
+            if (pictures) yield return Picture("5 results");
+            yield return new WaitForSeconds(1.5f);
+        }
+
+        /// <summary>Hands this player's robot to the script. It sees and does only what a person here could.</summary>
+        Field Drive()
+        {
+            FindAnyObjectByType<PlayerDriver>().Autopilot = true;
+            game.Player.Driver.enabled = true;
+            if (game.Following) game.Following.Corrected += (robot, by) => (robot == game.Player ? own : others).Add(by * 1000f);
+            return game.Player.Field;
+        }
+
+        static float Share(List<float> all, float share) => all.Count == 0 ? 0f : all.OrderBy(x => x).ElementAt((int)(share * (all.Count - 1)));
+    }
+}

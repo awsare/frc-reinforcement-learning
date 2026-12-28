@@ -9,7 +9,12 @@ namespace FrcRl.Show
     /// <summary>A column of choices worked with a stick, arrow keys or the mouse.</summary>
     public class GameMenu
     {
-        class Row { public Plate box; public Label name, value; public Action act; public Action<int> change; public Func<string> read, hint; public float lit, nudge; }
+        class Row
+        {
+            public Plate box; public Label name, value; public Action act; public Action<int> change; public Func<string> read, hint; public float lit, nudge;
+            // For rows to write in.
+            public Action<string> write; public Func<char, bool> allows; public int most;
+        }
 
         const float RowWidth = 640f, RowHeight = 58f, Margin = 92f;
 
@@ -20,8 +25,12 @@ namespace FrcRl.Show
         Vector2 lastMouse;
         Action back;
         float opened;
+        bool writing;
+        Keyboard typingOn;
+        string typed = "";
 
         public int Selected { get; private set; }
+        public int Rows => rows.Count;
         public bool Open { get; private set; }
         public string Title => title.text;
         /// <summary>Free space to the right of the choices. Emptied whenever the menu changes.</summary>
@@ -58,8 +67,12 @@ namespace FrcRl.Show
             Ui.Show(root, false);
         }
 
+        /// <summary>True while a row is being written in.</summary>
+        public bool Writing => writing;
+
         public GameMenu Begin(string heading, string note, Action goBack)
         {
+            StopWriting();
             title.text = heading;
             subtitle.text = note.ToUpperInvariant();
             back = goBack;
@@ -75,10 +88,16 @@ namespace FrcRl.Show
 
         public GameMenu Button(string name, string hint, Action act) => Add(new Row { act = act, hint = () => hint }, name);
 
+        public GameMenu Button(string name, Func<string> hint, Action act) => Add(new Row { act = act, hint = hint }, name);
+
         public GameMenu Choice(string name, string hint, Func<string> read, Action<int> change) => Choice(name, () => hint, read, change);
 
         /// <summary>A choice whose explanation depends on what is chosen.</summary>
         public GameMenu Choice(string name, Func<string> hint, Func<string> read, Action<int> change) => Add(new Row { change = change, read = read, hint = hint }, name);
+
+        /// <summary>A row to write in. With a controller, up and down change the last letter, right adds one and left takes one away.</summary>
+        public GameMenu Words(string name, string hint, int most, Func<char, bool> allows, Func<string> read, Action<string> write) =>
+            Add(new Row { read = read, write = write, allows = allows, most = most, hint = () => writing ? "Enter when done. With a controller, up and down change the letter, left and right remove and add one." : hint }, name);
 
         GameMenu Add(Row row, string name)
         {
@@ -102,14 +121,17 @@ namespace FrcRl.Show
 
         public void Close()
         {
+            StopWriting();
             Open = false;
             Ui.Show(root, false);
         }
 
-        void Refresh()
+        /// <summary>Reads every row's value and explanation again.</summary>
+        public void Refresh()
         {
             for (int i = 0; i < rows.Count; i++)
-                if (rows[i].read != null) rows[i].value.text = i == Selected ? $"‹   {rows[i].read()}   ›" : rows[i].read();
+                if (rows[i].write != null) rows[i].value.text = writing && i == Selected ? rows[i].read() + (Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.5f ? "_" : " ") : rows[i].read();
+                else if (rows[i].read != null) rows[i].value.text = i == Selected ? $"‹   {rows[i].read()}   ›" : rows[i].read();
             if (rows.Count > 0) about.text = rows[Selected].hint();
         }
 
@@ -137,6 +159,12 @@ namespace FrcRl.Show
         public void Update(Controls c)
         {
             if (!Open || rows.Count == 0) return;
+            if (writing)
+            {
+                Write(c);
+                Animate();
+                return;
+            }
             string move = c.OnGamepad ? "Stick / D-pad" : "Arrows";
             if (back != null) Ui.Keys(help, move, "Move", c.SelectName, "Select", c.BackName, "Back");
             else Ui.Keys(help, move, "Move", c.SelectName, "Select");
@@ -160,11 +188,80 @@ namespace FrcRl.Show
             Refresh();
         }
 
+        // ---- Writing ----
+
+        void StartWriting()
+        {
+            writing = true;
+            typed = "";
+            if (Keyboard.current != null) (typingOn = Keyboard.current).onTextInput += Type;
+            booth.MenuSelect();
+            Refresh();
+        }
+
+        void StopWriting()
+        {
+            if (!writing) return;
+            writing = false;
+            if (typingOn != null) typingOn.onTextInput -= Type;
+            typingOn = null;
+        }
+
+        void Type(char c) => typed += c;
+
+        void Write(Controls c)
+        {
+            Row row = rows[Selected];
+            string words = row.read(), before = words;
+            void Put(char letter)
+            {
+                if (letter == '\b') words = words.Length > 0 ? words.Substring(0, words.Length - 1) : "";
+                else if (words.Length < row.most && !char.IsControl(letter) && row.allows(letter)) words += letter;
+            }
+            foreach (char letter in typed) Put(letter);
+            typed = "";
+            Keyboard k = Keyboard.current;
+            if (k != null && k.ctrlKey.isPressed && k.vKey.wasPressedThisFrame)
+                foreach (char letter in GUIUtility.systemCopyBuffer.Trim()) Put(letter);
+            if (c.OnGamepad)
+            {
+                const string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .";
+                if (c.Change > 0) Put('A');
+                else if (c.Change < 0) Put('\b');
+                else if (c.Navigate != 0 && words.Length > 0)
+                {
+                    int i = letters.IndexOf(char.ToUpperInvariant(words[words.Length - 1]));
+                    for (int tries = 0; tries < letters.Length; tries++)
+                    {
+                        i = (i + c.Navigate + letters.Length) % letters.Length;
+                        if (row.allows(letters[i])) break;
+                    }
+                    words = words.Substring(0, words.Length - 1) + letters[i];
+                }
+            }
+            if (words != before)
+            {
+                row.write(words);
+                booth.MenuMove();
+            }
+            Mouse mouse = Mouse.current;
+            if (c.Select || c.Back || mouse != null && mouse.leftButton.wasPressedThisFrame)
+            {
+                StopWriting();
+                booth.MenuSelect();
+            }
+            Refresh();
+        }
+
         /// <summary>Way 0 presses the row. On a choice that means the next option.</summary>
         void Apply(int way)
         {
             Row row = rows[Selected];
-            if (row.change != null)
+            if (row.write != null)
+            {
+                if (way == 0) StartWriting();
+            }
+            else if (row.change != null)
             {
                 row.change(way == 0 ? 1 : way);
                 row.nudge = 1f;

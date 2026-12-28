@@ -359,3 +359,34 @@ New layouts, not used to choose it. "Without" is the same match with one more Ei
 - **Checking the physics:** every collider, mass and material was compared before and after the graphics work.
 - **Art:** people from Microsoft Rocketbox (MIT), the Barlow Condensed font (OFL), and public-domain textures and sounds, all listed in `Assets/Art/Credits.md`. `art/people.py` prepares the people. The rest is made in code.
 - **Measuring speed:** `"Rapid React.exe" -benchmark <folder>` writes the frame rate at each quality level, and `-pictures <folder>` saves a picture of every screen.
+
+## 9. Online multiplayer
+
+One to six people in a 3v3, on either alliance, or two in a 1v1. AI robots fill the empty spots.
+
+**Your choices:** friends join with a code, AI fills the gaps, names float above the robots people drive, Unity Relay makes the connection, and your own robot must react at once. You also accepted these: nobody sees their own name tag, there is no watching or chat, only the host picks the AI levels and starts matches, and friends get the game as a Windows zip.
+
+### How it works
+
+- **One player's game, the host's, runs the real match:** physics, AI, referee and score. The others send their commands, 50 a second, and get back the state of the whole field 25 times a second. People and AI already drove robots through the same `RobotCommand`, so training and the physics are unchanged.
+- **Every other player has a full copy of the field that runs slightly ahead of the host,** just far enough that their commands arrive in time. That is why their own robot moves at once. When news from the host arrives, the copy goes back to that moment, takes over everything the host says, and plays forward again with the commands given since. Any difference is blended away over about a tenth of a second.
+- **What only the host decides:** pickups, shots, goals, fouls and crashes. The others hear about each one once and in order, so sounds, effects and the announcer work for everyone.
+- **Losing a player:** the AI takes the robot, after 3 seconds of silence or at once if they leave. Joining again with the same name gives it back. If the host leaves, the game ends for everyone.
+- **Connection:** Unity Transport, through Unity Relay with a 6-character code. Hosting for the same network uses the host's address instead and needs no online service.
+- **Changed from the first plan:** no Netcode for GameObjects. On this Unity version it brings in Unity's whole Entities system, and its main feature, keeping separate objects in step, does not fit a field that has to be replayed as one.
+
+| Code | What it does |
+|---|---|
+| `Assets/Online` | Connections, lobby, snapshots, the host's side and the copy's side. Nothing in `Assets/Scripts` depends on it |
+| `Assets/Show/Play/PlayGame.Online.cs` | Menus, lobby page and the online match around it |
+| `Assets/Show/Play/NameTags.cs` | Names above robots |
+
+### Stages
+
+| Stage | Done when |
+|---|---|
+| 1. A shared match | A host and a second player agree on a whole match over a poor connection |
+| 2. Real game | Lobby, name tags, AI takeover, countdown, results and rematch |
+| 3. Over the internet | Copies of the built game play through real join codes |
+| 4. Instant driving | Your own robot reacts at once with 100 ms of delay each way and lost packets |
+| 5. Finish | Several copies play whole matches, tests pass, README and build are ready |

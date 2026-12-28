@@ -19,6 +19,10 @@ namespace FrcRl.Show
         public static Talk Talk = Talk.KeyMoments;
         public static int Volume = 8, Voice = 9;
         public static bool Captions = true, Rumble = true, Map = true;
+        /// <summary>What other people see over this player's robot in online games.</summary>
+        public static string Name = "";
+        /// <summary>Whether to host for the internet or for this network only.</summary>
+        public static bool Internet = true;
 
         /// <summary>False while tests run, so they never overwrite the player's settings.</summary>
         public static bool Remember = true;
@@ -44,6 +48,8 @@ namespace FrcRl.Show
                 Captions = Get("Captions", 1) == 1;
                 Rumble = Get("Rumble", 1) == 1;
                 Map = Get("Map", 1) == 1;
+                Name = PlayerPrefs.GetString(Key + "Name", "");
+                Internet = Get("Internet", 1) == 1;
             }
             Opponents = Mathf.Clamp(Opponents, 0, levels - 1);
             Teammates = Mathf.Clamp(Teammates, 0, levels - 1);
@@ -57,6 +63,8 @@ namespace FrcRl.Show
             Set("View", (int)View); Set("Quality", (int)Quality); Set("Announcer", (int)Talk); Set("Volume", Volume); Set("Voice", Voice);
             Set("TeammateDefends", TeammateDefends ? 1 : 0); Set("OpponentDefends", OpponentDefends ? 1 : 0);
             Set("Captions", Captions ? 1 : 0); Set("Rumble", Rumble ? 1 : 0); Set("Map", Map ? 1 : 0);
+            PlayerPrefs.SetString(Key + "Name", Name);
+            Set("Internet", Internet ? 1 : 0);
             PlayerPrefs.Save();
         }
 

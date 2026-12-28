@@ -98,6 +98,13 @@ namespace FrcRl.Show
             fade.style.opacity = 0f;
         }
 
+        /// <summary>Who drives which robot in an online match, for the scoreboard and the map.</summary>
+        public void NameRobots(Dictionary<Robot, string> names)
+        {
+            score.NameRobots(names);
+            map.NameRobots(names);
+        }
+
         public void Fade(float amount) => fade.style.opacity = amount;
 
         public void Message(string words, Color color, float seconds = 3.2f)
@@ -153,6 +160,7 @@ namespace FrcRl.Show
             Ui.Show(map.parent, PlayOptions.Map);
             map.Player = player;
             map.MarkDirtyRepaint();
+            map.Follow();
 
             Ui.Show(card, player != null);
             if (player != null) ShowRobot(player, driving, c);
@@ -205,6 +213,7 @@ namespace FrcRl.Show
         class FieldMap : VisualElement
         {
             readonly Field field;
+            readonly Dictionary<Robot, Label> names = new Dictionary<Robot, Label>();
             public Robot Player;
 
             public FieldMap(Field target)
@@ -214,11 +223,37 @@ namespace FrcRl.Show
                 generateVisualContent += Draw;
             }
 
+            public void NameRobots(Dictionary<Robot, string> drivers)
+            {
+                foreach (Label l in names.Values) l.RemoveFromHierarchy();
+                names.Clear();
+                foreach (var (robot, name) in drivers)
+                {
+                    Label l = names[robot] = Ui.Text(this, name, 15f, Color.white, true, TextAnchor.MiddleCenter).Shadow(4f).Place(0f, 0f);
+                    l.enableRichText = false;
+                    l.style.translate = new Translate(Length.Percent(-50f), 7f);
+                }
+            }
+
+            float Scale => Mathf.Min((contentRect.width - 20f) / (2f * FieldSpec.HalfLength), (contentRect.height - 20f) / (2f * FieldSpec.HalfWidth));
+
+            /// <summary>Moves the names along with their robots.</summary>
+            public void Follow()
+            {
+                if (float.IsNaN(contentRect.width)) return;
+                foreach (var (robot, l) in names)
+                {
+                    Vector3 p = field.transform.InverseTransformPoint(robot.transform.position);
+                    l.style.left = contentRect.center.x + p.x * Scale;
+                    l.style.top = contentRect.center.y - p.z * Scale;
+                }
+            }
+
             void Draw(MeshGenerationContext context)
             {
                 Painter2D p = context.painter2D;
                 Rect area = contentRect;
-                float scale = Mathf.Min((area.width - 20f) / (2f * FieldSpec.HalfLength), (area.height - 20f) / (2f * FieldSpec.HalfWidth));
+                float scale = Scale;
                 Vector2 At(Vector3 world)
                 {
                     Vector3 l = field.transform.InverseTransformPoint(world);

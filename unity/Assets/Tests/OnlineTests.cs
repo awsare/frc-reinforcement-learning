@@ -8,6 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 namespace FrcRl.Tests
 {
@@ -73,7 +74,7 @@ namespace FrcRl.Tests
             Field field = null;
             foreach (GameObject o in scene.GetRootGameObjects())
             {
-                if (o.name == "Controls") UnityEngine.Object.Destroy(o);
+                if (o.name == "Controls") Object.Destroy(o);
                 if (o.TryGetComponent(out Field f)) field = f;
             }
             foreach (Robot r in field.Robots) r.Driver.enabled = false;
@@ -156,6 +157,107 @@ namespace FrcRl.Tests
             for (int i = 0; i < copy.Robots.Count; i++) Assert.That(Vector3.Distance(copy.Robots[i].Body.position, real.Robots[i].Body.position), Is.LessThan(0.02f), "the final layout");
             Assert.That(hosting.LongestSnapshot, Is.LessThan(1200), "a snapshot has to fit in one packet");
             Assert.That(Percentile(own, 0.5f), Is.LessThan(0.01f), story);
+        }
+
+        void AssertSame(float within, string when)
+        {
+            for (int i = 0; i < copy.Robots.Count; i++) Assert.That(Vector3.Distance(copy.Robots[i].Body.position, real.Robots[i].Body.position), Is.LessThan(within), when);
+            Assert.That(copy.Match.TimeLeft, Is.EqualTo(real.Match.TimeLeft).Within(0.5f), when);
+            Assert.That(copy.Match.CargoPoints(Alliance.Blue), Is.EqualTo(real.Match.CargoPoints(Alliance.Blue)).Within(2), when);
+        }
+
+        /// <summary>Stops every robot, so both sides can be compared at different times.</summary>
+        IEnumerator Settle()
+        {
+            foreach (Robot r in real.Robots.Concat(copy.Robots)) { r.Driver.enabled = false; r.Command = default; }
+            yield return Seconds(2f);
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator AOneOnOneWorksToo()
+        {
+            yield return Open(0.04f, 0.01f, 0.02f, duel: true);
+            Assert.That(real.Robots.Count, Is.EqualTo(2));
+            Assert.That(copy.Robots.Count, Is.EqualTo(2));
+            Go();
+            yield return Seconds(25f);
+            Assert.That(real.Match.CargoPoints(Alliance.Blue), Is.GreaterThan(0));
+            Assert.That(real.Match.CargoPoints(Alliance.Red), Is.GreaterThan(0), "the guest's robot should score");
+            yield return Settle();
+            AssertSame(0.02f, "after 25 seconds");
+        }
+
+        /// <summary>The connection goes dead for a while, then comes back.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator ALongInterruptionHeals()
+        {
+            yield return Open(0.04f, 0.01f, 0f);
+            Robot gone = null, back = null;
+            hosting.DriverGone += (r, _) => { gone = r; r.Driver.enabled = true; };
+            hosting.DriverHere += (r, _) => { back = r; r.Driver.enabled = false; };
+            Go();
+            yield return Seconds(10f);
+            conditions.loss = 1f;
+            float left = copy.Match.TimeLeft;
+            yield return Seconds(1f);
+            Assert.That(gone, Is.Null, "a second is no reason to take the robot away");
+            yield return Seconds(4f);
+            Assert.That(gone, Is.EqualTo(realCast[Spot]), "the AI should have taken over");
+            Assert.That(copy.Match.TimeLeft, Is.GreaterThan(left - 2f), "without news the copy waits instead of making things up");
+            Assert.That(following.Silence, Is.GreaterThan(0f));
+            conditions.loss = 0f;
+            yield return Seconds(3f);
+            Assert.That(back, Is.EqualTo(realCast[Spot]), "the player should have the robot back");
+            yield return Settle();
+            AssertSame(0.02f, "after the interruption");
+        }
+
+        /// <summary>The guest leaves in the middle and comes back with the code.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator LeavingAndComingBack()
+        {
+            yield return Open(0.04f, 0.01f, 0.02f);
+            int left = 0, back = 0;
+            hosting.DriverGone += (r, _) => { left++; r.Driver.enabled = true; };
+            hosting.DriverHere += (r, _) => { back++; r.Driver.enabled = false; };
+            Go();
+            yield return Seconds(8f);
+            Object.Destroy(following);
+            copyCast[Spot].Driver.enabled = false;
+            guest.Leave();
+            yield return Seconds(3f);
+            Assert.That((left, back), Is.EqualTo((1, 0)));
+
+            guest = new Session(wire.Join(), false, "Guest", "1");
+            pump.sessions.Add(guest);
+            guest.MatchStarting += () => following = CopyMatch.Begin(guest, copy, copyCast[Spot]);
+            yield return Seconds(2f);
+            Assert.That(guest.Stage, Is.EqualTo(FrcRl.Online.Stage.Match));
+            Assert.That((left, back), Is.EqualTo((1, 1)));
+            Assert.That(following.GoTick, Is.LessThan(int.MaxValue), "somebody who comes back is told that the match is on");
+            copyCast[Spot].Driver.enabled = true;
+            yield return Seconds(5f);
+            yield return Settle();
+            AssertSame(0.02f, "after coming back");
+        }
+
+        /// <summary>The guest's game stands still for a second, as it can when Windows is busy.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator AFrozenGameCatchesUp()
+        {
+            yield return Open(0.04f, 0.01f, 0.02f);
+            Go();
+            yield return Seconds(6f);
+            following.enabled = false;
+            yield return Seconds(1f);
+            following.enabled = true;
+            yield return Seconds(2f);
+            var late = new List<float>();
+            following.Corrected += (robot, by) => { if (robot == copyCast[Spot]) late.Add(by); };
+            yield return Seconds(8f);
+            Assert.That(Percentile(late, 0.5f), Is.LessThan(0.01f), "commands should arrive in time again");
+            yield return Settle();
+            AssertSame(0.02f, "after the freeze");
         }
     }
 }
