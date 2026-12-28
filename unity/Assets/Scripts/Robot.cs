@@ -128,6 +128,55 @@ namespace FrcRl
             lastSpin = lastTorque = twist = 0f;
         }
 
+        // ---- Copies ----
+
+        /// <summary>For a copy of a match: puts the robot exactly where it is in the real one.</summary>
+        public void Place(Vector3 position, Quaternion rotation, Vector3 velocity, float spin)
+        {
+            transform.SetPositionAndRotation(position, rotation);
+            body.position = position;
+            body.rotation = rotation;
+            if (body.isKinematic) return;
+            body.linearVelocity = velocity;
+            body.angularVelocity = Vector3.up * spin;
+        }
+
+        /// <summary>What the drive code has worked out about being pushed. Set it after the speed.</summary>
+        public (Vector3 push, float twist) Leaning
+        {
+            get
+            {
+                Vector3 velocity = body.linearVelocity;
+                velocity.y = 0f;
+                float dt = Time.fixedDeltaTime;
+                return (Vector3.Lerp(push, body.mass * (velocity - lastVelocity) / dt - lastForce, 0.5f),
+                    Mathf.Lerp(twist, body.inertiaTensor.y * (body.angularVelocity.y - lastSpin) / dt - lastTorque, 0.5f));
+            }
+            set
+            {
+                // Set up so that the next step works out exactly these numbers.
+                Vector3 velocity = body.linearVelocity;
+                velocity.y = 0f;
+                (lastVelocity, lastForce, push) = (velocity, -value.push, value.push);
+                (lastSpin, lastTorque, twist) = (body.angularVelocity.y, -value.twist, value.twist);
+            }
+        }
+
+        /// <summary>For a copy of a match: gives the robot the balls it holds in the real one.</summary>
+        public void SetHeld(Cargo first, Cargo second)
+        {
+            if (held.Count == (first ? 1 : 0) + (second ? 1 : 0) && (!first || held[0] == first) && (!second || held[1] == second)) return;
+            held.Clear();
+            if (first) Load(first);
+            if (second) Load(second);
+        }
+
+        public enum Moment { PickedUp, Shot, Ejected }
+
+        /// <summary>For a copy of a match: tells the lights, sounds and announcer about something the robot did in the real one.</summary>
+        public void Repeat(Moment moment, Cargo ball) =>
+            (moment == Moment.PickedUp ? PickedUp : moment == Moment.Shot ? Shot : Ejected)?.Invoke(this, ball);
+
         /// <summary>For when robots are removed and the list closes up.</summary>
         public void SetIndex(int index) => Index = index;
 
@@ -143,6 +192,7 @@ namespace FrcRl
             if (offFloor) return;
 
             Drive(command.yawRate, dt);
+            if (field.IsCopy) return; // the real match says who has which ball
             if (command.intake) TryIntake();
             if (command.shooter != ShooterAction.Hold) TryRelease(command.shooter);
         }

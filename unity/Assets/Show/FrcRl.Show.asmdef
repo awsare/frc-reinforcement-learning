@@ -1,1 +1,1 @@
-{ "name": "FrcRl.Show", "rootNamespace": "FrcRl.Show", "references": ["FrcRl", "Unity.InputSystem", "Unity.ML-Agents", "Unity.InferenceEngine", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.HighDefinition.Runtime"], "autoReferenced": true }
+{ "name": "FrcRl.Show", "rootNamespace": "FrcRl.Show", "references": ["FrcRl", "FrcRl.Online", "Unity.InputSystem", "Unity.ML-Agents", "Unity.InferenceEngine", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.HighDefinition.Runtime"], "autoReferenced": true }

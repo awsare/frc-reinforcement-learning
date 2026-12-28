@@ -36,6 +36,11 @@ namespace FrcRl
         public event Action<Cargo, Goal> CargoScored;
         public event Action WasReset;
         public bool RandomStart { get => randomStart; set => randomStart = value; }
+        /// <summary>
+        /// True if the real match runs on another computer and this one follows it. Then nothing here scores, shoots or
+        /// calls fouls, and the field only moves when told to.
+        /// </summary>
+        public bool IsCopy { get; set; }
         /// <summary>Path finding for scripted robots. Built when first used.</summary>
         public NavGrid Map => map ??= new NavGrid(this);
         /// <summary>The same, but staying clear of one alliance's hangar.</summary>
@@ -78,8 +83,20 @@ namespace FrcRl
 
         public void Seed(int value) => random = new System.Random(value);
 
+        /// <summary>One step of a copy: what robots, balls and the clock would do by themselves.</summary>
+        public void StepCopy(float dt)
+        {
+            Match.Step(dt);
+            foreach (Robot r in robots) r.Step(dt);
+            foreach (Cargo c in cargo) if (c.State == CargoState.Free) c.Step(dt, transform.position.y);
+        }
+
+        /// <summary>For a copy of a match: passes on a goal that is already in the score.</summary>
+        public void RepeatScore(Cargo ball, Goal goal) => CargoScored?.Invoke(ball, goal);
+
         void FixedUpdate()
         {
+            if (IsCopy) return;
             float dt = Time.fixedDeltaTime;
             Match.Step(dt);
             if (Match.RobotsEnabled) referee.Step(dt); // judges contacts from the physics step just finished

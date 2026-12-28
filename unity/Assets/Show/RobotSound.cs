@@ -58,8 +58,12 @@ namespace FrcRl.Show
             whine.volume = 0.055f * look.Flywheel * SoundBooth.FieldLevel;
         }
 
+        /// <summary>For a copy of a match: a hit from the real one. The copy replays moments, so its own hits do not count.</summary>
+        public void Repeat(Robot other, Vector3 at, float strength) => Hit?.Invoke(robot, other, at, strength);
+
         void OnCollisionEnter(Collision c)
         {
+            if (robot.Field != null && robot.Field.IsCopy) return;
             if (c.contactCount == 0 || Time.time - lastHit < 0.18f) return;
             if (c.rigidbody && c.rigidbody.TryGetComponent(out Cargo _)) return;
             ContactPoint p = c.GetContact(0);

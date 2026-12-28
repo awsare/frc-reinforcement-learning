@@ -4,6 +4,8 @@
     "references": [
         "FrcRl",
         "FrcRl.Show",
+        "FrcRl.Online",
+        "Unity.Networking.Transport",
         "Unity.ML-Agents",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",

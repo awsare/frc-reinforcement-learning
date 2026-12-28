@@ -1,0 +1,236 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FrcRl.Online
+{
+    /// <summary>
+    /// Everything about a match at one moment: enough for another computer to carry on from there by itself.
+    /// Positions are on the field, so it does not matter where either field stands.
+    /// </summary>
+    public class Snapshot
+    {
+        const float Room = 12f, Fast = 20f, Spin = 24f, BallSpin = 50f;
+        const int NoBall = 255;
+
+        struct Machine
+        {
+            public Vector3 position, velocity, push;
+            public float yaw, spin, twist;
+            public RobotCommand command;
+            public int first, second;
+            public Climber.Memory climb;
+        }
+
+        enum Ball { Resting, Moving, Stored, InHub }
+
+        struct Sphere
+        {
+            public Ball state;
+            public Vector3 position, velocity, spin;
+            public float peak, rise;
+        }
+
+        /// <summary>The step this was taken just before.</summary>
+        public int Tick { get; private set; }
+        public MatchPhase Phase { get; private set; }
+
+        Match.Memory match;
+        readonly List<Machine> robots = new List<Machine>();
+        readonly List<Sphere> balls = new List<Sphere>();
+
+        // ---- On the host ----
+
+        public void Capture(Field field, int tick)
+        {
+            Tick = tick;
+            match = field.Match.Save();
+            Phase = match.phase;
+            robots.Clear();
+            balls.Clear();
+            Transform ground = field.transform;
+            foreach (Robot r in field.Robots)
+            {
+                var m = new Machine
+                {
+                    position = ground.InverseTransformPoint(r.Body.position), yaw = r.Body.rotation.eulerAngles.y,
+                    command = r.Command, climb = r.Climber.Save(),
+                    first = r.Held.Count > 0 ? IndexOf(field, r.Held[0]) : NoBall, second = r.Held.Count > 1 ? IndexOf(field, r.Held[1]) : NoBall,
+                };
+                if (!r.Climber.OffFloor)
+                {
+                    m.velocity = r.Body.linearVelocity;
+                    m.spin = r.Body.angularVelocity.y;
+                    (m.push, m.twist) = r.Leaning;
+                }
+                robots.Add(m);
+            }
+            foreach (Cargo c in field.Cargo)
+            {
+                var b = new Sphere { state = c.State == CargoState.Stored ? Ball.Stored : c.State == CargoState.InHub ? Ball.InHub : c.Body.IsSleeping() ? Ball.Resting : Ball.Moving };
+                if (c.State == CargoState.Free)
+                {
+                    b.position = ground.InverseTransformPoint(c.Body.position);
+                    if (b.state == Ball.Moving)
+                    {
+                        b.velocity = c.Body.linearVelocity;
+                        b.spin = c.Body.angularVelocity;
+                        (b.peak, b.rise) = c.Bounce;
+                    }
+                }
+                balls.Add(b);
+            }
+        }
+
+        static int IndexOf(Field field, Cargo ball)
+        {
+            for (int i = 0; i < field.Cargo.Count; i++) if (field.Cargo[i] == ball) return i;
+            return NoBall;
+        }
+
+        // ---- On the way ----
+
+        public void Write(Packet p)
+        {
+            p.Int(Tick);
+            p.Byte((int)match.phase);
+            p.Float(match.timeLeft);
+            p.Float(match.settled);
+            p.Short(match.blueCargo); p.Short(match.redCargo); p.Short(match.blueFouls); p.Short(match.redFouls);
+            p.Byte(robots.Count);
+            foreach (Machine m in robots)
+            {
+                Commands.Write(p, m.command);
+                p.Byte(m.first);
+                p.Byte(m.second);
+                p.Vector(m.position, Room);
+                p.Angle(m.yaw);
+                Climber.Memory c = m.climb;
+                p.Byte((int)c.state | (int)c.rung << 2 | (c.awarded ? 32 : 0));
+                if (c.state != ClimbState.Idle) p.Byte((int)c.goal | c.lane << 3);
+                if (c.state == ClimbState.Climbing)
+                {
+                    p.Float(c.progress);
+                    p.Vector(c.from, Room);
+                    p.Angle(c.fromYaw);
+                }
+                if (OffFloor(c)) continue;
+                p.Small(m.velocity.x, Fast);
+                p.Small(m.velocity.z, Fast);
+                p.Small(m.spin, Spin);
+                p.Short(Mathf.FloatToHalf(m.push.x)); p.Short(Mathf.FloatToHalf(m.push.z)); p.Short(Mathf.FloatToHalf(m.twist));
+            }
+            p.Byte(balls.Count);
+            for (int i = 0; i < balls.Count; i += 4)
+            {
+                int states = 0;
+                for (int k = 0; k < 4 && i + k < balls.Count; k++) states |= (int)balls[i + k].state << 2 * k;
+                p.Byte(states);
+            }
+            foreach (Sphere b in balls)
+            {
+                if (b.state == Ball.Resting || b.state == Ball.Moving) p.Vector(b.position, Room);
+                if (b.state != Ball.Moving) continue;
+                p.Vector(b.velocity, Fast);
+                p.Tiny(b.spin.x, BallSpin); p.Tiny(b.spin.y, BallSpin); p.Tiny(b.spin.z, BallSpin);
+                p.Small(b.peak, Room);
+                p.Small(b.rise, Fast);
+            }
+        }
+
+        static bool OffFloor(Climber.Memory c) => c.state == ClimbState.Climbing || c.state == ClimbState.Hanging;
+
+        public void Read(Packet p)
+        {
+            Tick = p.Int();
+            match.phase = Phase = (MatchPhase)p.Below(3);
+            match.timeLeft = p.Float();
+            match.settled = p.Float();
+            match.blueCargo = p.Short(); match.redCargo = p.Short(); match.blueFouls = p.Short(); match.redFouls = p.Short();
+            robots.Clear();
+            for (int left = p.Below(7); left > 0; left--)
+            {
+                var m = new Machine { command = Commands.Read(p), first = p.Byte(), second = p.Byte(), position = p.Vector(Room), yaw = p.Angle() };
+                int bits = p.Byte();
+                m.climb = new Climber.Memory { state = (ClimbState)(bits & 3), rung = (Rung)(bits >> 2 & 7), awarded = (bits & 32) != 0 };
+                if (m.climb.state != ClimbState.Idle)
+                {
+                    bits = p.Byte();
+                    m.climb.goal = (Rung)(bits & 7);
+                    m.climb.lane = bits >> 3;
+                }
+                if (m.climb.rung > Rung.Traversal || m.climb.goal > Rung.Traversal || m.climb.lane >= Hangar.LaneCount) throw new BadPacketException("no such rung");
+                if (m.climb.state == ClimbState.Climbing)
+                {
+                    m.climb.progress = p.Float();
+                    m.climb.from = p.Vector(Room);
+                    m.climb.fromYaw = p.Angle();
+                }
+                if (!OffFloor(m.climb))
+                {
+                    m.velocity.x = p.Small(Fast);
+                    m.velocity.z = p.Small(Fast);
+                    m.spin = p.Small(Spin);
+                    m.push.x = Mathf.HalfToFloat((ushort)p.Short()); m.push.z = Mathf.HalfToFloat((ushort)p.Short()); m.twist = Mathf.HalfToFloat((ushort)p.Short());
+                }
+                robots.Add(m);
+            }
+            balls.Clear();
+            int count = p.Below(65);
+            for (int i = 0; i < count; i += 4)
+            {
+                int states = p.Byte();
+                for (int k = 0; k < 4 && i + k < count; k++) balls.Add(new Sphere { state = (Ball)(states >> 2 * k & 3) });
+            }
+            for (int i = 0; i < count; i++)
+            {
+                Sphere b = balls[i];
+                if (b.state == Ball.Resting || b.state == Ball.Moving) b.position = p.Vector(Room);
+                if (b.state == Ball.Moving)
+                {
+                    b.velocity = p.Vector(Fast);
+                    b.spin = new Vector3(p.Tiny(BallSpin), p.Tiny(BallSpin), p.Tiny(BallSpin));
+                    b.peak = p.Small(Room);
+                    b.rise = p.Small(Fast);
+                }
+                balls[i] = b;
+            }
+        }
+
+        // ---- On a player's computer ----
+
+        /// <summary>Puts a copy of the match into this state.</summary>
+        public void Apply(Field field)
+        {
+            if (field.Robots.Count != robots.Count || field.Cargo.Count != balls.Count) throw new BadPacketException("a different field");
+            Transform ground = field.transform;
+            field.Match.Restore(match);
+            field.HangarFor(Alliance.Blue).Clear();
+            field.HangarFor(Alliance.Red).Clear();
+            for (int i = 0; i < robots.Count; i++)
+            {
+                Machine m = robots[i];
+                Robot r = field.Robots[i];
+                r.Climber.Restore(m.climb);
+                r.Place(ground.TransformPoint(m.position), Quaternion.Euler(0f, m.yaw, 0f), m.velocity, m.spin);
+                r.Leaning = (m.push, m.twist);
+                r.Command = m.command;
+                Cargo Held(int index) => index == NoBall ? null : index < balls.Count && balls[index].state == Ball.Stored ? field.Cargo[index] : throw new BadPacketException("no such ball");
+                r.SetHeld(Held(m.first), Held(m.second));
+            }
+            for (int i = 0; i < balls.Count; i++)
+            {
+                Sphere b = balls[i];
+                Cargo c = field.Cargo[i];
+                if (b.state == Ball.InHub) { if (c.State != CargoState.InHub) c.HoldInHub(field.Hub.transform.position); }
+                else if (b.state != Ball.Stored)
+                {
+                    Vector3 at = ground.TransformPoint(b.position);
+                    // Leaving a ball that is already lying there alone saves waking it up.
+                    if (b.state == Ball.Resting && c.State == CargoState.Free && c.Body.IsSleeping() && (c.Body.position - at).sqrMagnitude < 1e-6f) continue;
+                    c.Restore(at, b.velocity, b.spin, b.state == Ball.Moving ? (b.peak, b.rise) : (at.y, 0f));
+                    if (b.state == Ball.Resting) c.Body.Sleep();
+                }
+            }
+        }
+    }
+}

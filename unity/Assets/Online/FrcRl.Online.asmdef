@@ -1,0 +1,1 @@
+{ "name": "FrcRl.Online", "rootNamespace": "FrcRl.Online", "references": ["FrcRl", "Unity.Networking.Transport", "Unity.Collections", "Unity.Services.Core", "Unity.Services.Authentication", "Unity.Services.Multiplayer"], "autoReferenced": true }

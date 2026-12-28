@@ -44,6 +44,24 @@ namespace FrcRl
             return total;
         }
 
+        /// <summary>Everything the match remembers, for copying it to another computer.</summary>
+        public struct Memory
+        {
+            public MatchPhase phase;
+            public float timeLeft, settled;
+            public int blueCargo, redCargo, blueFouls, redFouls;
+        }
+
+        public Memory Save() => new Memory { phase = Phase, timeLeft = TimeLeft, settled = settled, blueCargo = cargoPoints[0], redCargo = cargoPoints[1], blueFouls = foulPoints[0], redFouls = foulPoints[1] };
+
+        public void Restore(Memory m)
+        {
+            Phase = m.phase;
+            TimeLeft = m.timeLeft;
+            settled = m.settled;
+            (cargoPoints[0], cargoPoints[1], foulPoints[0], foulPoints[1]) = (m.blueCargo, m.redCargo, m.blueFouls, m.redFouls);
+        }
+
         public int Total(Alliance alliance) => CargoPoints(alliance) + FoulPoints(alliance) + HangPoints(alliance);
 
         public void Begin(Field owner)
@@ -65,7 +83,7 @@ namespace FrcRl
             else if (Phase == MatchPhase.Settling)
             {
                 settled += dt;
-                if (settled < settleTime) return;
+                if (settled < settleTime || field.IsCopy) return; // a copy waits to hear the final score
                 Phase = MatchPhase.Finished;
                 Finished?.Invoke();
             }
@@ -85,6 +103,9 @@ namespace FrcRl
             foulPoints[(int)receiver] += points;
             FoulCalled?.Invoke(receiver, points, reason);
         }
+
+        /// <summary>For a copy of a match: passes on a foul that is already in the score.</summary>
+        public void RepeatFoul(Alliance receiver, int points, string reason) => FoulCalled?.Invoke(receiver, points, reason);
 
         /// <summary>Reports a hangar contact. The points show up in the protected robot's hang score.</summary>
         public void ReportHangarContact(Robot protectedRobot) =>

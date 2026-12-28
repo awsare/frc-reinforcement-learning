@@ -63,6 +63,39 @@ namespace FrcRl
             Awarded = false;
         }
 
+        /// <summary>Everything the climber remembers, for copying it to another computer. Positions are on the field.</summary>
+        public struct Memory
+        {
+            public ClimbState state;
+            public Rung rung, goal;
+            public int lane;
+            public float progress, fromYaw;
+            public bool awarded;
+            public Vector3 from;
+        }
+
+        public Memory Save() => new Memory
+        {
+            state = State, rung = Rung, goal = Goal, lane = Lane, progress = Progress, awarded = Awarded,
+            from = field.transform.InverseTransformPoint(fromPosition), fromYaw = fromRotation.eulerAngles.y,
+        };
+
+        /// <summary>Takes over a saved state and its places in the hangar, which must have been cleared.</summary>
+        public void Restore(Memory m)
+        {
+            State = m.state;
+            (Rung, Goal, Lane, Progress, Awarded) = (m.rung, m.goal, m.lane, m.progress, m.awarded);
+            if (OffFloor != body.isKinematic)
+            {
+                body.isKinematic = OffFloor;
+                body.constraints = OffFloor ? RigidbodyConstraints.None : floorConstraints;
+            }
+            if (Rung != Rung.None) hangar.Claim(Lane, Rung, robot);
+            if (State != ClimbState.Aligning && State != ClimbState.Climbing) return;
+            hangar.Claim(Lane, Goal, robot);
+            if (State == ClimbState.Climbing) SetPath(field.transform.TransformPoint(m.from), Quaternion.Euler(0f, m.fromYaw, 0f));
+        }
+
         public void Award() => Awarded = true;
 
         /// <summary>True if asking to climb would do something now. Meant for the driver display and for masking policy actions.</summary>
@@ -170,13 +203,19 @@ namespace FrcRl
         {
             Goal = next;
             hangar.Claim(Lane, next, robot);
-            fromPosition = body.position;
-            fromRotation = body.rotation;
-            toPosition = field.transform.TransformPoint(hangar.Point(
-                FieldSpec.RungFromWall(next), Hangar.LaneFromRail(Lane), FieldSpec.RungHeight(next) - HookHeight));
-            toRotation = Quaternion.Euler(0f, Mathf.Abs(Mathf.DeltaAngle(fromRotation.eulerAngles.y, 90f)) < 90f ? 90f : 270f, 0f);
+            SetPath(body.position, body.rotation);
             Progress = 0f;
             State = ClimbState.Climbing;
+        }
+
+        /// <summary>From a place to hanging on the goal.</summary>
+        void SetPath(Vector3 position, Quaternion rotation)
+        {
+            fromPosition = position;
+            fromRotation = rotation;
+            toPosition = field.transform.TransformPoint(hangar.Point(
+                FieldSpec.RungFromWall(Goal), Hangar.LaneFromRail(Lane), FieldSpec.RungHeight(Goal) - HookHeight));
+            toRotation = Quaternion.Euler(0f, Mathf.Abs(Mathf.DeltaAngle(fromRotation.eulerAngles.y, 90f)) < 90f ? 90f : 270f, 0f);
         }
 
         void Climb(float dt)

@@ -63,6 +63,22 @@ namespace FrcRl
             ReleasedAt = releasedBy ? Time.fixedTime : float.NegativeInfinity;
         }
 
+        /// <summary>How high the ball has been since its last bounce, and how fast it was rising a step ago.</summary>
+        public (float peak, float rise) Bounce => (peak, lastRise);
+
+        /// <summary>For a copy of a match: puts the ball exactly where it is in the real one, in play.</summary>
+        public void Restore(Vector3 position, Vector3 velocity, Vector3 spin, (float peak, float rise) bounce)
+        {
+            if (State != CargoState.Free) Release(position, velocity);
+            transform.position = position;
+            body.position = position;
+            body.interpolation = RigidbodyInterpolation.None;
+            body.linearVelocity = velocity;
+            body.angularVelocity = spin;
+            PreviousPosition = position;
+            (peak, lastRise) = bounce;
+        }
+
         public void Store(Transform slot)
         {
             Hold(CargoState.Stored, true);
