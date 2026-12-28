@@ -159,6 +159,74 @@ namespace FrcRl.Tests
             Assert.That(Percentile(own, 0.5f), Is.LessThan(0.01f), story);
         }
 
+        /// <summary>How unevenly robots move on a screen: how far their speed is from its average around that moment.</summary>
+        class Shake
+        {
+            const int Around = 7;
+            readonly Dictionary<Robot, List<(Vector3 speed, bool near)>> seen = new Dictionary<Robot, List<(Vector3, bool)>>();
+            readonly Dictionary<Robot, Vector3> last = new Dictionary<Robot, Vector3>();
+
+            public void Look(Robot r, Robot player)
+            {
+                Vector3 here = r.transform.position;
+                if (!seen.ContainsKey(r)) seen[r] = new List<(Vector3, bool)>();
+                else seen[r].Add(((here - last[r]) / Time.deltaTime, Vector3.Distance(here, player.transform.position) < 3f));
+                last[r] = here;
+            }
+
+            public float Worst(bool near, float share = 0.9f)
+            {
+                var all = new List<float>();
+                foreach (var one in seen.Values)
+                    for (int k = Around; k < one.Count - Around; k++)
+                    {
+                        Vector3 mean = default;
+                        for (int j = -Around; j <= Around; j++) mean += one[k + j].speed / (2 * Around + 1);
+                        if (one[k].near == near && mean.magnitude > 0.3f) all.Add((one[k].speed - mean).magnitude);
+                    }
+                return Percentile(all, share);
+            }
+        }
+
+        /// <summary>Other robots move about as smoothly on a player's screen as on the host's, and never sink into the player's.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator OtherRobotsMoveSmoothly([Values(45, 85)] int oneWay, [Values] bool ramming)
+        {
+            yield return Open(oneWay / 1000f, 0.012f, 0.01f, frame: 1f / 72f);
+            Go();
+            yield return Seconds(3f);
+            Robot me = copyCast[Spot], prey = null;
+            Shake there = new Shake(), here = new Shake();
+            var gaps = new List<float>();
+            float change = 0f;
+            int next = 0;
+            me.Driver.enabled = !ramming;
+            yield return Seconds(35f, () =>
+            {
+                foreach (Robot r in copy.Robots) if (r != me) here.Look(r, me);
+                foreach (Robot r in real.Robots) if (r != realCast[Spot]) there.Look(r, realCast[Spot]);
+                if (!ramming) return;
+                if (Time.time > change)
+                {
+                    Robot[] rivals = copy.Robots.Where(r => r.Alliance != me.Alliance).ToArray();
+                    prey = rivals[next++ % rivals.Length];
+                    change = Time.time + 6f;
+                }
+                Vector3 to = prey.transform.position - me.transform.position;
+                me.Command = new RobotCommand { velocity = new Vector2(to.x, to.z).normalized * 4f };
+                float gap = copy.Robots.Where(r => r != me).Min(r => Vector3.Distance(r.transform.position, me.transform.position));
+                if (gap < 1.3f) gaps.Add(gap);
+            });
+            string story = $"{oneWay} ms each way{(ramming ? ", ramming" : "")}: shake {here.Worst(false):0.00} m/s, {here.Worst(true):0.00} near the player; on the host {there.Worst(false):0.00} and {there.Worst(true):0.00}; "
+                + $"delay {following.Delay * 1000f:0} ms; closest {Percentile(gaps, 0.01f):0.00} m in {gaps.Count} frames of contact";
+            Debug.Log("RESULT smooth " + story);
+            Assert.That(here.Worst(false), Is.LessThan(there.Worst(false) + 0.2f), story);
+            Assert.That(here.Worst(true), Is.LessThan(there.Worst(true) + 0.4f), story);
+            if (!ramming) yield break;
+            Assert.That(gaps.Count, Is.GreaterThan(200), story);
+            Assert.That(Percentile(gaps, 0.01f), Is.GreaterThan(0.8f), story);
+        }
+
         void AssertSame(float within, string when)
         {
             for (int i = 0; i < copy.Robots.Count; i++) Assert.That(Vector3.Distance(copy.Robots[i].Body.position, real.Robots[i].Body.position), Is.LessThan(within), when);

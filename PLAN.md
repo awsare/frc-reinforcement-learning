@@ -397,11 +397,12 @@ How far the picture had to be corrected when news from the host arrived, 25 time
 
 | Delay each way | Your own robot: usually / 1 in 20 | Other robots: usually / 1 in 20 |
 |---|---|---|
-| 10 ms | 0.2 mm / 1 cm | 0.8 cm / 5 cm |
-| 50 ms | 0.3 mm / 3 cm | 2 cm / 15 cm |
-| 100 ms | 0.2 mm / 6 cm | 5 cm / 35 cm |
+| 10 ms | 0.2 mm / 1 cm | 0.2 cm / 2 cm |
+| 50 ms | 0.2 mm / 2 cm | 0.2 cm / 5 cm |
+| 100 ms | 0.3 mm / 6 cm | 0.2 cm / 12 cm |
 
-- **Your own robot** is nearly always right, and the larger corrections come from contact with others. **Other robots** are off more, because nobody can know what their drivers will do next. Their corrections are blended over a longer time, which looks smoother.
+- **Your own robot** is nearly always right, and the larger corrections come from contact with others. **Other robots** are off more, because nobody can know what their drivers will do next. At first they were drawn at the guessed position, and the guesses being put right 25 times a second looked like stutter. Now they are drawn as they were at about the last news from the host, and catch up with the guess only within about 2 m of your robot, so that pushing still looks like contact.
+- **Smoothness:** how far the other robots' speed on the screen is from its average around that moment, in the worst tenth of frames. With two copies of the built game over the internet service it fell from 2.4 to 1.0 m/s, and the host's own screen shows 0.9 to 1.0. A test now compares the two screens, also while ramming.
 - **Data:** a snapshot is about 520 bytes at most. The host sends about 1.3 MB per player and match, so about 7 MB with five others.
 - **Speed:** two copies on this PC at the Fast setting ran at about 100 frames a second each, and six at 33.
 

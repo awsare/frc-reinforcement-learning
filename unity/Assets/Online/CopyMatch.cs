@@ -12,6 +12,10 @@ namespace FrcRl.Online
     /// Snapshots describe the past. For each one, the copy goes back to that moment, takes the host's word for everything,
     /// and plays forward again to where it was with the commands given since. If the result differs, what is on the screen
     /// glides over to it.
+    ///
+    /// Other drivers' next moves are a guess, and many wrong guesses a second look like stutter. So their robots are drawn
+    /// as they were at about the last snapshot, except close to this player's robot, where they catch up with the copy.
+    /// Otherwise robots would seem to sink into each other when they push.
     /// </summary>
     [DefaultExecutionOrder(60)]
     public class CopyMatch : MonoBehaviour
@@ -20,9 +24,12 @@ namespace FrcRl.Online
         const int Repeats = 8;              // every command is sent this many times in case packets get lost
         const int MostAhead = 45;           // steps past the last snapshot, after which the copy waits
         const float SpareSteps = 1f;        // how early the commands should arrive, at worst
-        // Seconds for a correction to mostly fade. Other robots change direction in ways this copy cannot foresee, so their
-        // corrections are larger and look better slower.
-        const float Glide = 0.09f, OtherGlide = 0.16f;
+        const float Glide = 0.09f, OtherGlide = 0.1f; // seconds for a correction to mostly fade
+        // Other robots this near, in metres, are drawn at the copy's moment, and far away at the last snapshot's. The more
+        // there is to catch up, the farther out it begins.
+        const float Near = 1.1f, RoomPerStep = 0.09f;
+        const float CatchUp = 0.45f;        // how much faster or slower they may seem to move meanwhile
+        const float CatchUpEase = 0.12f;    // seconds to get to that speed, because a sudden change looks like stutter too
         const float JumpDistance = 1.5f, JumpAngle = 100f;
         const int MarginSamples = 40;       // about the last second and a half
 
@@ -43,6 +50,11 @@ namespace FrcRl.Online
             public Vector3 slip;            // where it is drawn, compared with where it is
             public Quaternion turn = Quaternion.identity;
             public bool shown, moved;       // in play when last drawn, and drawn away from where it is
+            // Only for other players' robots:
+            public Pose[] trail;            // where it was at each step, or is expected to be
+            public int trailStart;          // the first step the trail knows
+            public float lag, lagSpeed;     // steps between the moment it is drawn at and the copy's moment
+            public Vector3 slipSpeed, turnLeft, turnSpeed; // the turn is in degrees around each axis
             public bool Loose => ball == null || ball.State == CargoState.Free;
         }
 
@@ -86,7 +98,7 @@ namespace FrcRl.Online
             m.heard = Time.unscaledTime;
             field.IsCopy = true;
             field.enabled = false;
-            foreach (Robot r in field.Robots) m.Add(r.Body, null);
+            foreach (Robot r in field.Robots) m.Add(r.Body, null, r != mine);
             foreach (Cargo c in field.Cargo) m.Add(c.Body, c);
             m.physics = field.gameObject.scene.GetPhysicsScene();
             m.ownsPhysics = m.physics == Physics.defaultPhysicsScene;
@@ -100,10 +112,10 @@ namespace FrcRl.Online
             return m;
         }
 
-        void Add(Rigidbody body, Cargo ball)
+        void Add(Rigidbody body, Cargo ball, bool other = false)
         {
             body.interpolation = RigidbodyInterpolation.None;
-            var b = new Body { rigid = body, at = body.transform, ball = ball };
+            var b = new Body { rigid = body, at = body.transform, ball = ball, trail = other ? new Pose[Memory] : null };
             b.before = b.now = Where(b);
             bodies.Add(b);
         }
@@ -168,14 +180,14 @@ namespace FrcRl.Online
             gain += steps * (pace - 1f);
             while (part >= 1f)
             {
+                if (Tick - applied >= MostAhead) { part = 1f; break; } // nothing heard for a while, so wait
                 part -= 1f;
-                if (Tick - applied >= MostAhead) continue; // nothing heard for a while, so wait
                 history[Tick % Memory] = wanted;
                 gainAt[Tick % Memory] = gain;
                 foreach (Body b in bodies) b.before = b.now;
                 Play(Tick);
                 Tick++;
-                foreach (Body b in bodies) b.now = Where(b);
+                foreach (Body b in bodies) { b.now = Where(b); Remember(b, Tick); }
             }
             if (mine) mine.Command = wanted;
             field.enabled = Tick > GoTick;
@@ -226,6 +238,10 @@ namespace FrcRl.Online
             {
                 b.shown = b.ball == null || b.ball.State != CargoState.InHub;
                 b.drawn = new Pose { position = b.at.position, rotation = b.at.rotation };
+                if (b.trail == null) continue;
+                (Vector3 along, Vector3 around) = Speed(b);
+                b.slipSpeed += along; // for now, the whole speed on the screen
+                b.turnSpeed += around;
             }
 
             bool first = !Ready;
@@ -247,11 +263,18 @@ namespace FrcRl.Online
             try { pending.Apply(field); }
             catch (BadPacketException e) { Debug.LogWarning("Ignored a snapshot: " + e.Message); return; }
             applied = pending.Tick;
-            foreach (Body b in bodies) { b.moved = false; b.before = b.now = Where(b); }
+            foreach (Body b in bodies)
+            {
+                b.moved = false;
+                b.before = b.now = Where(b);
+                if (first || applied > Tick) b.trailStart = applied;
+                Remember(b, applied);
+            }
             for (int t = applied; t < target; t++)
             {
                 if (t == target - 1) foreach (Body b in bodies) b.before = Where(b);
                 Play(t);
+                foreach (Body b in bodies) Remember(b, t + 1);
             }
             LongestReplay = Mathf.Max(LongestReplay, target - applied);
             Tick = target;
@@ -261,23 +284,27 @@ namespace FrcRl.Online
             {
                 Body b = bodies[i];
                 b.now = Where(b);
-                Pose at = Pose.Between(b.before, b.now, part);
+                Pose at = Expected(b);
                 b.slip = b.drawn.position - at.position;
                 b.turn = b.drawn.rotation * Quaternion.Inverse(at.rotation);
                 bool far = first || !b.shown || b.slip.magnitude > JumpDistance || b.ball == null && Quaternion.Angle(b.turn, Quaternion.identity) > JumpAngle;
                 if (b.ball == null && !first) Corrected?.Invoke(field.Robots[i], b.slip.magnitude);
                 if (far || !b.Loose) b.slip = Vector3.zero;
                 if (far || b.ball != null) b.turn = Quaternion.identity; // nobody can tell which way a ball is turned
+                if (b.trail == null) continue;
+                b.turnLeft = Turns(b.turn);
+                (Vector3 along, Vector3 around) = Speed(b);
+                (b.slipSpeed, b.turnSpeed) = far ? (Vector3.zero, Vector3.zero) : (b.slipSpeed - along, b.turnSpeed - around);
             }
         }
 
         void Draw(float dt)
         {
-            float keepMine = Mathf.Exp(-dt / Glide), keepOther = Mathf.Exp(-dt / OtherGlide);
+            float keep = Mathf.Exp(-dt / Glide);
             foreach (Body b in bodies)
             {
                 if (!b.Loose) continue;
-                float keep = b.ball != null || mine && b.rigid == mine.Body ? keepMine : keepOther;
+                if (b.trail != null) { DrawOther(b, dt); continue; }
                 b.slip *= keep;
                 b.turn = Quaternion.Slerp(Quaternion.identity, b.turn, keep);
                 if (b.slip.sqrMagnitude < 1e-8f) b.slip = Vector3.zero;
@@ -286,6 +313,67 @@ namespace FrcRl.Online
                 b.at.SetPositionAndRotation(p.position + b.slip, b.turn * p.rotation);
                 b.moved = true;
             }
+        }
+
+        // ---- Other players' robots ----
+
+        static void Remember(Body b, int tick)
+        {
+            if (b.trail != null) b.trail[tick % Memory] = Where(b);
+        }
+
+        /// <summary>Where a body belongs on the screen, before any gliding.</summary>
+        Pose Expected(Body b)
+        {
+            if (b.trail == null) return Pose.Between(b.before, b.now, part);
+            (int tick, float share) = Moment(b);
+            return share < 0f ? b.trail[tick % Memory] : Pose.Between(b.trail[tick % Memory], b.trail[(tick + 1) % Memory], share);
+        }
+
+        /// <summary>The step a robot is drawn at and the share of the way to the next, or -1 to stay on that step.</summary>
+        (int tick, float share) Moment(Body b)
+        {
+            float back = 1f - part + b.lag;
+            int tick = Tick - Mathf.CeilToInt(back);
+            return tick < b.trailStart || tick >= Tick ? (Mathf.Clamp(tick, b.trailStart, Tick), -1f) : (tick, Mathf.Clamp01(Mathf.CeilToInt(back) - back));
+        }
+
+        /// <summary>How fast a robot moves and turns at the moment it is drawn at, before any gliding.</summary>
+        (Vector3 along, Vector3 around) Speed(Body b)
+        {
+            (int tick, float share) = Moment(b);
+            if (share < 0f) return default;
+            Pose from = b.trail[tick % Memory], to = b.trail[(tick + 1) % Memory];
+            return ((to.position - from.position) / Time.fixedDeltaTime, Turns(to.rotation * Quaternion.Inverse(from.rotation)) / Time.fixedDeltaTime);
+        }
+
+        static Vector3 Turns(Quaternion q)
+        {
+            q.ToAngleAxis(out float angle, out Vector3 axis);
+            if (angle > 180f) angle -= 360f;
+            return Mathf.Abs(angle) < 1e-3f ? Vector3.zero : axis * angle;
+        }
+
+        void DrawOther(Body b, float dt)
+        {
+            float most = Delay / Time.fixedDeltaTime;
+            float apart = mine ? Vector3.Distance(mine.Body.position, b.now.position) : float.MaxValue;
+            float goal = Mathf.Clamp((apart - Near) / RoomPerStep, 0f, most);
+            b.lag = Mathf.SmoothDamp(b.lag, goal, ref b.lagSpeed, CatchUpEase, CatchUp / Time.fixedDeltaTime, dt);
+            Settle(ref b.slip, ref b.slipSpeed, dt);
+            Settle(ref b.turnLeft, ref b.turnSpeed, dt);
+            Pose p = Expected(b);
+            b.at.SetPositionAndRotation(p.position + b.slip, Quaternion.AngleAxis(b.turnLeft.magnitude, b.turnLeft) * p.rotation);
+            b.moved = true;
+        }
+
+        /// <summary>Moves what is left of a correction towards nothing, without any sudden change of speed.</summary>
+        static void Settle(ref Vector3 left, ref Vector3 speed, float dt)
+        {
+            float rate = 1f / OtherGlide, keep = Mathf.Exp(-rate * dt);
+            Vector3 pull = (speed + rate * left) * dt;
+            left = (left + pull) * keep;
+            speed = (speed - rate * pull) * keep;
         }
 
         void Repeat(Happening h)

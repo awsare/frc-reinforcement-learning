@@ -23,6 +23,7 @@ namespace FrcRl.Show
         string folder, me;
         readonly List<string> report = new List<string>();
         readonly List<float> own = new List<float>(), others = new List<float>(), frames = new List<float>();
+        readonly Dictionary<Robot, List<Vector3>> paths = new Dictionary<Robot, List<Vector3>>();
         PlayGame game;
         bool counting, full;
         float patience = 60f;
@@ -86,6 +87,33 @@ namespace FrcRl.Show
             frames.Add(Time.unscaledDeltaTime);
         }
 
+        void LateUpdate()
+        {
+            if (!counting || !game || !game.Player) return;
+            foreach (Robot r in game.Player.Field.Robots)
+            {
+                if (r == game.Player) continue;
+                if (!paths.TryGetValue(r, out List<Vector3> path)) paths[r] = path = new List<Vector3>();
+                path.Add(r.transform.position);
+            }
+        }
+
+        /// <summary>How unevenly the other robots moved on this screen: how far their speed was from its average around then.</summary>
+        float Shake()
+        {
+            const int around = 7;
+            var all = new List<float>();
+            foreach (List<Vector3> path in paths.Values)
+                for (int k = around + 1; k < path.Count - around && k < frames.Count - around; k++)
+                {
+                    float time = 0f;
+                    for (int j = -around; j <= around; j++) time += frames[k + j];
+                    Vector3 mean = (path[k + around] - path[k - around - 1]) / time;
+                    if (mean.magnitude > 0.3f) all.Add(((path[k] - path[k - 1]) / frames[k] - mean).magnitude);
+                }
+            return Share(all, 0.9f);
+        }
+
         IEnumerator Run()
         {
             Directory.CreateDirectory(folder);
@@ -147,7 +175,7 @@ namespace FrcRl.Show
             yield return Until(() => game.Stage == GameStage.Playing, $"match {number} starting");
             Field field = Drive();
             if (pictures) yield return Picture("2 start");
-            own.Clear(); others.Clear(); frames.Clear();
+            own.Clear(); others.Clear(); frames.Clear(); paths.Clear();
             counting = true;
             yield return new WaitForSeconds(8f);
             if (pictures) yield return Picture("3 match");
@@ -161,6 +189,7 @@ namespace FrcRl.Show
                 yield return Join(code);
                 yield return Until(() => game.Stage == GameStage.Playing, "back in the match");
                 field = Drive();
+                frames.Clear(); paths.Clear();
                 counting = true;
             }
             yield return new WaitForSeconds(9f);
@@ -174,7 +203,7 @@ namespace FrcRl.Show
             counting = false;
             Match m = field.Match;
             Note($"match {number}: blue {m.Total(Alliance.Blue)} ({m.CargoPoints(Alliance.Blue)} cargo, {m.HangPoints(Alliance.Blue)} hang, {m.FoulPoints(Alliance.Blue)} fouls), red {m.Total(Alliance.Red)} ({m.CargoPoints(Alliance.Red)} cargo, {m.HangPoints(Alliance.Red)} hang, {m.FoulPoints(Alliance.Red)} fouls)");
-            Note(FormattableString.Invariant($"{frames.Count / frames.Sum():0} fps, longest frame {frames.Max() * 1000f:0} ms"));
+            Note(FormattableString.Invariant($"{frames.Count / frames.Sum():0} fps, longest frame {frames.Max() * 1000f:0} ms, other robots shake {Shake():0.00} m/s"));
             if (game.Following) Note(FormattableString.Invariant($"delay {game.Following.Delay * 1000f:0} ms, at most {game.Following.LongestReplay} steps played again, own robot corrected {Share(own, 0.5f):0.0} mm half the time, {Share(own, 0.95f):0} mm 95%, others {Share(others, 0.5f):0.0} and {Share(others, 0.95f):0} mm"));
             yield return new WaitForSeconds(1f);
             if (pictures) yield return Picture("5 results");
