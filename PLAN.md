@@ -383,10 +383,36 @@ One to six people in a 3v3, on either alliance, or two in a 1v1. AI robots fill 
 
 ### Stages
 
-| Stage | Done when |
-|---|---|
-| 1. A shared match | A host and a second player agree on a whole match over a poor connection |
-| 2. Real game | Lobby, name tags, AI takeover, countdown, results and rematch |
-| 3. Over the internet | Copies of the built game play through real join codes |
-| 4. Instant driving | Your own robot reacts at once with 100 ms of delay each way and lost packets |
-| 5. Finish | Several copies play whole matches, tests pass, README and build are ready |
+| Stage | Done when | Result (2026-12-28) |
+|---|---|---|
+| 1. A shared match | A host and a second player agree on a whole match over a poor connection | Done. Every goal, shot, pickup, foul and final position agreed at 10, 50 and 100 ms each way with 2% of packets lost |
+| 2. Real game | Lobby, name tags, AI takeover, countdown, results and rematch | Done |
+| 3. Over the internet | Copies of the built game play through real join codes | Done with 2, 3, 4 and 6 copies on one PC through Unity Relay. **Not yet tried between two homes** |
+| 4. Instant driving | Your own robot reacts at once with 100 ms of delay each way and lost packets | Done, see below. **No person has driven it online yet** |
+| 5. Finish | Several copies play whole matches, tests pass, README and build are ready | Done, apart from putting a zip on GitHub, which is up to you |
+
+### Measured
+
+How far the picture had to be corrected when news from the host arrived, 25 times a second, over whole 3v3 matches:
+
+| Delay each way | Your own robot: usually / 1 in 20 | Other robots: usually / 1 in 20 |
+|---|---|---|
+| 10 ms | 0.2 mm / 1 cm | 0.8 cm / 5 cm |
+| 50 ms | 0.3 mm / 3 cm | 2 cm / 15 cm |
+| 100 ms | 0.2 mm / 6 cm | 5 cm / 35 cm |
+
+- **Your own robot** is nearly always right, and the larger corrections come from contact with others. **Other robots** are off more, because nobody can know what their drivers will do next. Their corrections are blended over a longer time, which looks smoother.
+- **Data:** a snapshot is about 520 bytes at most. The host sends about 1.3 MB per player and match, so about 7 MB with five others.
+- **Speed:** two copies on this PC at the Fast setting ran at about 100 frames a second each, and six at 33.
+
+### Try it without other people
+
+`"Rapid React.exe" -trial <folder> -as Ann -host internet -players 2` and a second copy with `-trial <folder> -as Bo -profile bo` play each other, driven by the script. Each writes a report and pictures. `OnlineTests`, `OnlineGameTests` and `LobbyTests` cover the rest, including lost connections, frozen games, leaving and coming back, and wrong codes.
+
+### Limits
+
+- **The host could cheat,** and has no delay. Fine among friends.
+- **If the host leaves, the match is over.** Nobody else can take it over.
+- **Anyone who types the name of a player who just left** gets that player's robot. The code keeps strangers out, but names are not checked.
+- **The Unity project ID is in the repository,** because builds need it to use Relay. It is not a password, but copies built from this repository would use this project's Relay allowance.
+- **Two old tests are sometimes unlucky.** Their matches are not seeded. `TheAnnouncerLeavesQuietStretches` also failed 1 of 4 runs on the code from before this work. `TeamMatchRunsFromTheCountdownToTheResults` failed once: another robot can lean on the climber for longer than the 8 seconds it allows. Repeating that climb 14 times each on the old and new code always worked.

@@ -1,6 +1,6 @@
 # FRC Reinforcement Learning: Rapid React
 
-Robots that taught themselves to play the 2022 FIRST Robotics Competition game, *Rapid React*, three against three. They learn by playing matches in a physics simulation built in Unity, and you can play with or against them in the included game.
+Robots that taught themselves to play the 2022 FIRST Robotics Competition game, *Rapid React*, three against three. They learn by playing matches in a physics simulation built in Unity, and you can play with or against them in the included game, alone or online with friends.
 
 ![Six Einstein robots, the best trained level, scoring in a 3v3 match](docs/images/einstein-scoring.webp)
 
@@ -178,6 +178,10 @@ If it stutters, lower **Graphics** in the settings.
 
 One to six people can play a 3v3, on either alliance, or two people a 1v1. AI robots take the empty spots. Robots that people drive have a name above them, and AI robots do not. You do not see your own name.
 
+| | |
+|---|---|
+| ![An online match with names above two robots](docs/images/online-match.jpg)<br>Names show which robots are people | ![The online lobby with a join code](docs/images/online-lobby.jpg)<br>The lobby, with the code to share |
+
 1. One player chooses **Play online > Host a game** and sends the code to the others.
 2. They choose **Play online > Join a game** and type or paste it.
 3. In the lobby, everyone picks a robot. The host sets the match type and AI levels, and starts.
@@ -187,6 +191,7 @@ One to six people can play a 3v3, on either alliance, or two people a 1v1. AI ro
 - **If someone leaves,** the AI drives their robot. They get it back by joining again with the same name and code. If the host leaves, the game ends for everyone.
 - **On one network, without internet,** set **Host for** to *Same network*. The code is then the host's address, and Windows may ask the host to allow the game through its firewall.
 - **The menu does not stop an online match.**
+- **Tested so far** with up to six copies on one PC, playing through the real internet service. It has not been tried between different homes yet.
 
 Internet codes use [Unity Relay](https://unity.com/products/relay), so players sign in without an account and do not see each other's addresses. If you build your own version, link it to your own Unity cloud project with Relay turned on (**Edit > Project Settings > Services**).
 

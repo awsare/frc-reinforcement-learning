@@ -15,16 +15,17 @@ namespace FrcRl.Show
     /// The first makes a code (use "network" for an address instead) and leaves it in the folder for the others. A script
     /// drives everyone's robot. Each copy writes a report and pictures, then closes. With -quits, a player leaves during
     /// the match and comes back. With -quality High, the pictures look better.
+    /// Matches are cut short, except with -full, which also waits longer for the others.
     /// </summary>
     public class OnlineTrial : MonoBehaviour
     {
-        const float Patience = 60f;
 
         string folder, me;
         readonly List<string> report = new List<string>();
         readonly List<float> own = new List<float>(), others = new List<float>(), frames = new List<float>();
         PlayGame game;
-        bool counting;
+        bool counting, full;
+        float patience = 60f;
 
         static string Argument(string name)
         {
@@ -42,6 +43,8 @@ namespace FrcRl.Show
             var t = go.AddComponent<OnlineTrial>();
             t.folder = Argument("-trial");
             t.me = Argument("-as") ?? "Nobody";
+            t.full = Environment.GetCommandLineArgs().Contains("-full");
+            if (t.full) t.patience = 600f;
             t.StartCoroutine(t.Run());
         }
 
@@ -53,7 +56,7 @@ namespace FrcRl.Show
 
         IEnumerator Until(Func<bool> done, string what)
         {
-            for (float limit = Time.realtimeSinceStartup + Patience; !(Find() && done());)
+            for (float limit = Time.realtimeSinceStartup + patience; !(Find() && done());)
             {
                 if (Time.realtimeSinceStartup > limit)
                 {
@@ -166,7 +169,7 @@ namespace FrcRl.Show
             yield return new WaitForSeconds(1f);
             if (pictures) yield return Picture("4 pause");
             game.SendMessage("Resume");
-            if (game.Hosting) field.Match.SkipTo(number == 1 ? 22f : 2f);
+            if (game.Hosting && !full) field.Match.SkipTo(number == 1 ? 22f : 2f);
             yield return Until(() => game.Stage == GameStage.Results, "results");
             counting = false;
             Match m = field.Match;
