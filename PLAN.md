@@ -348,6 +348,8 @@ New layouts, not used to choose it. "Without" is the same match with one more Ei
 | Matches | 3v3 with two AI teammates, 1v1, solo practice, or watching the AI |
 | Controls | Controller, or keyboard and mouse, listed on the Controls page. Hold to auto-aim; shots wait until the robot is lined up |
 | Difficulty | Saved training generations, set in `config/difficulty.json`. The harder levels always play their best move. Trained partners share out loose cargo, and leave you the balls nearest your robot |
+| Skill checks | Only for people. At random moments of a climb a needle goes around a ring in 1.15 s, and the button has to be pressed inside a zone of 16% of the turn. A miss slips back and costs about 1.5 s. The first 4.5% of the turn saves 0.5 s. AI robots climb without checks, so their results and difficulty stay as they were |
+| Leaderboard | On the results screen: every robot's own cargo and hang points, best first. Points given away in fouls are shown, but not taken off |
 | Defense robot | A switch per alliance in 3v3 and Watch the AI, and one for your 1v1 opponent. Off by default |
 | Cameras | Behind the robot (pulls back when you drive toward it, so the floor behind you stays in view), driver station, broadcast. Steering while hanging circles the hangar. Walls in front of the camera fade to see-through |
 | Display | Arcade sports style: glowing score pods with a tag per robot (balls held, or points for its rung), robot card, map, and a menu with your robot on a turning stage |

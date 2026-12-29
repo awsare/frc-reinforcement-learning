@@ -86,6 +86,7 @@ namespace FrcRl.Online
         {
             var r = new Remote { id = id, spot = spot, robot = cast[spot], heard = Time.time, away = away };
             Array.Fill(r.ticks, -1);
+            r.robot.Climber.SkillChecks = !away;
             remotes.Add(r);
             return r;
         }
@@ -107,6 +108,7 @@ namespace FrcRl.Online
             if (r == null) return;
             remotes.Remove(r);
             r.robot.Command = default;
+            r.robot.Climber.SkillChecks = false; // the AI climbs without them
             if (!r.away) DriverGone?.Invoke(r.robot, spot);
         }
 
@@ -143,6 +145,7 @@ namespace FrcRl.Online
             r.heard = Time.time;
             if (!r.away) return;
             r.away = false;
+            r.robot.Climber.SkillChecks = true;
             DriverHere?.Invoke(r.robot, r.spot);
         }
 
@@ -158,6 +161,7 @@ namespace FrcRl.Online
                 {
                     r.away = true;
                     r.robot.Command = default;
+                    r.robot.Climber.SkillChecks = false;
                     DriverGone?.Invoke(r.robot, r.spot);
                 }
                 if (r.away) continue;

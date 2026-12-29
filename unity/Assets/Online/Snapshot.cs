@@ -108,7 +108,7 @@ namespace FrcRl.Online
                 p.Vector(m.position, Room);
                 p.Angle(m.yaw);
                 Climber.Memory c = m.climb;
-                p.Byte((int)c.state | (int)c.rung << 2 | (c.awarded ? 32 : 0));
+                p.Byte((int)c.state | (int)c.rung << 2 | (c.awarded ? 32 : 0) | (c.checks ? 64 : 0));
                 if (c.state != ClimbState.Idle) p.Byte((int)c.goal | c.lane << 3);
                 if (c.state == ClimbState.Climbing)
                 {
@@ -116,6 +116,7 @@ namespace FrcRl.Online
                     p.Vector(c.from, Room);
                     p.Angle(c.fromYaw);
                 }
+                if (OffFloor(c) && c.checks) Write(p, c.check);
                 if (OffFloor(c)) continue;
                 p.Small(m.velocity.x, Fast);
                 p.Small(m.velocity.z, Fast);
@@ -140,6 +141,24 @@ namespace FrcRl.Online
             }
         }
 
+        static void Write(Packet p, SkillCheck k)
+        {
+            p.Byte((k.showing ? 1 : 0) | (k.held ? 2 : 0) | (int)k.outcome << 2 | k.count << 4);
+            p.Float(k.showing ? k.needle : k.wait);
+            if (k.showing) p.Byte(Mathf.RoundToInt(k.zone * 255f));
+            else p.Float(k.pull);
+        }
+
+        static SkillCheck ReadCheck(Packet p)
+        {
+            int bits = p.Byte();
+            var k = new SkillCheck { showing = (bits & 1) != 0, held = (bits & 2) != 0, outcome = (SkillCheck.Outcome)(bits >> 2 & 3), count = bits >> 4 };
+            float time = p.Float();
+            if (k.showing) (k.needle, k.zone) = (time, p.Byte() / 255f);
+            else (k.wait, k.pull) = (time, p.Float());
+            return k;
+        }
+
         static bool OffFloor(Climber.Memory c) => c.state == ClimbState.Climbing || c.state == ClimbState.Hanging;
 
         public void Read(Packet p)
@@ -154,7 +173,7 @@ namespace FrcRl.Online
             {
                 var m = new Machine { command = Commands.Read(p), first = p.Byte(), second = p.Byte(), cargo = p.Short(), fouls = p.Short(), position = p.Vector(Room), yaw = p.Angle() };
                 int bits = p.Byte();
-                m.climb = new Climber.Memory { state = (ClimbState)(bits & 3), rung = (Rung)(bits >> 2 & 7), awarded = (bits & 32) != 0 };
+                m.climb = new Climber.Memory { state = (ClimbState)(bits & 3), rung = (Rung)(bits >> 2 & 7), awarded = (bits & 32) != 0, checks = (bits & 64) != 0 };
                 if (m.climb.state != ClimbState.Idle)
                 {
                     bits = p.Byte();
@@ -168,6 +187,7 @@ namespace FrcRl.Online
                     m.climb.from = p.Vector(Room);
                     m.climb.fromYaw = p.Angle();
                 }
+                if (OffFloor(m.climb) && m.climb.checks) m.climb.check = ReadCheck(p);
                 if (!OffFloor(m.climb))
                 {
                     m.velocity.x = p.Small(Fast);

@@ -8,6 +8,13 @@
 - **Fouls** have a column too: the points a robot gave away. They do not lower its score or its place.
 - It works in every match with two or more robots, also online.
 
+### Climbing skill checks
+
+- **Climbing takes timing now.** While you hold the climb button, a ring shows up at random moments with a needle going around it. Press **Space** (or RT, R2) while the needle is in the marked zone.
+- **Missing it** makes your robot slip back down, which costs about 1.5 seconds.
+- **Hitting the small gold part** at the start of the zone makes the next bit of the climb faster.
+- **AI robots have no skill checks.** They climb exactly as before, so they are as strong as they were.
+
 ## 1.1 (2026-12-28)
 
 ### Online multiplayer

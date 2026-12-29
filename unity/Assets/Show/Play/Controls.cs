@@ -16,6 +16,8 @@ namespace FrcRl.Show
         public bool Eject { get; private set; }
         public bool ClimbUp { get; private set; }
         public bool ClimbLow { get; private set; }
+        /// <summary>The button for skill checks went down.</summary>
+        public bool Press { get; private set; }
         public bool View { get; private set; }
         public bool Pause { get; private set; }
         public bool Skip { get; private set; }
@@ -45,7 +47,7 @@ namespace FrcRl.Show
             Mouse mouse = Mouse.current;
             Move = Vector2.zero;
             Turn = 0f;
-            Aim = Upper = Lower = Intake = Eject = ClimbUp = ClimbLow = View = Pause = Skip = Select = Back = false;
+            Aim = Upper = Lower = Intake = Eject = ClimbUp = ClimbLow = View = Pause = Skip = Select = Back = Press = false;
             Vector2 way = Vector2.zero;
             if (Pad != null)
             {
@@ -63,6 +65,7 @@ namespace FrcRl.Show
                 ClimbLow = Pad.buttonWest.isPressed;
                 View = Pad.buttonNorth.wasPressedThisFrame;
                 Pause = Pad.startButton.wasPressedThisFrame;
+                Press = Pad.rightTrigger.wasPressedThisFrame || Pad.buttonSouth.wasPressedThisFrame;
                 Skip = Select = Pad.buttonSouth.wasPressedThisFrame;
                 Back = Pad.buttonEast.wasPressedThisFrame;
                 way = Pad.dpad.ReadValue() + left;
@@ -89,6 +92,7 @@ namespace FrcRl.Show
                 ClimbUp |= k.gKey.isPressed;
                 ClimbLow |= k.bKey.isPressed;
                 View |= k.cKey.wasPressedThisFrame;
+                Press |= k.spaceKey.wasPressedThisFrame || mouse != null && mouse.leftButton.wasPressedThisFrame;
                 Pause |= k.escapeKey.wasPressedThisFrame || k.pKey.wasPressedThisFrame;
                 bool enter = k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame;
                 Skip |= enter;
@@ -124,7 +128,7 @@ namespace FrcRl.Show
         public string[] AllNames(bool gamepad)
         {
             naming = gamepad;
-            var all = new[] { DriveName, TurnName, IntakeName, AimName, UpperName, LowerName, EjectName, ClimbName, LowClimbName, ViewName, PauseName };
+            var all = new[] { DriveName, TurnName, IntakeName, AimName, UpperName, LowerName, EjectName, ClimbName, LowClimbName, PressName, ViewName, PauseName };
             naming = null;
             return all;
         }
@@ -137,6 +141,7 @@ namespace FrcRl.Show
         public string EjectName => PadNames ? Sony ? "R1" : "RB" : "X";
         public string ClimbName => PadNames ? Sony ? "Circle" : "B" : "G";
         public string LowClimbName => PadNames ? Sony ? "Square" : "X" : "B";
+        public string PressName => PadNames ? UpperName : "Space";
         public string ViewName => PadNames ? Sony ? "Triangle" : "Y" : "C";
         public string PauseName => PadNames ? Sony ? "Options" : "Menu" : "Esc";
         public string SelectName => PadNames ? Sony ? "Cross" : "A" : "Enter";

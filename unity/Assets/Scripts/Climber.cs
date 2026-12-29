@@ -25,6 +25,7 @@ namespace FrcRl
         RigidbodyConstraints floorConstraints;
         Vector3 fromPosition, toPosition;
         Quaternion fromRotation, toRotation;
+        SkillCheck check;
 
         public ClimbState State { get; private set; }
         /// <summary>Highest rung fully reached.</summary>
@@ -36,6 +37,9 @@ namespace FrcRl
         public float Progress { get; private set; }
         /// <summary>Set when an opponent broke hangar protection. Worth a traversal hang whatever happens next.</summary>
         public bool Awarded { get; private set; }
+        /// <summary>True for a robot a person drives. Its climbs come with skill checks.</summary>
+        public bool SkillChecks { get; set; }
+        public SkillCheck Check => check;
 
         public bool OffFloor => State == ClimbState.Climbing || State == ClimbState.Hanging;
         public int Points => FieldSpec.Points(Awarded ? Rung.Traversal : Rung);
@@ -61,6 +65,7 @@ namespace FrcRl
             Rung = Goal = Rung.None;
             Progress = 0f;
             Awarded = false;
+            check = default;
         }
 
         /// <summary>Everything the climber remembers, for copying it to another computer. Positions are on the field.</summary>
@@ -70,14 +75,16 @@ namespace FrcRl
             public Rung rung, goal;
             public int lane;
             public float progress, fromYaw;
-            public bool awarded;
+            public bool awarded, checks;
             public Vector3 from;
+            public SkillCheck check;
         }
 
         public Memory Save() => new Memory
         {
             state = State, rung = Rung, goal = Goal, lane = Lane, progress = Progress, awarded = Awarded,
             from = field.transform.InverseTransformPoint(fromPosition), fromYaw = fromRotation.eulerAngles.y,
+            checks = SkillChecks, check = check,
         };
 
         /// <summary>Takes over a saved state and its places in the hangar, which must have been cleared.</summary>
@@ -85,6 +92,7 @@ namespace FrcRl
         {
             State = m.state;
             (Rung, Goal, Lane, Progress, Awarded) = (m.rung, m.goal, m.lane, m.progress, m.awarded);
+            (SkillChecks, check) = (m.checks, m.check);
             if (OffFloor != body.isKinematic)
             {
                 body.isKinematic = OffFloor;
@@ -114,7 +122,7 @@ namespace FrcRl
         {
             if (State == ClimbState.Climbing)
             {
-                if (field.Match.RobotsEnabled) Climb(dt);
+                if (field.Match.RobotsEnabled) Climb(dt, command.press);
                 return true;
             }
             if (State == ClimbState.Hanging)
@@ -206,6 +214,20 @@ namespace FrcRl
             SetPath(body.position, body.rotation);
             Progress = 0f;
             State = ClimbState.Climbing;
+            if (SkillChecks) check.Begin(robot.Spec.ClimbTime(next), Luck());
+        }
+
+        /// <summary>
+        /// A number from 0 to 1 that nobody can see coming. It is worked out from the clock, not drawn at random, so that
+        /// every computer in an online match gets the same one.
+        /// </summary>
+        float Luck()
+        {
+            uint n = (uint)(Mathf.RoundToInt(field.Match.TimeLeft / Time.fixedDeltaTime) * 8 + robot.Index + 1) * 2654435761u;
+            n ^= n >> 15;
+            n *= 2246822519u;
+            n ^= n >> 13;
+            return n / 4294967296f;
         }
 
         /// <summary>From a place to hanging on the goal.</summary>
@@ -218,9 +240,11 @@ namespace FrcRl
             toRotation = Quaternion.Euler(0f, Mathf.Abs(Mathf.DeltaAngle(fromRotation.eulerAngles.y, 90f)) < 90f ? 90f : 270f, 0f);
         }
 
-        void Climb(float dt)
+        void Climb(float dt, bool press)
         {
-            Progress = Mathf.Min(1f, Progress + dt / robot.Spec.ClimbTime(Goal));
+            float seconds = robot.Spec.ClimbTime(Goal);
+            if (SkillChecks) dt = check.Step(dt, press, (1f - Progress) * seconds, Luck());
+            Progress = Mathf.Clamp01(Progress + dt / seconds);
 
             // Reach for the rung, swing across to it, then pull up. Swinging first clears the rung being left.
             float across = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.7f, Progress));

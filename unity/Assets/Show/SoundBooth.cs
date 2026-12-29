@@ -12,7 +12,7 @@ namespace FrcRl.Show
         AudioSource room, clapping, house;
         readonly AudioSource[] spots = new AudioSource[10];
         int nextSpot;
-        AudioClip start, end, warning, tick;
+        AudioClip start, end, warning, tick, check, good, great, slip;
 
         /// <summary>0 to 1. Turns the audience down while the announcer talks.</summary>
         public float Duck { get; set; }
@@ -47,6 +47,10 @@ namespace FrcRl.Show
             end = Synth.Horn("End horn", 1.9f, 147f, 185f, 220f);
             warning = Synth.Chime("Endgame chime", 0.16f, 784f, 988f, 784f, 988f, 1175f);
             tick = Synth.Chime("Count", 0.2f, 660f);
+            check = Synth.Chime("Skill check", 0.09f, 988f, 1480f);
+            good = Synth.Chime("Good check", 0.05f, 1175f);
+            great = Synth.Chime("Great check", 0.07f, 1175f, 1568f, 2093f);
+            slip = Synth.Horn("Slip", 0.35f, 92f, 98f);
         }
 
         AudioSource Source(string name, AudioClip clip, float volume)
@@ -74,6 +78,8 @@ namespace FrcRl.Show
         public void EndHorn() => house.PlayOneShot(end, 0.6f);
         public void Endgame() => house.PlayOneShot(warning, 0.6f);
         public void Count() => house.PlayOneShot(tick, 0.5f);
+        public void Check() => house.PlayOneShot(check, 0.55f);
+        public void CheckDone(SkillCheck.Outcome how) => house.PlayOneShot(how == SkillCheck.Outcome.Great ? great : how == SkillCheck.Outcome.Good ? good : slip, 0.5f);
         public void Points(float strength) => house.PlayOneShot(points, 0.25f * strength);
         public void Foul() => house.PlayOneShot(foul, 0.6f);
         public void MenuMove() => house.PlayOneShot(menuMove, 0.5f);

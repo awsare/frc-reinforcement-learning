@@ -207,7 +207,7 @@ namespace FrcRl.Show
             foreach (string device in new[] { "KEYBOARD", "CONTROLLER" }) Ui.Text(head, device, 28f, Ui.Amber).Use(Ui.Face.BoldItalic).style.width = key;
             string[] actions =
             {
-                "Drive, or look around while hanging", "Turn", "Hold to collect cargo", "Hold to aim at the hub", "Shoot at the upper hub", "Shoot at the lower hub", "Drop cargo", "Hold in the hangar to climb", "Hold for the low rung",
+                "Drive, or look around while hanging", "Turn", "Hold to collect cargo", "Hold to aim at the hub", "Shoot at the upper hub", "Shoot at the lower hub", "Drop cargo", "Hold in the hangar to climb", "Hold for the low rung", "Hit a skill check while climbing",
                 "Change camera", "Pause",
             };
             string[] keys = controls.AllNames(false), buttons = controls.AllNames(true);
@@ -341,7 +341,7 @@ namespace FrcRl.Show
             Plate box = SidePlate(860f).Pad(30f, 14f);
             parent.Add(box);
             box.style.marginTop = 20f;
-            const float place = 46f, robot = 196f, number = 96f;
+            const float place = 46f, robot = 196f, number = 84f; // leaves room for "AI, Championship"
             Label Cell(VisualElement row, string words, float size, Color color, float width, TextAnchor align = TextAnchor.MiddleRight)
             {
                 Label l = Ui.Text(row, words, size, color, false, align).Use(Ui.Face.BoldItalic);
@@ -352,6 +352,7 @@ namespace FrcRl.Show
             }
             VisualElement head = Ui.Box(box, true);
             head.style.height = 32f;
+            head.style.paddingRight = 10f;
             Cell(head, "LEADERBOARD", 24f, Ui.Amber, 0f, TextAnchor.MiddleLeft);
             foreach (string name in new[] { "CARGO", "HANG", "FOULS", "SCORE" }) Cell(head, name, 22f, Ui.Dim, number);
             foreach (Leaderboard.Line line in Leaderboard.Of(field))
@@ -363,6 +364,7 @@ namespace FrcRl.Show
                 row.style.flexDirection = FlexDirection.Row;
                 row.style.alignItems = Align.Center;
                 row.style.height = 44f;
+                row.style.paddingRight = 10f;
                 box.Add(row);
                 Cell(row, line.place.ToString(), 30f, line.place == 1 ? Ui.Amber : Ui.Dim, place, TextAnchor.MiddleCenter);
                 var look = line.robot.GetComponent<RobotLook>();
@@ -460,6 +462,7 @@ namespace FrcRl.Show
             show.Loud = announcer.Live = true;
             if (mine)
             {
+                mine.Climber.SkillChecks = true;
                 mine.Shot += PlayerShot;
                 mine.PickedUp += (_, __) => driver.Shake(0.1f, 0.35f);
                 mine.GetComponent<RobotSound>().Hit += (_, __, ___, strength) => { driver.Shake(strength * 0.9f, strength * 0.5f); view.Shake(strength); };
@@ -537,6 +540,25 @@ namespace FrcRl.Show
             driver.Shake(0.1f, 0.5f);
         }
 
+        void FollowChecks()
+        {
+            CheckDial.News news = display.FollowChecks(Stage == GameStage.Playing ? Player : null, controls);
+            if (news == CheckDial.News.Started)
+            {
+                show.Booth.Check();
+                driver.Shake(0.1f, 0.4f);
+            }
+            if (news != CheckDial.News.Finished) return;
+            SkillCheck.Outcome how = Player.Climber.Check.outcome;
+            show.Booth.CheckDone(how);
+            if (how == SkillCheck.Outcome.Great) display.Pop("GREAT!", Ui.Amber);
+            else if (how == SkillCheck.Outcome.Miss)
+            {
+                display.Pop("SLIPPED!", Ui.Red);
+                driver.Shake(0.8f, 0.3f);
+            }
+        }
+
         void Foul(Alliance receiver, int points, string reason)
         {
             if (Stage == GameStage.Playing) display.Message($"+{points} {receiver.ToString().ToLower()}: {reason}", Ui.Of(receiver));
@@ -575,6 +597,7 @@ namespace FrcRl.Show
             }
             if (session != null) UpdateOnline();
             if (Stage != GameStage.Menu) display.Update(watched, Stage == GameStage.Playing && Player != null, controls, announcer);
+            FollowChecks();
             if (Stage == GameStage.Results || Stage == GameStage.Playing && Player != null && !m.RobotsEnabled) display.Hints();
             driver.UpdateShake(controls);
         }

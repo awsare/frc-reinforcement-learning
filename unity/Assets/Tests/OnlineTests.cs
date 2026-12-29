@@ -276,6 +276,37 @@ namespace FrcRl.Tests
             AssertSame(0.02f, "after 25 seconds");
         }
 
+        /// <summary>The guest climbs, and hits or misses skill checks that only the guest sees.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator SkillChecksCountTheSameForBoth()
+        {
+            yield return Open(0.06f, 0.015f, 0.03f);
+            hosting.Go(1f);
+            yield return Seconds(2f);
+            Robot mine = copyCast[Spot], there = realCast[Spot];
+            Assert.That(realCast.Count(r => r.Climber.SkillChecks), Is.EqualTo(1), "only a robot somebody drives has skill checks");
+            Assert.That(there.Climber.SkillChecks);
+            there.Teleport(real.HangarFor(there.Alliance).Point(2.2f, 1.4f), Quaternion.LookRotation(Vector3.left));
+            real.Match.SkipTo(30f);
+            var seen = new List<SkillCheck.Outcome>();
+            var heard = new List<SkillCheck.Outcome>();
+            int here = 0, far = 0;
+            yield return Seconds(24f, () =>
+            {
+                SkillCheck c = mine.Climber.Check, d = there.Climber.Check;
+                mine.Command = new RobotCommand { climb = ClimbCommand.Up, press = c.showing && here % 3 != 1 && c.needle > c.zone + 0.4f * SkillCheck.GoodZone };
+                if (c.count != here) seen.Add(c.outcome);
+                if (d.count != far) heard.Add(d.outcome);
+                (here, far) = (c.count, d.count);
+            });
+            Debug.Log($"RESULT skill checks online: {string.Join(", ", heard)}");
+            Assert.That(there.Climber.Rung, Is.EqualTo(Rung.Traversal));
+            Assert.That(mine.Climber.Rung, Is.EqualTo(Rung.Traversal));
+            Assert.That(seen, Is.EqualTo(heard));
+            Assert.That(heard.Count, Is.GreaterThanOrEqualTo(3));
+            for (int i = 0; i < heard.Count; i++) Assert.That(heard[i], Is.EqualTo(i % 3 == 1 ? SkillCheck.Outcome.Miss : SkillCheck.Outcome.Good), $"check {i + 1}");
+        }
+
         /// <summary>The connection goes dead for a while, then comes back.</summary>
         [UnityTest, Timeout(300000)]
         public IEnumerator ALongInterruptionHeals()

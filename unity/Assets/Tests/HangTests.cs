@@ -75,6 +75,73 @@ namespace FrcRl.Tests
             Assert.That(field.Match.Total(Alliance.Blue), Is.EqualTo(6));
         }
 
+        /// <summary>A whole climb to traversal by a person who answers the skill checks in some way.</summary>
+        IEnumerator ClimbWithChecks(System.Func<SkillCheck, bool> press, System.Collections.Generic.List<SkillCheck.Outcome> outcomes, System.Action<float> took)
+        {
+            field.ResetField();
+            ClearCargo();
+            field.Match.SkipTo(60f);
+            blue.Teleport(InHangar(Alliance.Blue, 2.2f, 1.4f), Facing(Vector3.right));
+            field.Match.SkipTo(30f);
+            blue.Climber.SkillChecks = press != null;
+            float before = 0f, slid = 0f;
+            int seen = 0;
+            for (int i = 0; i < 1450 && blue.Climber.Rung != Rung.Traversal; i++)
+            {
+                SkillCheck check = blue.Climber.Check;
+                blue.Command = new RobotCommand { climb = ClimbCommand.Up, press = press != null && press(check) };
+                yield return new WaitForFixedUpdate();
+                check = blue.Climber.Check;
+                if (check.count != seen) outcomes?.Add(check.outcome);
+                seen = check.count;
+                Assert.That(blue.Climber.Progress, Is.InRange(0f, 1f));
+                Assert.That(blue.Climber.State == ClimbState.Hanging && check.showing, Is.False, "a check never lasts past the rung");
+                if (check.Slipping && blue.Climber.Progress < before) slid += before - blue.Climber.Progress;
+                before = blue.Climber.Progress;
+            }
+            Assert.That(blue.Climber.Rung, Is.EqualTo(Rung.Traversal));
+            if (press != null && outcomes.All(o => o != SkillCheck.Outcome.Miss)) Assert.That(slid, Is.Zero);
+            took(30f - field.Match.TimeLeft);
+        }
+
+        [UnityTest]
+        public IEnumerator SkillChecksDecideHowFastAPersonClimbs()
+        {
+            float plain = 0f, great = 0f, good = 0f, missed = 0f;
+            yield return ClimbWithChecks(null, null, t => plain = t);
+            var outcomes = new System.Collections.Generic.List<SkillCheck.Outcome>();
+            yield return ClimbWithChecks(c => c.showing && c.needle > c.zone, outcomes, t => great = t);
+            int checks = outcomes.Count;
+            Assert.That(outcomes, Has.All.EqualTo(SkillCheck.Outcome.Great));
+            Assert.That(checks, Is.InRange(3, 5));
+            Assert.That(plain - great, Is.InRange(0.2f * checks, SkillCheck.BoostGain * checks + 0.1f), "a great hit saves time");
+
+            outcomes.Clear();
+            yield return ClimbWithChecks(c => c.showing && c.needle > c.zone + 0.6f * SkillCheck.GoodZone, outcomes, t => good = t);
+            Assert.That(outcomes, Has.All.EqualTo(SkillCheck.Outcome.Good));
+            Assert.That(good, Is.EqualTo(plain).Within(0.06f), "a good hit changes nothing");
+
+            outcomes.Clear();
+            yield return ClimbWithChecks(c => false, outcomes, t => missed = t);
+            Assert.That(outcomes, Has.All.EqualTo(SkillCheck.Outcome.Miss));
+            Assert.That((missed - plain) / outcomes.Count, Is.InRange(0.8f, 1.6f), "seconds lost by a miss");
+            Debug.Log($"RESULT climb to traversal: {plain:0.0} s without checks, {great:0.0} s with {checks} great hits, {good:0.0} s with good hits, {missed:0.0} s with {outcomes.Count} misses");
+        }
+
+        [UnityTest]
+        public IEnumerator PressingAtTheWrongTimeIsAMiss()
+        {
+            var outcomes = new System.Collections.Generic.List<SkillCheck.Outcome>();
+            yield return ClimbWithChecks(c => c.showing && c.needle > 0.1f, outcomes, _ => { });
+            Assert.That(outcomes, Has.All.EqualTo(SkillCheck.Outcome.Miss), "too early");
+            outcomes.Clear();
+            yield return ClimbWithChecks(c => true, outcomes, _ => { });
+            Assert.That(outcomes, Has.All.EqualTo(SkillCheck.Outcome.Miss), "holding the button down");
+            outcomes.Clear();
+            yield return ClimbWithChecks(c => Time.frameCount % 2 == 0 || Mathf.RoundToInt(Time.fixedTime / Time.fixedDeltaTime) % 4 < 2, outcomes, _ => { });
+            Assert.That(outcomes, Has.All.EqualTo(SkillCheck.Outcome.Miss), "hammering the button");
+        }
+
         [UnityTest]
         public IEnumerator LowRungIsQuick()
         {

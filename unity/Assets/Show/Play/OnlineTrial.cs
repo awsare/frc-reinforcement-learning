@@ -17,6 +17,7 @@ namespace FrcRl.Show
     /// the match and comes back. With -size 2v1 on the host, the alliances have those sizes. With -quality High, the pictures look better.
     /// Matches are cut short, except with -full, which also waits longer for the others.
     /// </summary>
+    [DefaultExecutionOrder(-3)] // after the scripts choose their commands and before the field uses them
     public class OnlineTrial : MonoBehaviour
     {
 
@@ -26,6 +27,7 @@ namespace FrcRl.Show
         readonly Dictionary<Robot, List<Vector3>> paths = new Dictionary<Robot, List<Vector3>>();
         PlayGame game;
         bool counting, full;
+        int checks;
         float patience = 60f;
 
         static string Argument(string name)
@@ -83,8 +85,24 @@ namespace FrcRl.Show
 
         void Update()
         {
+            Press();
             if (!counting) return;
             frames.Add(Time.unscaledDeltaTime);
+        }
+
+        void FixedUpdate() => Press();
+
+        /// <summary>The scripts know nothing of skill checks, so this answers them: most of them well, every fourth one too late.</summary>
+        void Press()
+        {
+            if (!game || !game.Player || !game.Player.Driver.enabled) return;
+            SkillCheck check = game.Player.Climber.Check;
+            RobotCommand c = game.Player.Command;
+            c.press = check.showing && check.count % 4 != 3 && check.needle > check.zone + 0.5f * SkillCheck.GreatZone;
+            game.Player.Command = c;
+            if (check.count == checks) return;
+            checks = check.count;
+            if (check.outcome != SkillCheck.Outcome.None) Note($"skill check: {check.outcome}");
         }
 
         void LateUpdate()

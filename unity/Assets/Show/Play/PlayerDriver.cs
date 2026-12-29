@@ -7,7 +7,11 @@ namespace FrcRl.Show
     {
         const float TurnSpeed = 5.5f;
 
+        // A press lasts this long, so that a step of the match always sees it however fast the screen is.
+        const float PressTime = 0.045f;
+
         (float low, float high) rumble;
+        float pressedUntil;
 
         /// <summary>The robot being driven, or null while only watching.</summary>
         public Robot Robot { get; private set; }
@@ -21,6 +25,7 @@ namespace FrcRl.Show
         {
             Robot = robot;
             Active = false;
+            pressedUntil = 0f;
         }
 
         public void Drive(Controls c)
@@ -55,6 +60,8 @@ namespace FrcRl.Show
             if (c.Eject) command.shooter = ShooterAction.Eject;
             if (c.ClimbUp) command.climb = ClimbCommand.Up;
             else if (c.ClimbLow) command.climb = ClimbCommand.Low;
+            if (c.Press) pressedUntil = Time.time + PressTime;
+            command.press = Time.time < pressedUntil;
             Robot.Command = command;
         }
 

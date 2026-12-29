@@ -53,7 +53,7 @@ The match pictures show a trained team in blue against the scripted team in red.
 - **Cargo:** 11 red and 11 blue balls. Their bounce is tested against the 2022 game manual.
 - **Driving:** each robot is one rigid body whose pushing force is limited by tire grip, so equal robots stall head-on and a hit from the side moves you. Wheels are not simulated one by one. Robots cannot tip or break.
 - **Shooting:** launch speed is calculated for the chosen goal, with random error that grows with distance and robot speed. There is no air drag.
-- **Hanging:** the climb is automated. The robot decides whether, when and how high. Once off the floor, it cannot come back down.
+- **Hanging:** the climb is automated. The robot decides whether, when and how high. Once off the floor, it cannot come back down. People also get skill checks on the way up, which AI robots do not.
 - **Estimates:** robot weight (65 kg), grip, shooter accuracy and climb times are guesses, not measurements of a real robot. They affect which strategies pay off.
 
 ### Learning setup
@@ -208,8 +208,11 @@ Internet codes use [Unity Relay](https://unity.com/products/relay), so players s
 | Drop cargo | RB | R1 | X |
 | Climb in the hangar, last 30 seconds (hold) | B | Circle | G |
 | Hang from the low rung (hold) | X | Square | B |
+| Hit a skill check while climbing | RT | R2 | Space |
 | Change camera | Y | Triangle | C |
 | Pause | Menu | Options | Esc |
+
+**Skill checks:** at random moments during a climb, a needle goes around a ring. Press the button while it is in the marked zone. The small gold part at the start of the zone speeds the climb up, and a miss makes the robot slip and lose about 1.5 seconds. AI robots climb without them.
 
 ### Watch the robots improve
 

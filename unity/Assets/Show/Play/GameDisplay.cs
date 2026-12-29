@@ -15,6 +15,7 @@ namespace FrcRl.Show
         readonly Plate message, card, stripe, caption_;
         readonly List<(Label label, float born, float x)> pops = new List<(Label, float, float)>();
         readonly FieldMap map;
+        readonly CheckDial dial;
         float messageFrom, messageUntil, countFrom, countUntil;
 
         public VisualElement Root => root;
@@ -86,6 +87,10 @@ namespace FrcRl.Show
             hints.style.justifyContent = Justify.Center;
             hints.style.alignItems = Align.Center;
 
+            VisualElement ring = Ui.Box(root).Place(0f, 430f, right: 0f);
+            ring.style.alignItems = Align.Center;
+            ring.Add(dial = new CheckDial());
+
             VisualElement middle = Ui.Box(root).Place(0f, 0f, right: 0f, bottom: 0f);
             middle.style.alignItems = Align.Center;
             middle.style.justifyContent = Justify.Center;
@@ -130,6 +135,9 @@ namespace FrcRl.Show
             l.style.textShadow = new TextShadow { offset = new Vector2(0f, 3f), blurRadius = 10f, color = new Color(0f, 0f, 0f, 0.8f) };
             pops.Add((l, Time.time, 960f + Random.Range(-60f, 60f)));
         }
+
+        /// <summary>Shows the player's skill checks. Says when one starts and when it is over.</summary>
+        internal CheckDial.News FollowChecks(Robot player, Controls c) => dial.Follow(player ? player.Climber : null, c.PressName, field.Match.RobotsEnabled);
 
         /// <summary>Short list of what the controls do right now, as (control, action) pairs.</summary>
         public void Hints(params string[] pairs)
@@ -202,7 +210,7 @@ namespace FrcRl.Show
             card.Paint(Ui.PanelTop, Ui.Panel, locked ? new Color(0.35f, 1f, 0.55f, 0.9f) : new Color(0.55f, 0.75f, 1f, 0.35f), locked ? new Color(0.2f, 1f, 0.45f, 0.55f) : default);
             if (!driving) return;
             if (climb.State == ClimbState.Hanging) { if (climb.CanClimb(ClimbCommand.Up)) Hints(c.ClimbName, "keep climbing", c.DriveName, "look around"); else Hints(c.DriveName, "look around"); }
-            else if (climb.State == ClimbState.Climbing) Hints(c.ClimbName, "hold to go higher", c.DriveName, "look around");
+            else if (climb.State == ClimbState.Climbing) Hints(c.ClimbName, "hold to go higher", c.PressName, "hit the skill checks", c.DriveName, "look around");
             else if (canHang) Hints(c.ClimbName, "hold to climb", c.LowClimbName, "hold for the low rung");
             else if (r.Held.Count == 0) Hints(c.IntakeName, "hold to collect");
             else if (r.Held.Count < r.Spec.capacity) Hints(c.AimName, "hold to aim", c.UpperName, "shoot", c.IntakeName, "collect");

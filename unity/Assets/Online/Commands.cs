@@ -12,7 +12,7 @@ namespace FrcRl.Online
             p.Small(c.velocity.x, MaxSpeed);
             p.Small(c.velocity.y, MaxSpeed);
             p.Small(c.yawRate, MaxTurn);
-            p.Byte((c.intake ? 1 : 0) | (int)c.shooter << 1 | (int)c.climb << 3);
+            p.Byte((c.intake ? 1 : 0) | (int)c.shooter << 1 | (int)c.climb << 3 | (c.press ? 32 : 0));
         }
 
         public static RobotCommand Read(Packet p)
@@ -21,7 +21,8 @@ namespace FrcRl.Online
             int buttons = p.Byte();
             c.intake = (buttons & 1) != 0;
             c.shooter = (ShooterAction)(buttons >> 1 & 3);
-            int climb = buttons >> 3;
+            c.press = (buttons & 32) != 0;
+            int climb = buttons >> 3 & 3;
             if (climb > (int)ClimbCommand.Up) throw new BadPacketException("no such climb");
             c.climb = (ClimbCommand)climb;
             return c;

@@ -94,27 +94,33 @@ namespace FrcRl.Show
             Application.Quit();
         }
 
-        /// <summary>Hangs the player's robot and circles the hangar.</summary>
+        /// <summary>Hangs the player's robot, with a picture of the first skill check, and circles the hangar.</summary>
         IEnumerator HangTour(string folder, PlayGame game)
         {
             Robot robot = game.Player;
             var driver = FindAnyObjectByType<PlayerDriver>();
             var view = FindAnyObjectByType<PlayCamera>();
-            driver.Take(null);
+            driver.Autopilot = true;
             robot.Teleport(robot.Field.HangarFor(robot.Alliance).Point(1.7f, 2.4f), Quaternion.Euler(0f, 90f, 0f));
             int shot = 0;
             float turned = 0f;
+            bool check = false;
             for (float t = 0f; t < 19f; t += Time.deltaTime)
             {
-                robot.Command = new RobotCommand { climb = ClimbCommand.Up };
+                SkillCheck c = robot.Climber.Check;
+                robot.Command = new RobotCommand { climb = ClimbCommand.Up, press = c.showing && c.needle > c.zone + 0.5f * SkillCheck.GreatZone };
+                if (c.showing && c.needle > 0.25f && !check)
+                {
+                    check = true;
+                    yield return Picture(folder, "8 skill check");
+                }
                 bool turn = t > 6f && turned < 0.7f * shot;
                 view.Orbit = turn ? 1f : 0f;
                 if (turn) turned += Time.deltaTime;
                 else if (t > 6f + 2f * shot && shot < 5) yield return Picture(folder, $"8 hang {++shot}");
                 yield return null;
             }
-            driver.Take(robot);
-            driver.Active = true;
+            driver.Autopilot = false;
         }
 
         IEnumerator Freezes(string folder)

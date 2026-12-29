@@ -14,6 +14,7 @@ namespace FrcRl
         public bool intake;
         public ShooterAction shooter;
         public ClimbCommand climb; // endgame only, in the robot's own hangar
+        public bool press;         // answers a skill check while climbing
     }
 
     /// <summary>
