@@ -2,6 +2,15 @@
 
 ## 1.2
 
+### Crescendo
+
+- **A second game:** change **Game** at the top of the main menu to play *Crescendo*, the 2024 FRC game. It has its own field, robot, sounds and announcer lines.
+- **All modes work:** 3v3, 1v1, solo practice, watching the AI, and online. Online, the host picks the game in the lobby.
+- **Speaker and amp:** notes are worth 2 points in the speaker and 1 in the amp. Two notes in the amp turn the speaker up by itself: for 10 seconds, or until four more notes go in, each is worth 5.
+- **Chains:** climb one of your stage's three chains in the last 30 seconds for 3 points, with skill checks.
+- **Left out on purpose:** fouls, the trap, spotlights, harmony and human players.
+- **AI robots are scripted** in Crescendo, so there are no difficulty levels there. You can still switch on a defense robot.
+
 ### Leaderboard
 
 - **Every robot's own score** is listed on the results screen, best first: cargo points, hang points and the total. It shows who drove each robot, or what kind of AI.
@@ -14,6 +23,10 @@
 - **Missing it** makes your robot slip back down, which costs about 1.5 seconds.
 - **Hitting the small gold part** at the start of the zone makes the next bit of the climb faster.
 - **AI robots have no skill checks.** They climb exactly as before, so they are as strong as they were.
+
+### Good to know
+
+- Everyone needs version 1.2 to play together.
 
 ## 1.1 (2026-12-28)
 

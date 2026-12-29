@@ -26,7 +26,11 @@ namespace FrcRl.Show
         [SerializeField] Volume volume;
         [SerializeField] Showroom stage;
 
+        const int GameRow = 0, FirstRow = 1; // in the main menu
+
         static bool startAtOnce;
+        /// <summary>The player just picked the other game, and the menu should come back where it was.</summary>
+        static bool changedGame;
 
         readonly Controls controls = new Controls();
         readonly HashSet<Cargo> playerShots = new HashSet<Cargo>();
@@ -34,6 +38,8 @@ namespace FrcRl.Show
         GameDisplay display;
         GameMenu menu;
         Robot watched;
+        GameWords words;
+        readonly bool[] wasLoud = new bool[2];
         bool wasEndgame, leaving;
         float finishedFor;
 
@@ -51,6 +57,15 @@ namespace FrcRl.Show
         {
             PlayOptions.Load(levels.Count);
             PlayOptions.ApplySound();
+            if (Online.Online.Session != null) PlayOptions.Game = Online.Online.Session.Setup.game;
+            if (PlayOptions.Game != field.Game)
+            {
+                // The other game was picked last time.
+                enabled = false;
+                SceneManager.LoadScene(GameWords.Of(PlayOptions.Game).scene);
+                return;
+            }
+            words = GameWords.Of(field.Game);
             bool online = JoinSession();
             ShowStage(!startAtOnce && !online);
             Time.timeScale = 1f;
@@ -74,7 +89,7 @@ namespace FrcRl.Show
         {
             PlayOptions.Kind = kind;
             startAtOnce = true;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            SceneManager.LoadScene(GameWords.Of(PlayOptions.Game).scene);
         }
 
         /// <summary>The robot on its stage, with the audience behind it out of focus.</summary>
@@ -123,16 +138,28 @@ namespace FrcRl.Show
 
         void MainMenu()
         {
-            menu.Begin("RAPID REACT", "Championship finals", null)
+            menu.Begin(words.name.ToUpperInvariant(), "Championship finals", null)
+                .Choice("Game", words.about, () => words.name, _ => ChangeGame())
                 .Button("Play 3v3", "You and two AI teammates against three AI robots.", () => SetupMenu(MatchKind.Team))
                 .Button("Play 1v1", "Just you and one AI robot.", () => SetupMenu(MatchKind.Duel))
                 .Button("Play online", "Up to six friends on either alliance. AI robots fill the empty spots.", OnlineMenu)
-                .Button("Solo practice", "The whole field to yourself. Score as much as you can.", () => SetupMenu(MatchKind.Solo))
+                .Button("Solo practice", words.solo, () => SetupMenu(MatchKind.Solo))
                 .Button("Watch the AI", "Sit back and watch six AI robots play.", () => SetupMenu(MatchKind.Watch))
                 .Button("Controls", "What every button does.", ControlsMenu)
                 .Button("Settings", "Graphics, sound, announcer and camera.", () => SettingsMenu(MainMenu))
-                .Button("Quit", "Close the game.", Quit);
+                .Button("Quit", "Close the game.", Quit)
+                .From(FirstRow);
+            if (changedGame) menu.Return(GameRow);
+            changedGame = false;
             ShowRobotName();
+        }
+
+        /// <summary>Each game has a scene of its own.</summary>
+        void ChangeGame()
+        {
+            PlayOptions.Game = PlayOptions.Game == Game.Crescendo ? Game.RapidReact : Game.Crescendo;
+            changedGame = true;
+            Leave(false);
         }
 
         void ControlsMenu()
@@ -163,12 +190,14 @@ namespace FrcRl.Show
             PlayOptions.Kind = kind;
             string heading = kind switch { MatchKind.Team => "3V3", MatchKind.Duel => "1V1", MatchKind.Solo => "SOLO", _ => "WATCH" };
             menu.Begin(heading, kind == MatchKind.Solo ? "Practice match" : "Match setup", MainMenu);
-            menu.Button(kind == MatchKind.Watch ? "Start" : "Start match", "2:15 on the clock. The hangars open for the last 30 seconds.", () => Leave(true));
+            menu.Button(kind == MatchKind.Watch ? "Start" : "Start match", words.clock, () => Leave(true));
             if (kind != MatchKind.Watch) menu.Choice("Your alliance", "Blue starts on the left of the map, red on the right.", () => PlayOptions.Side.ToString(), _ => { PlayOptions.Side = PlayOptions.Side == Alliance.Blue ? Alliance.Red : Alliance.Blue; menu.Side.Clear(); ShowRobotName(); });
-            if (kind != MatchKind.Solo) menu.Choice(kind == MatchKind.Watch ? "Red robots" : "Opponents", () => levels[PlayOptions.Opponents].about, () => levels[PlayOptions.Opponents].name, way => PlayOptions.Opponents = Next(PlayOptions.Opponents, way));
-            if (kind != MatchKind.Solo && levels.Defender) menu.Choice(kind == MatchKind.Watch ? "Red defense robot" : kind == MatchKind.Duel ? "Opponent plays defense" : "Opponents' defense robot", kind == MatchKind.Duel ? "A robot trained to stop you from scoring. It replaces the opponent above." : "One robot is trained to hold the other alliance back, and scores less.", () => PlayOptions.OpponentDefends ? "On" : "Off", _ => PlayOptions.OpponentDefends = !PlayOptions.OpponentDefends);
-            if (kind == MatchKind.Team || kind == MatchKind.Watch) menu.Choice(kind == MatchKind.Watch ? "Blue robots" : "Teammates", () => levels[PlayOptions.Teammates].about, () => levels[PlayOptions.Teammates].name, way => PlayOptions.Teammates = Next(PlayOptions.Teammates, way));
-            if ((kind == MatchKind.Team || kind == MatchKind.Watch) && levels.Defender) menu.Choice(kind == MatchKind.Watch ? "Blue defense robot" : "Your defense robot", kind == MatchKind.Watch ? "One robot is trained to hold the other alliance back, and scores less." : "One of your teammates is trained to hold the opponents back, and scores less.", () => PlayOptions.TeammateDefends ? "On" : "Off", _ => PlayOptions.TeammateDefends = !PlayOptions.TeammateDefends);
+            bool scripted = field.Game == Game.Crescendo, defender = scripted || levels.Defender;
+            string holdsBack = scripted ? "One robot gets in the other alliance's way, and hardly scores." : "One robot is trained to hold the other alliance back, and scores less.";
+            if (kind != MatchKind.Solo && !scripted) menu.Choice(kind == MatchKind.Watch ? "Red robots" : "Opponents", () => levels[PlayOptions.Opponents].about, () => levels[PlayOptions.Opponents].name, way => PlayOptions.Opponents = Next(PlayOptions.Opponents, way));
+            if (kind != MatchKind.Solo && defender) menu.Choice(kind == MatchKind.Watch ? "Red defense robot" : kind == MatchKind.Duel ? "Opponent plays defense" : "Opponents' defense robot", kind != MatchKind.Duel ? holdsBack : scripted ? "It gets in your way instead of scoring." : "A robot trained to stop you from scoring. It replaces the opponent above.", () => PlayOptions.OpponentDefends ? "On" : "Off", _ => PlayOptions.OpponentDefends = !PlayOptions.OpponentDefends);
+            if ((kind == MatchKind.Team || kind == MatchKind.Watch) && !scripted) menu.Choice(kind == MatchKind.Watch ? "Blue robots" : "Teammates", () => levels[PlayOptions.Teammates].about, () => levels[PlayOptions.Teammates].name, way => PlayOptions.Teammates = Next(PlayOptions.Teammates, way));
+            if ((kind == MatchKind.Team || kind == MatchKind.Watch) && defender) menu.Choice(kind == MatchKind.Watch ? "Blue defense robot" : "Your defense robot", kind == MatchKind.Watch ? holdsBack : scripted ? "One of your teammates gets in the opponents' way, and hardly scores." : "One of your teammates is trained to hold the opponents back, and scores less.", () => PlayOptions.TeammateDefends ? "On" : "Off", _ => PlayOptions.TeammateDefends = !PlayOptions.TeammateDefends);
             if (kind != MatchKind.Watch) ShowRobotName();
         }
 
@@ -205,16 +234,12 @@ namespace FrcRl.Show
             VisualElement head = Row(14f);
             Ui.Text(head, "", 28f).style.flexGrow = 1f;
             foreach (string device in new[] { "KEYBOARD", "CONTROLLER" }) Ui.Text(head, device, 28f, Ui.Amber).Use(Ui.Face.BoldItalic).style.width = key;
-            string[] actions =
-            {
-                "Drive, or look around while hanging", "Turn", "Hold to collect cargo", "Hold to aim at the hub", "Shoot at the upper hub", "Shoot at the lower hub", "Drop cargo", "Hold in the hangar to climb", "Hold for the low rung", "Hit a skill check while climbing",
-                "Change camera", "Pause",
-            };
             string[] keys = controls.AllNames(false), buttons = controls.AllNames(true);
-            for (int i = 0; i < actions.Length; i++)
+            for (int i = 0; i < words.controls.Length; i++)
             {
+                if (words.controls[i] == null) continue;
                 VisualElement row = Row(10f);
-                Ui.Text(row, actions[i], 26f, Ui.Ink).Use(Ui.Face.SemiBold).style.flexGrow = 1f;
+                Ui.Text(row, words.controls[i], 26f, Ui.Ink).Use(Ui.Face.SemiBold).style.flexGrow = 1f;
                 foreach (string name in new[] { keys[i], buttons[i] })
                 {
                     VisualElement holder = Ui.Box(row, true);
@@ -329,9 +354,9 @@ namespace FrcRl.Show
                 l = Ui.Text(row, r.ToString(), 44f, Color.Lerp(Ui.Red, Color.white, 0.55f), false, TextAnchor.MiddleRight).Use(Ui.Face.BlackItalic);
                 l.style.width = 90f;
             }
-            Line("CARGO", m.CargoPoints(Alliance.Blue), m.CargoPoints(Alliance.Red));
+            Line(words.pieces, m.CargoPoints(Alliance.Blue), m.CargoPoints(Alliance.Red));
             Line("HANGING", m.HangPoints(Alliance.Blue), m.HangPoints(Alliance.Red));
-            Line("FOULS", m.FoulPoints(Alliance.Blue), m.FoulPoints(Alliance.Red));
+            if (field.Game == Game.RapidReact) Line("FOULS", m.FoulPoints(Alliance.Blue), m.FoulPoints(Alliance.Red));
             if (field.Robots.Count > 1) ShowLeaderboard(all);
         }
 
@@ -354,7 +379,8 @@ namespace FrcRl.Show
             head.style.height = 32f;
             head.style.paddingRight = 10f;
             Cell(head, "LEADERBOARD", 24f, Ui.Amber, 0f, TextAnchor.MiddleLeft);
-            foreach (string name in new[] { "CARGO", "HANG", "FOULS", "SCORE" }) Cell(head, name, 22f, Ui.Dim, number);
+            bool fouls = field.Game == Game.RapidReact;
+            foreach (string name in fouls ? new[] { words.pieces, "HANG", "FOULS", "SCORE" } : new[] { words.pieces, "HANG", "SCORE" }) Cell(head, name, 22f, Ui.Dim, number);
             foreach (Leaderboard.Line line in Leaderboard.Of(field))
             {
                 Color c = Ui.Of(line.robot.Alliance);
@@ -375,7 +401,7 @@ namespace FrcRl.Show
                 Cell(row, DriverOf(line.robot), 26f, mine ? Color.white : Ui.Ink, 0f, TextAnchor.MiddleLeft).style.marginLeft = 20f;
                 Cell(row, line.cargo.ToString(), 28f, Ui.Ink, number);
                 Cell(row, line.hang.ToString(), 28f, Ui.Ink, number);
-                Cell(row, line.fouls.ToString(), 28f, line.fouls > 0 ? Ui.Dim : new Color(1f, 1f, 1f, 0.25f), number);
+                if (fouls) Cell(row, line.fouls.ToString(), 28f, line.fouls > 0 ? Ui.Dim : new Color(1f, 1f, 1f, 0.25f), number);
                 Cell(row, line.Total.ToString(), 34f, Color.white, number);
             }
         }
@@ -388,11 +414,11 @@ namespace FrcRl.Show
                 int spot = Array.IndexOf(cast, robot);
                 if (spot >= 0 && drivers[spot] != null) return drivers[spot];
                 bool defends = spot >= 0 && session != null && session.Setup.Defends(robot.Alliance) && spot == LastAiSpot(robot.Alliance);
-                return defends ? "AI, defense" : session != null ? $"AI, {LevelOf(robot.Alliance).name}" : "AI";
+                return defends ? "AI, defense" : session != null ? NameOfAi(robot.Alliance) : "AI";
             }
             if (robot == Player) return "You";
             bool ours = robot.Alliance == (Player ? Player.Alliance : Alliance.Blue);
-            return robot.Defends ? "AI, defense" : $"AI, {levels[ours ? PlayOptions.Teammates : PlayOptions.Opponents].name}";
+            return robot.Defends ? "AI, defense" : field.Game == Game.Crescendo ? "AI" : $"AI, {levels[ours ? PlayOptions.Teammates : PlayOptions.Opponents].name}";
         }
 
         void Leave(bool start)
@@ -410,7 +436,7 @@ namespace FrcRl.Show
             display.Fade(1f);
             yield return null;
             Time.timeScale = 1f;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            SceneManager.LoadScene(GameWords.Of(Online.Online.Session?.Setup.game ?? PlayOptions.Game).scene);
         }
 
         void Quit()
@@ -448,7 +474,7 @@ namespace FrcRl.Show
             float go = Time.time + CountdownLength;
             yield return CountDown(() => go - Time.time);
             field.enabled = true;
-            foreach (Robot r in field.Robots) if (r != mine && !r.PlayedByPolicy) ai.Script(r);
+            foreach (Robot r in field.Robots) if (r != mine && !r.PlayedByPolicy) ai.Script(r, ToldToDefend(r));
             Play();
         }
 
@@ -499,16 +525,22 @@ namespace FrcRl.Show
             Stage = GameStage.Playing;
         }
 
+        /// <summary>Whether the player asked for this AI robot to play defense. It is the last one of its alliance.</summary>
+        bool ToldToDefend(Robot r)
+        {
+            bool ours = r.Alliance == (Player ? Player.Alliance : Alliance.Blue);
+            return (levels.Defender || field.Game == Game.Crescendo) && (ours ? PlayOptions.TeammateDefends : PlayOptions.OpponentDefends) && r == field.Robots.Last(o => o.Alliance == r.Alliance);
+        }
+
         /// <summary>Gives the AI robots their models during the introductions, one per frame, so the game does not freeze at the start.</summary>
         IEnumerator PrepareRobots(Robot mine, bool duel)
         {
             foreach (Robot r in field.Robots.ToArray())
             {
-                if (r == mine) continue;
+                if (r == mine || field.Game == Game.Crescendo) continue;
                 bool ours = r.Alliance == (mine ? mine.Alliance : Alliance.Blue);
-                bool defends = levels.Defender && (ours ? PlayOptions.TeammateDefends : PlayOptions.OpponentDefends) && r == field.Robots.Last(o => o.Alliance == r.Alliance);
                 AiLevels.Level level = levels[ours ? PlayOptions.Teammates : PlayOptions.Opponents];
-                if (defends) ai.Defend(r, levels.Defender);
+                if (ToldToDefend(r)) ai.Defend(r, levels.Defender);
                 else if (level.Model(duel)) ai.Play(r, level, duel);
                 else continue; // scripted robots start with the match
                 yield return null;
@@ -536,7 +568,7 @@ namespace FrcRl.Show
         {
             if (!playerShots.Remove(ball) || Stage != GameStage.Playing) return;
             bool own = ball.Alliance == PlayOptions.Side;
-            display.Pop($"+{FieldSpec.Points(goal)}{(own ? "" : " " + ball.Alliance.ToString().ToLower())}", own ? Ui.Green : Ui.Dim);
+            display.Pop($"+{ball.Worth}{(own ? "" : " " + ball.Alliance.ToString().ToLower())}", own ? Ui.Green : Ui.Dim);
             driver.Shake(0.1f, 0.5f);
         }
 
@@ -556,6 +588,18 @@ namespace FrcRl.Show
             {
                 display.Pop("SLIPPED!", Ui.Red);
                 driver.Shake(0.8f, 0.3f);
+            }
+        }
+
+        /// <summary>Says when an alliance's speaker is turned up.</summary>
+        void WatchSpeakers()
+        {
+            if (field.Speakers == null) return;
+            foreach (Alliance side in new[] { Alliance.Blue, Alliance.Red })
+            {
+                bool loud = field.Speakers.IsLoud(side);
+                if (loud && !wasLoud[(int)side]) display.Message($"{side} speaker amplified: 5 points a note", Ui.Of(side), 2.6f);
+                wasLoud[(int)side] = loud;
             }
         }
 
@@ -588,7 +632,8 @@ namespace FrcRl.Show
                     if (controls.View) PlayOptions.View = (PlayView)(((int)PlayOptions.View + 1) % 3);
                     if (Player == null) Watch();
                     view.Target = watched;
-                    if (m.IsEndgame && !wasEndgame) display.Message("ENDGAME: the hangars are open", Ui.Amber, 4f);
+                    if (m.IsEndgame && !wasEndgame) display.Message(words.endgame, Ui.Amber, 4f);
+                    WatchSpeakers();
                     wasEndgame = m.IsEndgame;
                     if (m.Phase == MatchPhase.Finished) finishedFor += Time.deltaTime;
                     if (m.Phase == MatchPhase.Finished && finishedFor > 1.5f) { Results(); break; }

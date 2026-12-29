@@ -4,7 +4,8 @@ namespace FrcRl
 {
     /// <summary>
     /// Wall visuals the follow camera looks through while it is behind them, so they do not cover the robot. They fade to a
-    /// faint see-through version, or disappear if they have none.
+    /// faint see-through version, or disappear if they have none. With a reach, it is something that stands on the field
+    /// instead, and it fades while it is between the camera and the robot.
     /// </summary>
     public class CutawayWall : MonoBehaviour
     {
@@ -15,6 +16,8 @@ namespace FrcRl
 
         [Tooltip("A point on the face of the wall and the direction into the field, relative to the field")]
         [SerializeField] Vector3 face, inward;
+        [Tooltip("For something standing on the field: how far it reaches from that point, m")]
+        [SerializeField] float reach;
         [SerializeField] Renderer[] parts;
         [SerializeField] Material[] solid, clear;
 
@@ -31,6 +34,12 @@ namespace FrcRl
             inward = intoField;
         }
 
+        public void Configure(Vector3 middle, float radius)
+        {
+            face = middle;
+            reach = radius;
+        }
+
         /// <summary>The see-through material to use for each part while fading.</summary>
         public void FadeWith(Renderer[] renderers, Material[] seeThrough)
         {
@@ -40,6 +49,16 @@ namespace FrcRl
         }
 
         public bool IsInFrontOf(Vector3 camera) => Vector3.Dot(transform.parent.InverseTransformPoint(camera) - face, inward) < 0f;
+
+        /// <summary>True if it covers what the camera looks at.</summary>
+        public bool Covers(Vector3 camera, Vector3 target)
+        {
+            if (reach <= 0f) return IsInFrontOf(camera);
+            Vector3 a = transform.parent.InverseTransformPoint(camera) - face, b = transform.parent.InverseTransformPoint(target) - face;
+            Vector2 from = new Vector2(a.x, a.z), way = new Vector2(b.x, b.z) - from;
+            float along = Mathf.Clamp01(-Vector2.Dot(from, way) / Mathf.Max(0.01f, way.sqrMagnitude));
+            return (from + way * along).magnitude < reach;
+        }
 
         public void SetHidden(bool hidden)
         {

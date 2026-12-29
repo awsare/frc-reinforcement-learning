@@ -9,6 +9,7 @@ namespace FrcRl.Show
     /// <summary>What the player picked. Remembered between runs.</summary>
     public static class PlayOptions
     {
+        public static Game Game = Game.RapidReact;
         public static MatchKind Kind = MatchKind.Team;
         public static Alliance Side = Alliance.Blue;
         public static int Opponents = 1, Teammates = 2;
@@ -27,6 +28,15 @@ namespace FrcRl.Show
         /// <summary>False while tests run, so they never overwrite the player's settings.</summary>
         public static bool Remember = true;
 
+        /// <summary>For runs without anybody at the controls: forgets the settings, and plays the game asked for with "-game crescendo".</summary>
+        public static void ForTrial()
+        {
+            Remember = false;
+            string[] args = System.Environment.GetCommandLineArgs();
+            int i = System.Array.IndexOf(args, "-game");
+            Game = i >= 0 && i + 1 < args.Length && args[i + 1] == "crescendo" ? Game.Crescendo : Game.RapidReact;
+        }
+
         const string Key = "FrcRl.";
 
         public static void Load(int levels)
@@ -34,6 +44,7 @@ namespace FrcRl.Show
             if (Remember)
             {
                 int Get(string name, int otherwise) => PlayerPrefs.GetInt(Key + name, otherwise);
+                Game = (Game)Mathf.Clamp(Get("Game", 0), 0, 1);
                 Kind = (MatchKind)Mathf.Clamp(Get("Kind", 0), 0, 3);
                 Side = Get("Side", 0) == 0 ? Alliance.Blue : Alliance.Red;
                 Opponents = Get("Opponents", Mathf.Min(1, levels - 1));
@@ -59,7 +70,7 @@ namespace FrcRl.Show
         {
             if (!Remember) return;
             void Set(string name, int value) => PlayerPrefs.SetInt(Key + name, value);
-            Set("Kind", (int)Kind); Set("Side", (int)Side); Set("Opponents", Opponents); Set("Teammates", Teammates);
+            Set("Game", (int)Game); Set("Kind", (int)Kind); Set("Side", (int)Side); Set("Opponents", Opponents); Set("Teammates", Teammates);
             Set("View", (int)View); Set("Quality", (int)Quality); Set("Announcer", (int)Talk); Set("Volume", Volume); Set("Voice", Voice);
             Set("TeammateDefends", TeammateDefends ? 1 : 0); Set("OpponentDefends", OpponentDefends ? 1 : 0);
             Set("Captions", Captions ? 1 : 0); Set("Rumble", Rumble ? 1 : 0); Set("Map", Map ? 1 : 0);

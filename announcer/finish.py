@@ -1,6 +1,6 @@
 """Picks the best take of each line, cleans it up and puts it in the game.
 
-    python finish.py <takes> <scores.tsv from check.ps1> <Assets/Art/Announcer> [--retake list.txt]
+    python finish.py <takes> <scores.tsv from check.ps1> <Assets/Art/Announcer> [--retake list.txt] [--game crescendo]
 
 Trims silence, evens out loudness and saves small OGG files plus lines.json, which SceneBuilder reads.
 Lines that no take got right are written to the retake list for record.py --list.
@@ -67,6 +67,7 @@ a.add_argument("takes", type=pathlib.Path)
 a.add_argument("scores", type=pathlib.Path)
 a.add_argument("out", type=pathlib.Path)
 a.add_argument("--retake", type=pathlib.Path)
+a.add_argument("--game", default="rapid react")
 a = a.parse_args()
 
 takes = {}
@@ -80,7 +81,7 @@ a.out.mkdir(parents=True, exist_ok=True)
 for old in a.out.glob("*.ogg"):
     old.unlink()
 entries, again, missing = [], [], []
-for line, key, heat, text, show in all_lines():
+for line, key, heat, text, show in all_lines(a.game):
     options = []
     for confidence, take, x, rate in takes.get(line, []):
         pace = len(text) / (len(x) / rate)  # letters per second; far off means mumbling or added sounds

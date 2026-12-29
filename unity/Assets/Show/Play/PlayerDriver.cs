@@ -40,7 +40,7 @@ namespace FrcRl.Show
             Vector3 forward = Vector3.Cross(right, Vector3.up);
             Vector3 move = right * c.Move.x + forward * c.Move.y;
 
-            float error = Vector3.SignedAngle(Robot.Body.rotation * Vector3.forward, Robot.AimDirection(c.Lower ? Goal.Lower : Goal.Upper), Vector3.up);
+            float error = Vector3.SignedAngle(Robot.Body.rotation * Vector3.forward, Robot.AimDirection(c.Lower || AimsAtAmp(c) ? Goal.Lower : Goal.Upper), Vector3.up);
             LinedUp = Mathf.Abs(error) < 3f;
             var command = new RobotCommand
             {
@@ -64,6 +64,9 @@ namespace FrcRl.Show
             command.press = Time.time < pressedUntil;
             Robot.Command = command;
         }
+
+        /// <summary>Holding aim next to the amp in Crescendo means the amp, unless a note there would be wasted.</summary>
+        bool AimsAtAmp(Controls c) => !c.Upper && Robot.Field.Speakers is CrescendoGoals goals && goals.IsAtAmp(Robot) && !goals.IsLoud(Robot.Alliance);
 
         /// <summary>Takes the hands off the controls, for a menu during a match that goes on.</summary>
         public void LetGo()

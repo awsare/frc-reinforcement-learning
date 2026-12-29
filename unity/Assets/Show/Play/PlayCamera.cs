@@ -5,7 +5,7 @@ namespace FrcRl.Show
     /// <summary>
     /// The game's camera. Chase sits behind a robot and looks past it at the middle of the field, far enough
     /// back to show the floor behind the robot too. There is also a driver station view, a broadcast view,
-    /// and slow crane shots for the menu and introductions. Steering while the robot hangs circles its hangar.
+    /// and slow crane shots for the menu and introductions. Steering while the robot hangs circles its hangar or stage.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public class PlayCamera : MonoBehaviour
@@ -65,7 +65,7 @@ namespace FrcRl.Show
             transform.SetPositionAndRotation(position, rotation);
             lens.fieldOfView = cut ? field : Mathf.Lerp(lens.fieldOfView, field, 1f - Mathf.Exp(-5f * Time.deltaTime));
             cut = false;
-            foreach (CutawayWall wall in walls) wall.SetHidden(wall.IsInFrontOf(position) && Target != null);
+            foreach (CutawayWall wall in walls) wall.SetHidden(Target != null && wall.Covers(position, smoothed));
         }
 
         Vector3 Follow(Vector3 at, float time)
@@ -87,7 +87,7 @@ namespace FrcRl.Show
             float back = 3.5f + 0.72f * behind, up = 2.05f + 0.52f * behind;
             position = robot + outward * back;
             // With the hangar's beams in the way, look over them.
-            up += 2f * Mathf.SmoothStep(0f, 1f, 1f - FromHangar(position) / 0.9f) * Mathf.SmoothStep(0f, 1f, FromHangar(robot) / 0.7f);
+            if (Target.Field.Game == Game.RapidReact) up += 2f * Mathf.SmoothStep(0f, 1f, 1f - FromHangar(position) / 0.9f) * Mathf.SmoothStep(0f, 1f, FromHangar(robot) / 0.7f);
             position.y = robot.y + up;
             // Tilted so the farthest floor worth seeing is just above the bottom of the picture.
             float tilt = Mathf.Atan2(up, back - behind) - Mathf.Atan(0.80f * Mathf.Tan(FieldView * 0.5f * Mathf.Deg2Rad));
@@ -111,8 +111,7 @@ namespace FrcRl.Show
             }
             circle = Mathf.SmoothDamp(circle, circling ? 1f : 0f, ref circleVelocity, 0.25f);
             if (circle < 0.001f) return;
-            float side = Target.Alliance == Alliance.Blue ? 1f : -1f;
-            var middle = new Vector3(side * (FieldSpec.HangarDepth * 0.5f - FieldSpec.HalfLength), 0f, side * (FieldSpec.HalfWidth - FieldSpec.HangarWidth * 0.5f));
+            Vector3 middle = Target.Climber.Site.Middle;
             Vector3 from = Quaternion.Euler(0f, angle, 0f) * new Vector3(smoothed.x, 0f, smoothed.z).normalized;
             Vector3 at = Vector3.Lerp(middle, smoothed, 0.6f);
             at.y = smoothed.y + 0.25f;

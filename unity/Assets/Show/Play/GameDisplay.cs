@@ -9,7 +9,8 @@ namespace FrcRl.Show
     {
         readonly Field field;
         readonly VisualElement root, climbBar, climbFill, captionBox, fade, hints;
-        readonly BallSlot[] slots = new BallSlot[2];
+        readonly BallSlot[] slots;
+        readonly GameWords words;
         readonly Label messageText, nickname, number, status, climbText, caption, count, countNote;
         readonly ScoreBar score;
         readonly Plate message, card, stripe, caption_;
@@ -25,6 +26,7 @@ namespace FrcRl.Show
         public GameDisplay(VisualElement parent, Field target)
         {
             field = target;
+            words = GameWords.Of(field.Game);
             root = Ui.Box(parent).Place(0f, 0f, right: 0f, bottom: 0f);
 
             root.Add(new Shade(new Color(0.01f, 0.02f, 0.06f, 0.55f), new Color(0.01f, 0.02f, 0.06f, 0f), true).Place(0f, 0f, right: 0f, height: 230f));
@@ -57,9 +59,10 @@ namespace FrcRl.Show
             number.style.marginLeft = 12f;
             number.style.marginBottom = 7f;
             VisualElement held = Ui.Box(line, true);
-            for (int i = 0; i < 2; i++)
+            slots = new BallSlot[field.Robots[0].Spec.capacity];
+            for (int i = 0; i < slots.Length; i++)
             {
-                held.Add(slots[i] = new BallSlot(42f));
+                held.Add(slots[i] = new BallSlot(42f, field.Game));
                 slots[i].style.marginLeft = 12f;
             }
             status = Ui.Text(card, "", 24f, Ui.Dim, true);
@@ -189,7 +192,7 @@ namespace FrcRl.Show
             number.text = look.Number;
             Color side = Ui.Of(r.Alliance);
             stripe.Paint(Color.Lerp(side, Color.white, 0.25f), side, default, new Color(side.r, side.g, side.b, 0.8f));
-            for (int i = 0; i < 2; i++) slots[i].Set(i < r.Held.Count ? r.Held[i].Alliance : (Alliance?)null);
+            for (int i = 0; i < slots.Length; i++) slots[i].Set(i < r.Held.Count ? r.Held[i].Alliance : (Alliance?)null);
             Climber climb = r.Climber;
             bool climbing = climb.State != ClimbState.Idle;
             Ui.Show(climbBar, climbing);
@@ -197,25 +200,31 @@ namespace FrcRl.Show
             if (climbing)
             {
                 climbFill.style.width = Length.Percent(100f * (climb.State == ClimbState.Climbing ? climb.Progress : climb.State == ClimbState.Hanging ? 1f : 0f));
-                climbText.text = climb.State == ClimbState.Aligning ? $"Lining up for {climb.Goal.ToString().ToLower()}" : climb.State == ClimbState.Climbing ? $"Climbing to {climb.Goal.ToString().ToLower()}" : $"On {climb.Rung.ToString().ToLower()}, {FieldSpec.Points(climb.Rung)} points";
+                climbText.text = climb.State == ClimbState.Aligning ? $"Lining up for {NameOf(climb.Goal)}" : climb.State == ClimbState.Climbing ? $"Climbing to {NameOf(climb.Goal)}" : $"On {NameOf(climb.Rung)}, {FieldSpec.Points(climb.Rung)} points";
             }
 
-            Vector3 hub = r.transform.position - field.Hub.transform.position;
-            float distance = new Vector2(hub.x, hub.z).magnitude;
+            Vector3 goal = r.transform.position - field.Goals.Target(Goal.Upper, r.Alliance);
+            float distance = new Vector2(goal.x, goal.z).magnitude;
+            bool amp = field.Speakers && field.Speakers.IsAtAmp(r) && !field.Speakers.IsLoud(r.Alliance);
             bool ready = look.OnTarget;
             bool canHang = climb.CanClimb(ClimbCommand.Up) || climb.CanClimb(ClimbCommand.Low);
-            status.text = climb.OffFloor ? "Off the floor" : !field.Match.RobotsEnabled ? "Disabled" : canHang ? "In the hangar, ready to climb" : r.Held.Count == 0 ? "Collect cargo" : ready ? $"On target from {distance:0.0} m" : $"{distance:0.0} m from the hub";
+            status.text = climb.OffFloor ? "Off the floor" : !field.Match.RobotsEnabled ? "Disabled" : canHang ? words.ready : r.Held.Count == 0 ? words.collect : amp ? "At the amp" : ready ? $"On target from {distance:0.0} m" : $"{distance:0.0} m {words.from}";
             status.style.color = ready && r.Held.Count > 0 && !climb.OffFloor ? Ui.Green : canHang ? Ui.Amber : Ui.Dim;
             bool locked = ready && r.Held.Count > 0 && !climb.OffFloor;
             card.Paint(Ui.PanelTop, Ui.Panel, locked ? new Color(0.35f, 1f, 0.55f, 0.9f) : new Color(0.55f, 0.75f, 1f, 0.35f), locked ? new Color(0.2f, 1f, 0.45f, 0.55f) : default);
             if (!driving) return;
             if (climb.State == ClimbState.Hanging) { if (climb.CanClimb(ClimbCommand.Up)) Hints(c.ClimbName, "keep climbing", c.DriveName, "look around"); else Hints(c.DriveName, "look around"); }
+            else if (climb.State == ClimbState.Climbing && field.Speakers) Hints(c.PressName, "hit the skill checks", c.DriveName, "look around");
             else if (climb.State == ClimbState.Climbing) Hints(c.ClimbName, "hold to go higher", c.PressName, "hit the skill checks", c.DriveName, "look around");
+            else if (canHang && field.Speakers) Hints(c.ClimbName, "hold to climb");
             else if (canHang) Hints(c.ClimbName, "hold to climb", c.LowClimbName, "hold for the low rung");
             else if (r.Held.Count == 0) Hints(c.IntakeName, "hold to collect");
+            else if (amp) Hints(c.AimName, "hold to face the amp", c.LowerName, "put it in the amp");
             else if (r.Held.Count < r.Spec.capacity) Hints(c.AimName, "hold to aim", c.UpperName, "shoot", c.IntakeName, "collect");
             else Hints(c.AimName, "hold to aim", c.UpperName, "shoot");
         }
+
+        static string NameOf(Rung rung) => rung == Rung.Chain ? "the chain" : rung.ToString().ToLower();
 
         /// <summary>Small overhead map with blue on the left.</summary>
         class FieldMap : VisualElement
@@ -284,10 +293,11 @@ namespace FrcRl.Show
                 p.LineTo(area.center + new Vector2(-half.x, half.y));
                 p.ClosePath();
                 p.Stroke();
-                Dot(area.center, FieldSpec.UpperRimRadius * scale * 1.3f, new Color(1f, 1f, 1f, 0.30f));
+                if (field.Speakers) DrawCrescendo(p, area.center, scale);
+                else Dot(area.center, FieldSpec.UpperRimRadius * scale * 1.3f, new Color(1f, 1f, 1f, 0.30f));
 
                 foreach (Cargo c in field.Cargo)
-                    if (c.State == CargoState.Free) Dot(At(c.transform.position), 3.6f, Color.Lerp(Ui.Of(c.Alliance), Color.white, 0.25f));
+                    if (c.State == CargoState.Free) Dot(At(c.transform.position), 3.6f, c.IsAnyones ? new Color(1f, 0.55f, 0.15f) : Color.Lerp(Ui.Of(c.Alliance), Color.white, 0.25f));
                 foreach (Robot r in field.Robots)
                 {
                     Vector2 at = At(r.transform.position);
@@ -304,6 +314,33 @@ namespace FrcRl.Show
                     p.strokeColor = Color.white;
                     p.lineWidth = 2.5f;
                     p.Stroke();
+                }
+            }
+
+            /// <summary>The stages, speakers, amps and sources, in the color of the alliance that uses them.</summary>
+            static void DrawCrescendo(Painter2D p, Vector2 center, float scale)
+            {
+                Vector2 Spot(Vector3 at) => center + new Vector2(at.x, -at.z) * scale;
+                void Line(Color c, float width, bool closed, params Vector3[] corners)
+                {
+                    p.strokeColor = c;
+                    p.lineWidth = width;
+                    p.BeginPath();
+                    p.MoveTo(Spot(corners[0]));
+                    for (int i = 1; i < corners.Length; i++) p.LineTo(Spot(corners[i]));
+                    if (closed) p.ClosePath();
+                    p.Stroke();
+                }
+                foreach (Alliance side in new[] { Alliance.Blue, Alliance.Red })
+                {
+                    Color c = Color.Lerp(Ui.Of(side), Color.white, 0.25f), faint = new Color(c.r, c.g, c.b, 0.55f);
+                    float back = CrescendoSpec.StageFromWall - CrescendoSpec.StageLegRadius, front = CrescendoSpec.StageFromWall + CrescendoSpec.StageLegRadius * 0.5f, wide = CrescendoSpec.StageLegRadius * 0.866f;
+                    Line(faint, 2f, true, CrescendoSpec.Point(side, back, 0f, 0f), CrescendoSpec.Point(side, front, 0f, wide), CrescendoSpec.Point(side, front, 0f, -wide));
+                    const float half = 0.6f;
+                    Line(c, 5f, false, CrescendoSpec.Point(side, 0.1f, 0f, CrescendoSpec.SpeakerZ - half), CrescendoSpec.Point(side, 0.1f, 0f, CrescendoSpec.SpeakerZ + half));
+                    Line(c, 5f, false, CrescendoSpec.Point(side, CrescendoSpec.AmpFromWall - 0.35f, 0f, FieldSpec.HalfWidth - 0.1f), CrescendoSpec.Point(side, CrescendoSpec.AmpFromWall + 0.35f, 0f, FieldSpec.HalfWidth - 0.1f));
+                    float x = CrescendoSpec.Out(side);
+                    Line(c, 3f, false, new Vector3(x * CrescendoSpec.SourceX, 0f, -FieldSpec.HalfWidth), new Vector3(x * FieldSpec.HalfLength, 0f, CrescendoSpec.SourceZ));
                 }
             }
         }

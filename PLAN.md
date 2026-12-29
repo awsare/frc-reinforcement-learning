@@ -341,6 +341,8 @@ New layouts, not used to choose it. "Without" is the same match with one more Ei
 
 ## 8. The game
 
+This section is about Rapid React. [Section 10](#10-crescendo) has what differs in Crescendo.
+
 `Assets/Generated/Play.unity`, or the stand-alone program (Unity menu: FRC > Build Game, saved in `build/game`). The physics, rules and robots are exactly the ones used in training. Everything here only draws, plays sound or gives a robot commands.
 
 | Part | What it does |
@@ -360,7 +362,7 @@ New layouts, not used to choose it. "Without" is the same match with one more Ei
 - **Code:** `Assets/Show` holds everything visual and `Assets/Show/Play` the game itself. Nothing in `Assets/Scripts` depends on either, and training leaves them out.
 - **Checking the physics:** every collider, mass and material was compared before and after the graphics work.
 - **Art:** people from Microsoft Rocketbox (MIT), the Barlow Condensed font (OFL), and public-domain textures and sounds, all listed in `Assets/Art/Credits.md`. `art/people.py` prepares the people. The rest is made in code.
-- **Measuring speed:** `"Rapid React.exe" -benchmark <folder>` writes the frame rate at each quality level, and `-pictures <folder>` saves a picture of every screen.
+- **Measuring speed:** `"Rapid React.exe" -benchmark <folder>` writes the frame rate at each quality level, and `-pictures <folder>` saves a picture of every screen. Add `-game crescendo` for the other game.
 
 ## 9. Online multiplayer
 
@@ -420,3 +422,55 @@ How far the picture had to be corrected when news from the host arrived, 25 time
 - **Anyone who types the name of a player who just left** gets that player's robot. The code keeps strangers out, but names are not checked.
 - **The Unity project ID is in the repository,** because builds need it to use Relay. It is not a password, but copies built from this repository would use this project's Relay allowance.
 - **Two old tests are sometimes unlucky.** Their matches are not seeded. `TheAnnouncerLeavesQuietStretches` also failed 1 of 4 runs on the code from before this work. `TeamMatchRunsFromTheCountdownToTheResults` failed once: another robot can lean on the climber for longer than the 8 seconds it allows. Repeating that climb 14 times each on the old and new code always worked.
+
+
+## 10. Crescendo
+
+The 2024 game, as a second game in the main menu and the online lobby.
+
+**Your choices:** every mode including online, simple arcade rules, one new robot for everyone, skill checks on the chains too, and scripted AI robots only.
+
+### Rules here, and what was left out
+
+| | Here | The real game |
+|---|---|---|
+| Speaker | 2 points, 5 while loud | The same |
+| Amp | 1 point. The second note turns the speaker up by itself, for 10 s or 4 notes | A person presses a button |
+| Chains | 3 points for each robot hanging | The same, plus points for sharing a chain (harmony) and for a spotlight |
+| Notes | 15, one per robot. Scored notes come out of the source of the alliance that scored them | People hand out about 50 notes |
+| Left out | | Autonomous, fouls, the trap, coopertition, human players |
+
+Field sizes come from the 2024 game manual. Robot numbers are guesses again, in `Assets/Config/CrescendoRobotSpec`: *(assumed)* a 13 m/s shot, a chain climb of 3.5 s once lined up, and a robot low enough to drive under the stage.
+
+### How it works
+
+- **The same match code runs both games.** `Field`, `Robot`, `Climber`, `Match` and the online code ask what differs from three things: where notes and cargo go (`Goals`: `Hub` or `CrescendoGoals`), where robots climb (`ClimbSite`: `Hangar` or `ChainStage`), and what they carry (`Cargo` or `Note`). Rapid React takes the same steps with the same numbers as before.
+- **Each game has its own scenes,** `Match` and `Play`, or `Crescendo Match` and `Crescendo Play`. Changing the game in the menu loads the other one. Everything a player reads about a game is in `GameWords`.
+- **Notes** fly as flat discs and lie flat on the floor. A note belongs to nobody until a robot picks it up.
+- **Scripted robots** (`CrescendoDriver`) take the nearest note from the floor or their source and shoot from a good spot. They go to the amp when the detour is short and partners can use the loud speaker, never more robots than it takes. They leave for a chain in time to climb it.
+- **Online:** snapshots also carry both amps' notes and times. The host's lobby choice moves everybody to the right scene. Copies from before this do not connect, and are told why.
+- **Nothing was trained for it.** The trained robots only know Rapid React's field. Training would need new observations, since the hub, cargo colors and hangar rungs are built into them.
+
+| Code | What it does |
+|---|---|
+| `Assets/Scripts` | `CrescendoGoals`, `ChainStage`, `Note` and `CrescendoDriver`: the rules, the chains, the notes and the script |
+| `Assets/Editor/SceneBuilder.Crescendo.cs`, `NoteRobotBuilder.cs` | Build the field and the robot |
+| `Assets/Show/NoteHandling.cs`, `ChainLook.cs`, `SpeakerLights.cs` | Moving robot parts, chains that sag under a robot, and lights that show a loud speaker |
+| `Assets/Art/Announcer/Crescendo` | 105 more recorded lines. The rest are shared with Rapid React |
+
+### Measured
+
+| What | Result (2026-12-29) |
+|---|---|
+| Whole 3v3 matches of the script against itself | 8 of 8 ended with all six robots on the chains. 190 to 280 points a side, and no robot was stuck for more than 2.1 s |
+| One robot alone | 53 to 56 points from notes, and it climbed every time |
+| Shots at the speaker | All went in up to 3.2 m away, 77% from 4.2 m and 40% from 5.5 m |
+| Climbing from beside the stage | At most 4.4 s |
+| Online, 10 ms each way | Your own robot corrected 0.2 mm usually and 7 mm 1 time in 20, others 2 and 23 mm |
+| Online, 80 ms each way | Your own robot 0.4 and 46 mm, others 2 and 126 mm |
+| Two copies of the built game through Unity Relay | Both saw the same scores in two matches, at about 85 frames a second each |
+| Frame rate at 1080p on this PC: Fast, Balanced, High, Ultra | 161, 130, 96 and 66 a second, with nothing else running |
+
+**Not getting in each other's way.** A robot on a chain, or lining up for one, blocks the way under its stage. At first a partner could end up pushing against it for up to 17 s, which a person would have noticed most. Now the scripted robots plan their way around it and step aside for whoever is lining up. Among partners, the one stuck for longest goes first, and a robot that is wedged in backs out the way it came. In 135 replays of a match where a robot parks at a chain and climbs as early as allowed, the longest anybody was stuck was 3.4 s, and usually it is 1 to 2 s.
+
+**Not tried yet:** a person driving Crescendo with a controller, and a match between two homes.

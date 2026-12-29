@@ -17,12 +17,14 @@ namespace FrcRl.Show
         readonly Side[] sides = new Side[2];
         VisualElement middle, news;
         Label clock, phase, newsText;
+        GameWords words;
         float newsUntil;
 
         public void Configure(Field target) => field = target;
 
         void OnEnable()
         {
+            words = GameWords.Of(field.Game);
             VisualElement root = GetComponent<UIDocument>().rootVisualElement;
             root.Clear();
             Ui.Prepare(root);
@@ -33,7 +35,7 @@ namespace FrcRl.Show
             middle = Ui.Box(all).Place(520f, 0f, Width - 1040f, 456f);
             middle.style.alignItems = Align.Center;
             middle.style.justifyContent = Justify.Center;
-            Ui.Text(middle, "RAPID REACT", 40f, Ui.Dim, true);
+            Ui.Text(middle, words.name.ToUpperInvariant(), 40f, Ui.Dim, true);
             clock = Ui.Text(middle, "2:15", 190f, null, true);
             phase = Ui.Text(middle, "FINALS", 44f, Ui.Amber, true);
 
@@ -43,7 +45,7 @@ namespace FrcRl.Show
             newsText = Ui.Text(news, "", 58f, null, true, TextAnchor.MiddleCenter);
         }
 
-        static Side MakeSide(VisualElement parent, string name, Color color, float left)
+        Side MakeSide(VisualElement parent, string name, Color color, float left)
         {
             var s = new Side { panel = Ui.Box(parent).Place(left, 0f, 520f, 456f).Fill(color) };
             s.panel.style.alignItems = Align.Center;
@@ -62,9 +64,9 @@ namespace FrcRl.Show
                 Ui.Text(cell, label, 26f, new Color(1f, 1f, 1f, 0.75f));
                 return value;
             }
-            s.cargo = Part("CARGO");
+            s.cargo = Part(words.pieces);
             s.hang = Part("HANG");
-            s.foul = Part("FOULS");
+            if (field.Game == Game.RapidReact) s.foul = Part("FOULS");
             return s;
         }
 
@@ -97,7 +99,7 @@ namespace FrcRl.Show
                 }
                 s.cargo.text = m.CargoPoints(a).ToString();
                 s.hang.text = m.HangPoints(a).ToString();
-                s.foul.text = m.FoulPoints(a).ToString();
+                if (s.foul != null) s.foul.text = m.FoulPoints(a).ToString();
                 s.pop = Mathf.MoveTowards(s.pop, 0f, Time.deltaTime * 2.5f);
                 s.score.style.scale = new Scale(Vector3.one * (1f + 0.12f * s.pop));
                 s.panel.style.backgroundColor = Color.Lerp(Ui.Of(a), Color.white, 0.45f * s.pop * s.pop);
@@ -114,7 +116,7 @@ namespace FrcRl.Show
             }
             else if (Time.time > newsUntil)
             {
-                newsText.text = m.IsEndgame ? "HANGARS OPEN" : "LAUNCH INTO THE FINAL MATCH";
+                newsText.text = m.IsEndgame ? words.screenEndgame : words.screen;
                 news.style.backgroundColor = new Color(0.05f, 0.07f, 0.12f);
             }
         }

@@ -76,6 +76,12 @@ namespace FrcRl.Show
 
         void SessionChanged()
         {
+            if (cast == null && session.Stage == FrcRl.Online.Stage.Lobby && session.Setup.game != field.Game)
+            {
+                // The host picked the other game. Its lobby is in the other scene.
+                Leave(false);
+                return;
+            }
             if (cast != null) NoteDrivers();
             else if (lobbySide != null && session.Stage == FrcRl.Online.Stage.Lobby) FillLobby();
             else if (Stage == GameStage.Menu) ShowLobby();
@@ -154,7 +160,7 @@ namespace FrcRl.Show
                 if (session != null && session.IsHost)
                 {
                     custom = false;
-                    session.Change(new Setup { blueLevel = PlayOptions.Teammates, redLevel = PlayOptions.Opponents, blueDefends = PlayOptions.TeammateDefends && levels.Defender, redDefends = PlayOptions.OpponentDefends && levels.Defender });
+                    session.Change(new Setup { game = field.Game, blueLevel = PlayOptions.Teammates, redLevel = PlayOptions.Opponents, blueDefends = PlayOptions.TeammateDefends && CanDefend, redDefends = PlayOptions.OpponentDefends && CanDefend });
                     ShowLobby();
                 }
                 return; // a player waits for the first news of the lobby
@@ -173,15 +179,24 @@ namespace FrcRl.Show
 
         // ---- Lobby ----
 
+        /// <summary>Whether AI robots can be told to play defense: with the trained model, or in Crescendo by script.</summary>
+        bool CanDefend => levels.Defender || field.Game == Game.Crescendo;
+
+        /// <summary>What to call an AI robot of one side.</summary>
+        string NameOfAi(Alliance side) => field.Game == Game.Crescendo ? "AI" : $"AI, {LevelOf(side).name}";
+
         void ShowLobby()
         {
             if (session.Stage == FrcRl.Online.Stage.Connecting) { ShowConnecting("Connecting"); return; }
             menu.Begin("LOBBY", "Code " + session.Code, AskToLeave);
+            int gameRow = 0;
             if (session.IsHost) menu.Button("Start match", () => session.Waiting ?? "Starts for everyone. AI robots take the empty spots.", () => { if (session.Waiting == null) session.StartMatch(); });
             menu.Choice("Your robot", () => session.Mine.spot < 0 ? $"There is no room for you in a {session.Setup.Size}." : "Left and right move you to a free spot.", () => session.Mine.spot < 0 ? "None" : LookOf(session.Mine.spot).Nickname, way => session.WantSpot(session.NextSpot(session.Mine.spot, way)));
             if (session.IsHost)
             {
                 void Choose(string name, Func<string> hint, Func<string> read, Func<Setup, int, Setup> change) => menu.Choice(name, hint, read, way => session.Change(change(session.Setup, way)));
+                gameRow = menu.Rows;
+                Choose("Game", () => words.about, () => words.name, (s, _) => { s.game = s.game == Game.Crescendo ? Game.RapidReact : Game.Crescendo; changedGame = true; return s; });
                 int matchRow = menu.Rows;
                 menu.Choice("Match", () => custom ? "Choose how many robots each alliance has." : session.Setup.Duel ? "Two robots, for two players or one and the AI." : "Six robots.", () => custom ? $"Custom {session.Setup.Size}" : session.Setup.Size, way =>
                 {
@@ -196,11 +211,12 @@ namespace FrcRl.Show
                     Choose("Blue team size", () => sizes, () => session.Setup.Robots(Alliance.Blue).ToString(), (s, way) => { s.blueRobots = Size(s.Robots(Alliance.Blue), way); return s; });
                     Choose("Red team size", () => sizes, () => session.Setup.Robots(Alliance.Red).ToString(), (s, way) => { s.redRobots = Size(s.Robots(Alliance.Red), way); return s; });
                 }
-                Choose("Blue AI robots", () => LevelOf(Alliance.Blue).about, () => LevelOf(Alliance.Blue).name, (s, way) => { s.blueLevel = Next(s.blueLevel, way); return s; });
-                Choose("Red AI robots", () => LevelOf(Alliance.Red).about, () => LevelOf(Alliance.Red).name, (s, way) => { s.redLevel = Next(s.redLevel, way); return s; });
-                if (levels.Defender)
+                bool scripted = field.Game == Game.Crescendo;
+                if (!scripted) Choose("Blue AI robots", () => LevelOf(Alliance.Blue).about, () => LevelOf(Alliance.Blue).name, (s, way) => { s.blueLevel = Next(s.blueLevel, way); return s; });
+                if (!scripted) Choose("Red AI robots", () => LevelOf(Alliance.Red).about, () => LevelOf(Alliance.Red).name, (s, way) => { s.redLevel = Next(s.redLevel, way); return s; });
+                if (CanDefend)
                 {
-                    const string about = "One AI robot is trained to hold the other alliance back, and scores less.";
+                    string about = scripted ? "One AI robot gets in the other alliance's way, and hardly scores." : "One AI robot is trained to hold the other alliance back, and scores less.";
                     Choose("Blue defense robot", () => about, () => session.Setup.blueDefends ? "On" : "Off", (s, _) => { s.blueDefends = !s.blueDefends; return s; });
                     Choose("Red defense robot", () => about, () => session.Setup.redDefends ? "On" : "Off", (s, _) => { s.redDefends = !s.redDefends; return s; });
                 }
@@ -208,6 +224,8 @@ namespace FrcRl.Show
             }
             menu.Button("Settings", "Graphics, sound, announcer and camera.", () => { lobbySide = null; SettingsMenu(ShowLobby); });
             menu.Button("Leave", session.IsHost ? "Ends the game for everyone." : "", AskToLeave);
+            if (changedGame && gameRow > 0) menu.Return(gameRow);
+            changedGame = false;
             lobbySide = Ui.Box(menu.Side);
             FillLobby();
         }
@@ -244,6 +262,7 @@ namespace FrcRl.Show
             if (session.Mine.spot >= 0) PlayOptions.Side = Session.SideOf(session.Mine.spot); // the robot on the stage
             lobbySide.style.alignSelf = Align.FlexEnd;
             lobbySide.style.width = 720f;
+            Ui.Text(lobbySide, $"{words.name.ToUpperInvariant()}   {session.Setup.Size}", 44f, Color.white).Use(Ui.Face.BlackItalic).Shadow(10f).style.marginBottom = 10f;
             string news = session.Playing ? session.SpotOf(session.Me) < 0 ? "A match is being played. You are in the next one." : "Starting the match" : session.IsHost ? "Send your friends this code. Start whenever you like." : "Waiting for the host to start.";
             foreach (Alliance side in new[] { Alliance.Blue, Alliance.Red })
             {
@@ -265,7 +284,7 @@ namespace FrcRl.Show
                     row.Add(chip);
                     Ui.Text(chip, $"{look.Nickname}  {look.Number}", 25f, Color.white, false, TextAnchor.MiddleCenter).Use(Ui.Face.BoldItalic);
                     bool defends = session.Setup.Defends(side) && spot == LastAiSpot(side);
-                    Label name = Ui.Text(row, who != null ? who.name : defends ? "AI, defense" : $"AI, {LevelOf(side).name}", who != null ? 36f : 28f, who != null ? Color.white : Ui.Dim).Use(who != null ? Ui.Face.BlackItalic : Ui.Face.SemiBold);
+                    Label name = Ui.Text(row, who != null ? who.name : defends ? "AI, defense" : NameOfAi(side), who != null ? 36f : 28f, who != null ? Color.white : Ui.Dim).Use(who != null ? Ui.Face.BlackItalic : Ui.Face.SemiBold);
                     name.style.marginLeft = 26f;
                     name.style.flexGrow = 1f;
                     if (who != null && (who.id == 0 || who.id == session.Me)) Ui.Text(row, who.id == session.Me ? "YOU" : "HOST", 22f, Ui.Amber, true);
@@ -337,7 +356,7 @@ namespace FrcRl.Show
             while (!Called) yield return null;
             yield return CountDown(SecondsToGo);
             if (hosting)
-                for (int i = 0; i < cast.Length; i++) if (cast[i] && session.DriverOf(i) == null && !cast[i].PlayedByPolicy) ai.Script(cast[i]);
+                for (int i = 0; i < cast.Length; i++) if (cast[i] && session.DriverOf(i) == null && !cast[i].PlayedByPolicy) ai.Script(cast[i], HiredToDefend(cast[i], i));
             if (SecondsToGo() > -1f) Play();
             else
             {
@@ -367,10 +386,17 @@ namespace FrcRl.Show
         void Hire(Robot robot, int spot)
         {
             AiLevels.Level level = LevelOf(robot.Alliance);
-            bool taken = field.Robots.Any(r => r.Alliance == robot.Alliance && r.Defends);
-            if (levels.Defender && !taken && session.Setup.Defends(robot.Alliance) && (hosting.Running || spot == LastAiSpot(robot.Alliance))) ai.Defend(robot, levels.Defender);
+            bool defends = HiredToDefend(robot, spot);
+            if (field.Game == Game.Crescendo) { if (hosting.Running) ai.Script(robot, defends); }
+            else if (defends) ai.Defend(robot, levels.Defender);
             else if (level.Model(session.Setup.Duel)) ai.Play(robot, level, session.Setup.Duel);
             else if (hosting.Running) ai.Script(robot); // otherwise it starts with the match
+        }
+
+        bool HiredToDefend(Robot robot, int spot)
+        {
+            bool taken = field.Robots.Any(r => r != robot && r.Alliance == robot.Alliance && r.Defends);
+            return CanDefend && !taken && session.Setup.Defends(robot.Alliance) && (hosting.Running || spot == LastAiSpot(robot.Alliance));
         }
 
         /// <summary>Puts names on the robots people drive, and says who came and went.</summary>

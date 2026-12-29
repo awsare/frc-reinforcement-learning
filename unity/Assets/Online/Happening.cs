@@ -15,6 +15,7 @@ namespace FrcRl.Online
 
         public int tick;
         public What what;
+        /// <summary>For a goal, "robot" is the alliance it counted for and "other" the goal. For a foul, "robot" is the alliance that gets the points.</summary>
         public int robot, other, ball, points;
         public Vector3 at;
         public float strength;
@@ -26,7 +27,7 @@ namespace FrcRl.Online
             p.Byte((int)what);
             switch (what)
             {
-                case What.Scored: p.Byte(ball); p.Byte(points); break;
+                case What.Scored: p.Byte(ball); p.Byte(points << 2 | robot << 1 | other); break;
                 case What.Foul: p.Byte(robot); p.Byte(points); p.Text(words); break;
                 case What.Hit: p.Byte(robot); p.Byte(other < 0 ? Nobody : other); p.Vector(at, Room); p.Tiny(strength, 1f); break;
                 default: p.Byte(robot); p.Byte(ball); break;
@@ -38,7 +39,11 @@ namespace FrcRl.Online
             var h = new Happening { tick = p.Int(), what = (What)p.Below(6), other = -1 };
             switch (h.what)
             {
-                case What.Scored: h.ball = p.Byte(); h.points = p.Below(2); break;
+                case What.Scored:
+                    h.ball = p.Byte();
+                    h.points = p.Byte();
+                    (h.points, h.robot, h.other) = (h.points >> 2, h.points >> 1 & 1, h.points & 1);
+                    break;
                 case What.Foul: h.robot = p.Below(2); h.points = p.Byte(); h.words = p.Text(); break;
                 case What.Hit:
                     h.robot = p.Byte();

@@ -11,7 +11,7 @@ namespace FrcRl.Show
     /// </summary>
     class ScoreBar : VisualElement
     {
-        class Pod { public Plate plate; public Label score, people; public VisualElement tags; public int shown = -1; public float pop; public readonly List<Tag> robots = new List<Tag>(); }
+        class Pod { public Plate plate; public Label score, people; public VisualElement tags; public Plate amp; public BallSlot[] banked; public Label loud; public int shown = -1; public float pop; public readonly List<Tag> robots = new List<Tag>(); }
         class Tag { public Robot robot; public Plate plate; public BallSlot[] slots; public Label points; }
 
         const float Width = 860f, Middle = 236f, Side = 238f, High = 124f, Low = 100f, Hidden = 22f;
@@ -93,6 +93,41 @@ namespace FrcRl.Show
             bar.Paint(rim, rim);
         }
 
+        /// <summary>In Crescendo a tag beside the robots shows the notes in the amp, or how long the speaker stays loud.</summary>
+        void AddAmp(Pod pod)
+        {
+            pod.amp = new Plate { Corner = 7f };
+            pod.amp.style.flexDirection = FlexDirection.Row;
+            pod.amp.style.alignItems = Align.Center;
+            pod.amp.style.justifyContent = Justify.Center;
+            pod.amp.style.width = 92f;
+            pod.amp.style.height = 27f;
+            pod.amp.style.marginLeft = 6f;
+            pod.tags.Add(pod.amp);
+            pod.loud = Ui.Text(pod.amp, "AMP", 18f, Ui.Dim, true, TextAnchor.MiddleCenter);
+            pod.banked = new BallSlot[CrescendoSpec.NotesToAmplify];
+            for (int i = 0; i < pod.banked.Length; i++)
+            {
+                pod.amp.Add(pod.banked[i] = new BallSlot(13f, field.Game));
+                pod.banked[i].style.marginLeft = 4f;
+            }
+        }
+
+        void ShowAmp(Pod pod, Alliance side)
+        {
+            CrescendoGoals.Amplifier amp = field.Speakers.AmplifierOf(side);
+            bool loud = amp.timeLeft > 0f;
+            for (int i = 0; i < pod.banked.Length; i++)
+            {
+                Ui.Show(pod.banked[i], !loud);
+                pod.banked[i].Set(i < amp.banked ? side : (Alliance?)null);
+            }
+            pod.loud.text = loud ? $"x{amp.notesLeft}  {Mathf.CeilToInt(amp.timeLeft)}s" : "AMP";
+            pod.loud.style.color = loud ? new Color(0.12f, 0.06f, 0f) : Ui.Dim;
+            if (loud) pod.amp.Paint(new Color(1f, 0.80f, 0.30f), new Color(0.95f, 0.55f, 0.05f), Color.white, new Color(1f, 0.6f, 0.1f, 0.8f));
+            else pod.amp.Paint(Ui.PanelTop, Ui.Panel, new Color(1f, 1f, 1f, 0.22f));
+        }
+
         void ShowTags(Pod pod, Alliance side, Robot player)
         {
             int count = field.Robots.Count(r => r != null && r.Alliance == side);
@@ -100,23 +135,28 @@ namespace FrcRl.Show
             {
                 pod.tags.Clear();
                 pod.robots.Clear();
+                int capacity = field.Robots[0].Spec.capacity;
                 foreach (Robot r in field.Robots.Where(r => r.Alliance == side))
                 {
-                    var t = new Tag { robot = r, plate = new Plate { Corner = 7f, Slant = side == Alliance.Blue ? -7f : 7f }, slots = new[] { new BallSlot(14f), new BallSlot(14f) } };
+                    var t = new Tag { robot = r, plate = new Plate { Corner = 7f, Slant = side == Alliance.Blue ? -7f : 7f }, slots = new BallSlot[capacity] };
                     pod.tags.Add(t.plate);
                     t.plate.style.flexDirection = FlexDirection.Row;
                     t.plate.style.alignItems = Align.Center;
                     t.plate.style.justifyContent = Justify.Center;
-                    t.plate.style.width = 58f;
+                    t.plate.style.width = capacity > 1 ? 58f : 44f;
                     t.plate.style.height = 27f;
                     t.plate.style.marginLeft = t.plate.style.marginRight = 2f;
-                    t.plate.Add(t.slots[0]);
-                    t.plate.Add(t.slots[1]);
-                    t.slots[1].style.marginLeft = 6f;
+                    for (int i = 0; i < capacity; i++)
+                    {
+                        t.plate.Add(t.slots[i] = new BallSlot(capacity > 1 ? 14f : 18f, field.Game));
+                        if (i > 0) t.slots[i].style.marginLeft = 6f;
+                    }
                     t.points = Ui.Text(t.plate, "", 21f, new Color(0.12f, 0.06f, 0f), false, TextAnchor.MiddleCenter).Use(Ui.Face.BlackItalic);
                     pod.robots.Add(t);
                 }
+                if (field.Speakers) AddAmp(pod);
             }
+            if (field.Speakers) ShowAmp(pod, side);
             foreach (Tag t in pod.robots)
             {
                 Climber climb = t.robot.Climber;
@@ -124,7 +164,7 @@ namespace FrcRl.Show
                 Color rim = t.robot == player ? Color.white : new Color(1f, 1f, 1f, 0.22f);
                 if (up) t.plate.Paint(new Color(1f, 0.80f, 0.30f), new Color(0.95f, 0.55f, 0.05f), rim, new Color(1f, 0.6f, 0.1f, 0.5f));
                 else t.plate.Paint(Ui.PanelTop, Ui.Panel, rim);
-                for (int i = 0; i < 2; i++)
+                for (int i = 0; i < t.slots.Length; i++)
                 {
                     Ui.Show(t.slots[i], !up);
                     t.slots[i].Set(i < t.robot.Held.Count ? t.robot.Held[i].Alliance : (Alliance?)null);

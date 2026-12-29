@@ -21,6 +21,7 @@ namespace FrcRl.Show
         readonly float[] flash = new float[2];
         readonly Color[] flashColor = new Color[2];
         readonly Rung[] rungs = new Rung[16];
+        readonly bool[] amplified = new bool[2];
         MaterialPropertyBlock block;
         MatchPhase lastPhase;
         bool wasEndgame, loud = true;
@@ -114,12 +115,13 @@ namespace FrcRl.Show
                 if (c.Rung == rungs[i]) continue;
                 if (c.Rung > rungs[i])
                 {
-                    crowd.Cheer(field.Robots[i].Alliance, 0.25f + 0.15f * (int)c.Rung);
+                    crowd.Cheer(field.Robots[i].Alliance, 0.25f + 0.15f * (c.Rung == Rung.Chain ? 2 : (int)c.Rung));
                     lights.Burst(field.Robots[i].Alliance, 0.35f);
                     booth.Latch(field.Robots[i].transform.position + Vector3.up);
                 }
                 rungs[i] = c.Rung;
             }
+            if (field.Speakers) WatchAmps();
             if (match.Phase != lastPhase)
             {
                 if (match.Phase == MatchPhase.Settling && Loud) booth.EndHorn();
@@ -128,6 +130,22 @@ namespace FrcRl.Show
             }
             ShowRings(upperRings, 0);
             ShowRings(lowerRings, 1);
+        }
+
+        /// <summary>The hall turns up along with a speaker.</summary>
+        void WatchAmps()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                bool now = field.Speakers.IsLoud((Alliance)i);
+                if (now && !amplified[i])
+                {
+                    crowd.Cheer((Alliance)i, 0.55f);
+                    lights.Burst((Alliance)i, 0.8f);
+                    if (Loud) booth.Amplified();
+                }
+                amplified[i] = now;
+            }
         }
 
         void Celebrate(Match match)

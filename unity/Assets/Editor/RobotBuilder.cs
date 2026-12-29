@@ -38,6 +38,28 @@ namespace FrcRl.EditorTools
             }
             var lights = strip.Build(chassis, "Lights", false).GetComponentsInChildren<Renderer>();
 
+            Renderer[] numbers = Numbers(chassis, o);
+            Transform[] modules = Wheels(root, spec);
+
+            // Moving copy of the intake.
+            Transform intake = Intake(chassis, spec, intakePivot, paint, out Transform front, out Transform second);
+
+            var belts = new[]
+            {
+                Roller($"Belt low {alliance}", chassis, new Vector3(0f, 0.20f, 0.17f), SideX - 0.02f, 0.016f, 0.026f, 5, Look.Green),
+                Roller($"Belt mid {alliance}", chassis, new Vector3(0f, 0.45f, -0.125f), SideX - 0.02f, 0.016f, 0.026f, 5, Look.Green),
+                Roller($"Belt high {alliance}", chassis, new Vector3(0f, 0.69f, -0.13f), SideX - 0.02f, 0.016f, 0.026f, 5, Look.Green),
+            };
+            Transform fly = Roller($"Flywheel {alliance}", chassis, FlywheelAt, 0.125f, 0.016f, 0.051f, 4, Look.Orange);
+
+            root.AddComponent<RobotLook>().Configure(root.GetComponent<Robot>(), chassis, modules, new[] { front, second }, belts, fly, intakePivot, intake, lights, numbers);
+            root.AddComponent<RobotSound>();
+            root.AddComponent<ClimberArms>().Configure(root.GetComponent<Climber>(), Arms(root.transform, alliance, paint));
+        }
+
+        /// <summary>A number plate on each side of the bumpers.</summary>
+        internal static Renderer[] Numbers(Transform chassis, float o)
+        {
             var numbers = new List<Renderer>();
             Mesh card = SceneBuilder.Keep(Shapes.Card(0.31f, 0.116f));
             for (int i = 0; i < 4; i++)
@@ -52,9 +74,14 @@ namespace FrcRl.EditorTools
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 numbers.Add(r);
             }
+            return numbers.ToArray();
+        }
 
-            // Swerve wheels stay on the floor, so they do not lean with the chassis.
+        /// <summary>Swerve wheels stay on the floor, so they do not lean with the chassis.</summary>
+        internal static Transform[] Wheels(GameObject root, RobotSpec spec)
+        {
             var modules = new Transform[4];
+            Alliance alliance = root.GetComponent<Robot>().Alliance;
             var wheel = new PartBuilder($"Wheel {alliance}");
             Quaternion sideways = Quaternion.Euler(0f, 0f, 90f);
             wheel.Show(Look.Tread, Shapes.Tube(0.05f, 0.036f, 0.038f, 28), Vector3.zero, sideways);
@@ -74,8 +101,17 @@ namespace FrcRl.EditorTools
                 Copy(wheelModel, modules[i]);
                 Copy(forkModel, modules[i]);
             }
+            Object.DestroyImmediate(wheelModel);
+            Object.DestroyImmediate(forkModel);
+            return modules;
+        }
 
-            // Moving copy of the intake.
+        /// <summary>Two arms with rollers between them that swing down over the front bumper.</summary>
+        internal static Transform Intake(Transform chassis, RobotSpec spec, Transform intakePivot, Material paint, out Transform front, out Transform second)
+        {
+            Alliance alliance = chassis.GetComponentInParent<Robot>().Alliance;
+            float o = spec.HalfWidthWithBumpers;
+            Quaternion sideways = Quaternion.Euler(0f, 0f, 90f);
             var intake = new GameObject("Intake look").transform;
             intake.SetParent(chassis, false);
             intake.SetLocalPositionAndRotation(intakePivot.localPosition, intakePivot.localRotation);
@@ -92,22 +128,9 @@ namespace FrcRl.EditorTools
             arm.Rod(Look.Powder, new Vector3(half, 0f, 0.03f), new Vector3(half + 0.001f, 0f, 0.03f), 0.02f);
             arm.Rod(Look.Powder, new Vector3(half * 0.55f, 0.055f, reach * 0.3f), new Vector3(half * 0.95f, 0.055f, reach * 0.3f), 0.022f);
             arm.Build(intake);
-            Transform front = Roller($"Intake roller {alliance}", intake, new Vector3(0f, 0f, reach), half - 0.022f, 0.021f, 0.036f, 9, Look.Orange);
-            Transform second = Roller($"Intake roller two {alliance}", intake, new Vector3(0f, 0f, reach * 0.45f), half - 0.022f, 0.018f, 0.030f, 7, Look.Green);
-
-            var belts = new[]
-            {
-                Roller($"Belt low {alliance}", chassis, new Vector3(0f, 0.20f, 0.17f), SideX - 0.02f, 0.016f, 0.026f, 5, Look.Green),
-                Roller($"Belt mid {alliance}", chassis, new Vector3(0f, 0.45f, -0.125f), SideX - 0.02f, 0.016f, 0.026f, 5, Look.Green),
-                Roller($"Belt high {alliance}", chassis, new Vector3(0f, 0.69f, -0.13f), SideX - 0.02f, 0.016f, 0.026f, 5, Look.Green),
-            };
-            Transform fly = Roller($"Flywheel {alliance}", chassis, FlywheelAt, 0.125f, 0.016f, 0.051f, 4, Look.Orange);
-
-            root.AddComponent<RobotLook>().Configure(root.GetComponent<Robot>(), chassis, modules, new[] { front, second }, belts, fly, intakePivot, intake, lights, numbers.ToArray());
-            root.AddComponent<RobotSound>();
-            root.AddComponent<ClimberArms>().Configure(root.GetComponent<Climber>(), Arms(root.transform, alliance, paint));
-            Object.DestroyImmediate(wheelModel);
-            Object.DestroyImmediate(forkModel);
+            front = Roller($"Intake roller {alliance}", intake, new Vector3(0f, 0f, reach), half - 0.022f, 0.021f, 0.036f, 9, Look.Orange);
+            second = Roller($"Intake roller two {alliance}", intake, new Vector3(0f, 0f, reach * 0.45f), half - 0.022f, 0.018f, 0.030f, 7, Look.Green);
+            return intake;
         }
 
         static readonly Vector3 FlywheelAt = new Vector3(0f, 0.80f, 0.08f);
@@ -120,7 +143,7 @@ namespace FrcRl.EditorTools
         }
 
         /// <summary>Shaft with compliant wheels along it, spinning about X.</summary>
-        static Transform Roller(string name, Transform parent, Vector3 at, float half, float shaft, float radius, int wheels, Material rubber)
+        internal static Transform Roller(string name, Transform parent, Vector3 at, float half, float shaft, float radius, int wheels, Material rubber)
         {
             var p = new PartBuilder(name);
             Quaternion sideways = Quaternion.Euler(0f, 0f, 90f);
@@ -143,7 +166,7 @@ namespace FrcRl.EditorTools
             return go.transform;
         }
 
-        static void Base(PartBuilder p, float f, float wheel)
+        internal static void Base(PartBuilder p, float f, float wheel)
         {
             const float w = 0.0254f, h = 0.0508f, y = 0.108f;
             float edge = f - w / 2f;
@@ -171,7 +194,7 @@ namespace FrcRl.EditorTools
         }
 
         /// <summary>Padded cloth over plywood, with a seam at each corner and the number plates left clear.</summary>
-        static void Bumpers(PartBuilder p, Material cloth, float f, float o, float t)
+        internal static void Bumpers(PartBuilder p, Material cloth, float f, float o, float t)
         {
             foreach (float s in new[] { -1f, 1f })
             {
@@ -265,7 +288,7 @@ namespace FrcRl.EditorTools
         }
 
         /// <summary>Telescoping climber tubes: a stage that stretches and a hook on the end.</summary>
-        static Transform[] Arms(Transform root, Alliance alliance, Material paint)
+        internal static Transform[] Arms(Transform root, Alliance alliance, Material paint)
         {
             var tube = new PartBuilder($"Climber tube {alliance}");
             tube.Box(Look.Aluminum, new Vector3(0f, 0.5f, 0f), new Vector3(0.030f, 1f, 0.030f), null, 0.004f);

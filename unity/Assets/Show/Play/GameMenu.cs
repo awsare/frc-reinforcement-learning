@@ -124,13 +124,20 @@ namespace FrcRl.Show
             return this;
         }
 
+        /// <summary>Starts on another row than the first.</summary>
+        public GameMenu From(int row)
+        {
+            Selected = Mathf.Clamp(row, 0, rows.Count - 1);
+            for (int i = 0; i < rows.Count; i++) rows[i].lit = i == Selected ? 1f : 0f;
+            Refresh();
+            return this;
+        }
+
         /// <summary>Goes straight to a row, for a menu that is shown again because its rows changed.</summary>
         public void Return(int row)
         {
-            Selected = Mathf.Clamp(row, 0, rows.Count - 1);
             opened = float.NegativeInfinity;
-            for (int i = 0; i < rows.Count; i++) rows[i].lit = i == Selected ? 1f : 0f;
-            Refresh();
+            From(row);
         }
 
         public void Close()

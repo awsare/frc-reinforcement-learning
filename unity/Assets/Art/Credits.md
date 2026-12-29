@@ -12,7 +12,7 @@ resized, recolored or combined.
 | Menu move, Menu select, Menu back, Points, Foul | Kenney, https://opengameart.org/content/interface-sounds |
 | Hit, Bumper, Latch, Clunk, Shoot, Ball | Kenney, https://opengameart.org/node/21999 |
 
-Drawn for this project: cargo seams, punched tube, numbers, ribbon boards, banners. The motor
+Drawn for this project: cargo seams, punched tube, numbers, ribbon boards, banners, also those for Crescendo. The motor
 sounds, horns and buzzers are generated in code (`Assets/Show/Synth.cs`).
 
 ## People
@@ -29,4 +29,5 @@ Open Font License in `Fonts/Barlow Condensed license.txt`.
 All lines were written for this game and recorded on this computer with
 [Chatterbox](https://github.com/resemble-ai/chatterbox) by Resemble AI (MIT license), using its
 built-in voice. It is a computer voice, not a recording of a person. The scripts are in `announcer/`.
-To change or add lines, edit `lines.py`, run `record.py`, `check.ps1` and `finish.py`, then rebuild the scene.
+To change or add lines, edit `lines.py`, run `record.py`, `check.ps1` and `finish.py`, then rebuild the scene. Add `--game crescendo` to
+`record.py` and `finish.py` for the lines only that game has.

@@ -11,5 +11,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Generated/Match.unity
     guid: 572ae7e86ef2d2843a45e604ab0bb633
+  - enabled: 1
+    path: Assets/Generated/Crescendo Play.unity
+    guid: 15314f20508ee27418efea0d3f76ff4e
+  - enabled: 1
+    path: Assets/Generated/Crescendo Match.unity
+    guid: 276acf046ff188e41b1e98cefd1a70ad
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}

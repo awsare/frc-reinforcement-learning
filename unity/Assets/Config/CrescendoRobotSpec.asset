@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38a5a7be8bbbf664eb2abf4350919043, type: 3}
+  m_Name: CrescendoRobotSpec
+  m_EditorClassIdentifier: FrcRl::FrcRl.RobotSpec
+  mass: 65
+  frameSize: 0.762
+  bumperThickness: 0.082
+  wheelOffset: 0.3
+  headroom: 0.7
+  maxSpeed: 4.5
+  freeSpeed: 4.8
+  maxYawRate: 7
+  grip: 1.1
+  stallForceRatio: 1.3
+  pushGripShare: 0.9
+  capacity: 1
+  intakeReach: 0.28
+  intakeDepth: 0.35
+  intakeWidth: 0.66
+  intakeInterval: 0.25
+  muzzleHeight: 0.62
+  muzzleForward: 0.2
+  shotInterval: 0.5
+  maxLaunchSpeed: 15
+  ejectSpeed: 2
+  yawError: 1.2
+  speedError: 0.02
+  yawErrorPerSpeed: 0.5
+  speedErrorPerSpeed: 0.005
+  launchSpeed: 13
+  pitchError: 0.8
+  tossHeight: 0.95
+  tossReach: 0.9
+  lowTime: 2.5
+  midTime: 4
+  highTime: 4
+  traversalTime: 5
+  chainTime: 3.5

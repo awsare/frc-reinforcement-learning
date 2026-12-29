@@ -17,29 +17,30 @@ namespace FrcRl
         [SerializeField] BotRole role;
 
         const float DecisionTime = 0.1f;
-        const float CruiseSpeed = 3.2f;              // average including turns, for time estimates
+        protected const float CruiseSpeed = 3.2f;    // average including turns, for time estimates
         const float RangeNear = 1.2f, RangeFar = 3.1f, RangeGoal = 2.5f;
         const float RangePlanted = 4.2f;             // once stopped to shoot, being shoved this far is still fine
         const float LineUpTime = 1.6f, HangMargin = 1.5f;
         const float PinCaution = 2f;                 // back off this long before a pin would be called
         const float ClearGap = 2.0f;                 // a little more than the 6 ft that ends a pin
 
-        Robot robot;
-        Field field;
-        Climber climber;
+        protected Robot robot;
+        protected Field field;
+        protected Climber climber;
         float wait;
 
         // Scoring
-        Cargo target;
+        protected Cargo target;
         float targetSince;
         readonly Dictionary<Cargo, float> ignoreCargo = new Dictionary<Cargo, float>();
-        bool planted;
+        protected bool planted;
         float lastAim;
-        bool hanging;
+        protected bool hanging;
         ClimbCommand hangPlan;
 
         // Defending
-        Robot mark, pinned;
+        protected Robot mark;
+        Robot pinned;
         Vector3 backOffTo;
         float backOffUntil;
         readonly Dictionary<Robot, float> ignoreRobot = new Dictionary<Robot, float>();
@@ -51,15 +52,15 @@ namespace FrcRl
         public BotRole Role { get => role; set => role = value; }
         public Cargo Target => target;
         /// <summary>What the robot is doing, for the display.</summary>
-        public string Activity { get; private set; } = "";
+        public string Activity { get; protected set; } = "";
 
-        float Now => Time.fixedTime;
-        Vector3 Here => Local(robot);
-        float TimeLeft => field.Match.TimeLeft;
+        protected float Now => Time.fixedTime;
+        protected Vector3 Here => Local(robot);
+        protected float TimeLeft => field.Match.TimeLeft;
         /// <summary>From just before the endgame, any contact in the opponents' hangar gives them 15 points.</summary>
         bool IsHangarProtected => TimeLeft < field.Match.EndgameLength + 3f;
-        NavGrid Map => IsHangarProtected ? field.MapAvoiding(Opponent) : field.Map;
-        Vector3 Local(Robot r) => field.transform.InverseTransformPoint(r.Body.position);
+        protected virtual NavGrid Map => IsHangarProtected ? field.MapAvoiding(Opponent) : field.Map;
+        protected Vector3 Local(Robot r) => field.transform.InverseTransformPoint(r.Body.position);
 
         void Start() => Prepare();
 
@@ -78,7 +79,7 @@ namespace FrcRl
             if (field) field.WasReset -= Forget;
         }
 
-        void Forget()
+        protected virtual void Forget()
         {
             target = null;
             mark = pinned = null;
@@ -154,7 +155,7 @@ namespace FrcRl
 
         bool holdingBack;
 
-        RobotCommand Decide()
+        protected virtual RobotCommand Decide()
         {
             if (!field.Match.RobotsEnabled) return default;
             if (climber.OffFloor)
@@ -210,7 +211,7 @@ namespace FrcRl
             return Drive(range, Vector3.zero);
         }
 
-        float DriveTime(Vector3 from, Vector3 to) => Map.Distance(from, to) / CruiseSpeed;
+        protected float DriveTime(Vector3 from, Vector3 to) => Map.Distance(from, to) / CruiseSpeed;
 
         float ShootTime(int balls) => 0.7f + balls * robot.Spec.shotInterval;
 
@@ -229,7 +230,7 @@ namespace FrcRl
             foreach (Cargo c in field.Cargo)
             {
                 if (c.State != CargoState.Free || c.Alliance != robot.Alliance) continue;
-                if (ignoreCargo.TryGetValue(c, out float until) && Now < until) continue;
+                if (Ignores(c)) continue;
                 Vector3 p = field.transform.InverseTransformPoint(c.Body.position);
                 if (p.y > 1.5f || (IsHangarProtected && field.HangarFor(Opponent).Contains(p, 1.4f))) continue;
                 float cost = Map.Distance(Here, p) - (c == target ? 0.6f : 0f);
@@ -243,9 +244,9 @@ namespace FrcRl
             return best;
         }
 
-        Alliance Opponent => robot.Alliance == Alliance.Blue ? Alliance.Red : Alliance.Blue;
+        protected Alliance Opponent => robot.Alliance == Alliance.Blue ? Alliance.Red : Alliance.Blue;
 
-        bool PartnerIsCloser(Cargo c, Vector3 at, float mine)
+        protected bool PartnerIsCloser(Cargo c, Vector3 at, float mine)
         {
             foreach (Robot r in field.Robots)
                 if (r != robot && r.Alliance == robot.Alliance && r.Driver && r.Driver.enabled && r.Driver.target == c
@@ -253,7 +254,9 @@ namespace FrcRl
             return false;
         }
 
-        void SetTarget(Cargo c)
+        protected bool Ignores(Cargo c) => ignoreCargo.TryGetValue(c, out float until) && Now < until;
+
+        protected void SetTarget(Cargo c)
         {
             if (c == target)
             {
@@ -269,7 +272,7 @@ namespace FrcRl
             targetSince = Now;
         }
 
-        RobotCommand Chase(Cargo c)
+        protected RobotCommand Chase(Cargo c)
         {
             Activity = "collecting";
             Vector3 ball = field.transform.InverseTransformPoint(c.Body.position + c.Body.linearVelocity * 0.25f);
@@ -305,13 +308,19 @@ namespace FrcRl
             planted = distance > RangeNear && distance < (planted ? RangePlanted : RangeFar);
             if (!planted) return Drive(ShootingSpot(Here), distance < 5f ? toHub : Vector3.zero);
 
+            return TakeAim(2.5f);
+        }
+
+        /// <summary>Turns to the upper goal on the spot, and shoots once it is on target within some degrees.</summary>
+        protected RobotCommand TakeAim(float within)
+        {
             Vector3 aim = robot.AimDirection(Goal.Upper);
             float off = Vector3.Angle(robot.Body.rotation * Vector3.forward, aim);
             // Stand still and keep turning with the target, in case a defender is moving the robot.
             float aimYaw = Quaternion.LookRotation(aim).eulerAngles.y, drift = Mathf.DeltaAngle(lastAim, aimYaw) * Mathf.Deg2Rad / DecisionTime;
             lastAim = aimYaw;
             RobotCommand command = new RobotCommand { yawRate = TurnTo(aim) + (Mathf.Abs(drift) < 2f ? drift : 0f) };
-            if (off < 2.5f && robot.Body.linearVelocity.magnitude < 2f && Mathf.Abs(robot.Body.angularVelocity.y) < 1.5f)
+            if (off < within && robot.Body.linearVelocity.magnitude < 2f && Mathf.Abs(robot.Body.angularVelocity.y) < 1.5f)
                 command.shooter = ShooterAction.ShootUpper;
             return command;
         }
@@ -414,10 +423,10 @@ namespace FrcRl
         }
 
         /// <summary>Opponents it is a foul to touch, or soon would be. Launch pads are on the hangar's front legs.</summary>
-        bool IsProtected(Robot other) => other.Climber.OffFloor || other.OnOwnLaunchPad
+        protected virtual bool IsProtected(Robot other) => other.Climber.OffFloor || other.OnOwnLaunchPad
             || field.HangarFor(other.Alliance).Contains(Local(other), IsHangarProtected ? 2.2f : 0.9f);
 
-        void PickMark()
+        protected void PickMark()
         {
             Robot best = null;
             float bestCost = float.MaxValue;
@@ -435,7 +444,7 @@ namespace FrcRl
         }
 
         /// <summary>True while backing away from an opponent this robot has been holding in place.</summary>
-        bool IsPinning()
+        protected bool IsPinning()
         {
             if (Now >= backOffUntil)
                 foreach (Robot r in field.Robots)
@@ -451,7 +460,7 @@ namespace FrcRl
 
         Vector3 AwayFromPinned => Vector3.ProjectOnPlane(Here - Local(pinned), Vector3.up);
 
-        RobotCommand BackOff()
+        protected RobotCommand BackOff()
         {
             Activity = "backing off";
             return AvoidGettingStuck(Drive(backOffTo, -AwayFromPinned, 4f, pinned));
@@ -477,7 +486,7 @@ namespace FrcRl
         // ---- Driving ----
 
         /// <summary>Drives around obstacles toward a point. Faces the way it is going unless told otherwise.</summary>
-        RobotCommand Drive(Vector3 goal, Vector3 face, float arriveSpeed = 0f, Robot ignore = null)
+        protected RobotCommand Drive(Vector3 goal, Vector3 face, float arriveSpeed = 0f, Robot ignore = null)
         {
             Vector3 here = Here;
             here.y = goal.y = 0f;
@@ -492,6 +501,9 @@ namespace FrcRl
             };
         }
 
+        /// <summary>True for a robot to steer around. Robots on the rungs hang high enough to ignore.</summary>
+        protected virtual bool IsInTheWay(Robot other) => !other.Climber.OffFloor;
+
         /// <summary>Leans the driving direction sideways past robots that are in the way.</summary>
         Vector3 AroundRobots(Vector3 direction, Robot ignore)
         {
@@ -499,7 +511,7 @@ namespace FrcRl
             Vector3 right = Vector3.Cross(Vector3.up, direction), lean = Vector3.zero;
             foreach (Robot r in field.Robots)
             {
-                if (r == robot || r == ignore || r.Climber.OffFloor) continue;
+                if (r == robot || r == ignore || !IsInTheWay(r)) continue;
                 Vector3 to = Local(r) - Here;
                 float ahead = Vector3.Dot(to, direction), side = Vector3.Dot(to, right);
                 if (ahead < 0f || ahead > LookAhead || Mathf.Abs(side) > Width) continue;
@@ -509,14 +521,14 @@ namespace FrcRl
             return (direction + lean).normalized;
         }
 
-        float TurnTo(Vector3 face)
+        protected float TurnTo(Vector3 face)
         {
             if (face.sqrMagnitude < 1e-4f) return 0f;
             float error = Vector3.SignedAngle(robot.Body.rotation * Vector3.forward, face, Vector3.up) * Mathf.Deg2Rad;
             return Mathf.Clamp(error * 7f, -robot.Spec.maxYawRate, robot.Spec.maxYawRate);
         }
 
-        RobotCommand AvoidGettingStuck(RobotCommand command)
+        protected RobotCommand AvoidGettingStuck(RobotCommand command)
         {
             if (Now < sidestepUntil)
             {
@@ -541,6 +553,6 @@ namespace FrcRl
             return command;
         }
 
-        static Vector2 Flat(Vector3 v) => new Vector2(v.x, v.z);
+        protected static Vector2 Flat(Vector3 v) => new Vector2(v.x, v.z);
     }
 }

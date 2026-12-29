@@ -15,6 +15,7 @@ namespace FrcRl.Show
     /// The first makes a code (use "network" for an address instead) and leaves it in the folder for the others. A script
     /// drives everyone's robot. Each copy writes a report and pictures, then closes. With -quits, a player leaves during
     /// the match and comes back. With -size 2v1 on the host, the alliances have those sizes. With -quality High, the pictures look better.
+    /// With -game crescendo on the host, everyone plays that.
     /// Matches are cut short, except with -full, which also waits longer for the others.
     /// </summary>
     [DefaultExecutionOrder(-3)] // after the scripts choose their commands and before the field uses them
@@ -136,7 +137,7 @@ namespace FrcRl.Show
         {
             Directory.CreateDirectory(folder);
             Application.logMessageReceived += (text, trace, type) => { if (type == LogType.Exception || type == LogType.Error) Note($"{type}: {text} {trace}"); };
-            PlayOptions.Remember = false;
+            PlayOptions.ForTrial();
             string host = Argument("-host"), codeFile = Path.Combine(folder, "code.txt");
             yield return new WaitForSeconds(2f);
             yield return Until(() => true, "started");

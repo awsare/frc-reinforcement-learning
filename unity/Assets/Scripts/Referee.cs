@@ -6,6 +6,7 @@ namespace FrcRl
 {
     /// <summary>
     /// Calls the contact rules: G202 pinning, G207 launch pad protection and G208 hangar protection.
+    /// In Crescendo it only keeps count of pins, for scripted robots, and calls nothing.
     /// </summary>
     public class Referee
     {
@@ -29,9 +30,14 @@ namespace FrcRl
         public event Action<Robot, int> Blamed;
 
         readonly Field field;
+        readonly bool silent;
         readonly Dictionary<int, Pair> pairs = new Dictionary<int, Pair>();
 
-        public Referee(Field field) => this.field = field;
+        public Referee(Field field)
+        {
+            this.field = field;
+            silent = field.Game == Game.Crescendo;
+        }
 
         public void Clear() => pairs.Clear();
 
@@ -53,7 +59,7 @@ namespace FrcRl
                     bool touching = offender.Touching.Contains(other) || other.Touching.Contains(offender);
                     CheckPin(pair, offender, other, touching, dt);
                     CheckPad(pair, offender, other, touching, dt);
-                    if (touching) CheckHangar(offender, other);
+                    if (touching && !silent) CheckHangar(offender, other);
                 }
         }
 
@@ -84,8 +90,11 @@ namespace FrcRl
             {
                 bool first = pair.pinCalls++ == 0;
                 int points = first ? FieldSpec.FoulPoints : FieldSpec.TechFoulPoints;
-                field.Match.CallFoul(pinner.Alliance, points, "pinning");
-                Blamed?.Invoke(pinner, points);
+                if (!silent)
+                {
+                    field.Match.CallFoul(pinner.Alliance, points, "pinning");
+                    Blamed?.Invoke(pinner, points);
+                }
             }
 
             // The count runs until they separate, either robot gets away, or the pinner is pinned itself.

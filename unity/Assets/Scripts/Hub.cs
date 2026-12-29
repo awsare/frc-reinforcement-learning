@@ -7,7 +7,7 @@ namespace FrcRl
     /// The shared hub. A ball scores when it drops fully through a goal's opening, waits inside, then
     /// comes back out of a random exit: down a chute from the upper goal, along the floor from the lower.
     /// </summary>
-    public class Hub : MonoBehaviour
+    public class Hub : Goals
     {
         [Tooltip("Seconds a ball spends in the upper hub (manual: about 7)")] [SerializeField] float upperDelay = 7f;
         [Tooltip("Seconds a ball spends in the lower hub (manual: about 5)")] [SerializeField] float lowerDelay = 5f;
@@ -29,6 +29,30 @@ namespace FrcRl
             return Crossed(a, b, FieldSpec.LowerRimHeight, FieldSpec.LowerRimRadius);
         }
 
+        /// <summary>A ball counts for the alliance of its color, whoever shot it.</summary>
+        public override bool CheckScored(Cargo ball, out Goal goal, out Alliance side)
+        {
+            side = ball.Alliance;
+            return CheckScored(ball.PreviousPosition, ball.Body.position, out goal);
+        }
+
+        public override int Tally(Goal goal, Alliance side) => FieldSpec.Points(goal);
+
+        public override Vector3 Target(Goal goal, Alliance side) => transform.position;
+
+        public override float Flight(Vector3 from, Goal goal, Alliance side, RobotSpec spec, out float distance, out float up)
+        {
+            Vector3 toHub = transform.position - from;
+            distance = new Vector2(toHub.x, toHub.z).magnitude;
+            float rim = goal == Goal.Upper ? FieldSpec.UpperRimHeight : FieldSpec.LowerRimHeight;
+            float rise = goal == Goal.Upper ? 0.35f + 0.12f * distance : 0.25f + 0.03f * distance;
+            float start = from.y - transform.position.y;
+            float apex = Mathf.Max(rim, start) + rise;
+            float g = -Physics.gravity.y;
+            up = Mathf.Sqrt(2f * g * (apex - start));
+            return up / g + Mathf.Sqrt(2f * (apex - rim) / g);
+        }
+
         static bool Crossed(Vector3 a, Vector3 b, float rimHeight, float rimRadius)
         {
             float plane = rimHeight - FieldSpec.CargoRadius; // top of the ball level with the rim
@@ -37,7 +61,7 @@ namespace FrcRl
             return p.x * p.x + p.z * p.z < rimRadius * rimRadius;
         }
 
-        public void Take(Cargo cargo, Goal goal, Field field)
+        public override void Take(Cargo cargo, Goal goal, Field field)
         {
             waiting.RemoveAll(w => w.cargo == cargo);
             cargo.HoldInHub(transform.position);
@@ -45,9 +69,9 @@ namespace FrcRl
             waiting.Add(new Waiting { cargo = cargo, goal = goal, left = delay + delayVariation * (2f * field.Random01() - 1f) });
         }
 
-        public void Clear() => waiting.Clear();
+        public override void Clear() => waiting.Clear();
 
-        public void Step(float dt, Field field)
+        public override void Step(float dt, Field field)
         {
             for (int i = waiting.Count - 1; i >= 0; i--)
             {

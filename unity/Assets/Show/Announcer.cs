@@ -29,6 +29,9 @@ namespace FrcRl.Show
         readonly Dictionary<Robot, (ClimbState state, Rung rung)> climbs = new Dictionary<Robot, (ClimbState, Rung)>();
         readonly Dictionary<string, float> lastSaid = new Dictionary<string, float>();
         readonly List<Cargo> landed = new List<Cargo>();
+        // In Crescendo: whose speaker is turned up, and who put the last note in each amp and when.
+        readonly bool[] loud = new bool[2];
+        readonly (Robot by, float at)[] lastAmp = new (Robot, float)[2];
         AudioSource source;
         int speaking = -1, leader, biggestGap, run;
         Alliance runner;
@@ -98,6 +101,8 @@ namespace FrcRl.Show
             climbs.Clear();
             foreach (Tally t in tallies.Values) (t.row, t.points, t.lastUpper, t.pushing) = (0, 0, -99f, 0f);
             leader = biggestGap = run = 0;
+            Array.Clear(loud, 0, 2);
+            Array.Clear(lastAmp, 0, 2);
             finished = false;
             lastStanding = Time.time;
             lastTime = field.Match ? field.Match.TimeLeft : 0f;
@@ -192,7 +197,7 @@ namespace FrcRl.Show
 
         void Shot(Robot robot, Cargo ball)
         {
-            Vector3 p = robot.transform.position - field.Hub.transform.position;
+            Vector3 p = robot.transform.position - field.Goals.Target(Goal.Upper, robot.Alliance);
             shots[ball] = (robot, new Vector2(p.x, p.z).magnitude, Time.time, Pressed(robot));
         }
 
@@ -216,22 +221,27 @@ namespace FrcRl.Show
                 if (upper) t.lastUpper = second ? -99f : Time.time;
                 wishes.RemoveAll(w => w.key == "score." + name);
                 int before = t.points;
-                t.points += FieldSpec.Points(goal);
+                t.points += ball.Worth;
                 bool Reached(int mark) => before < mark && t.points >= mark;
+                bool notes = field.Speakers, isLoud = notes && ball.Worth == CrescendoSpec.LoudPoints;
+                if (notes && !upper) lastAmp[(int)ball.Alliance] = (shot.by, Time.time);
                 // The rarest thing that fits comes first. Each kind then rests for a while, so the calls keep changing.
                 if (!Solo && field.Match.TimeLeft < 15f && Gap <= 8 && Rested("clutch", 8f)) Want("clutch." + name, Play, 2.5f);
                 else if (Reached(40)) Want("points 40." + name, Play, 5f);
                 else if (Reached(20)) Want("points 20." + name, Play, 5f);
                 else if (upper && shot.pressed && Rested("pressure", 40f)) Want("pressure." + name, Play, 2.5f);
-                else if (shot.distance > 4.8f && Rested("long", 15f)) Want("long." + name, Play, 2.5f);
+                else if (isLoud && Rested("loud", 6f)) Want("loud." + name, Play, 2f);
+                else if (upper && shot.distance > (notes ? 3.8f : 4.8f) && Rested("long", 15f)) Want("long." + name, Play, 2.5f);
                 else if (t.row >= 5 && Rested("streak", 32f)) Want("streak." + name, Play, 2.5f);
-                else if (second && Rested("double", 9f)) Want("double." + name, Play, 2.5f);
+                else if (second && !notes && Rested("double", 9f)) Want("double." + name, Play, 2.5f);
                 else if (upper && shot.distance < 1.7f && Rested("close", 25f)) Want("close." + name, Play, 1.4f);
+                else if (isLoud) Want("loud." + name, Play, 1.4f);
                 else if (upper) Want("score." + name, Play, 1.4f);
+                else if (notes) { if (!field.Speakers.IsLoud(ball.Alliance) && Rested("amp", 12f)) Want("amp." + name, Play, 1.4f); }
                 else if (Rested("lower", 12f)) Want("lower." + name, Play, 1.4f);
             }
             if (ball.Alliance != runner) (runner, run) = (ball.Alliance, 0);
-            run += FieldSpec.Points(goal);
+            run += ball.Worth;
             if (!Solo && run >= 12 && field.Match.RobotsEnabled)
             {
                 run = 0;
@@ -281,6 +291,7 @@ namespace FrcRl.Show
             }
             lastTime = now;
 
+            if (field.Speakers) WatchAmps();
             foreach (Robot r in field.Robots)
             {
                 if (!tallies.ContainsKey(r)) Meet(r); // joined after the start
@@ -306,6 +317,22 @@ namespace FrcRl.Show
                 finished = true;
                 wishes.Clear();
                 Want(Outcome(m), Result, 6f);
+            }
+        }
+
+        /// <summary>Says when a speaker is turned up, and by whom if that was heard of just now.</summary>
+        void WatchAmps()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                bool now = field.Speakers.IsLoud((Alliance)i);
+                if (now && !loud[i])
+                {
+                    wishes.RemoveAll(w => w.key.StartsWith("amp."));
+                    if (lastAmp[i].by && Time.time - lastAmp[i].at < 1f && UnityEngine.Random.value < 0.6f) Want("amplify." + Name(lastAmp[i].by), Big, 3f);
+                    else Want("amplified." + (Alliance)i, Big, 3f);
+                }
+                loud[i] = now;
             }
         }
 

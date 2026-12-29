@@ -202,7 +202,7 @@ namespace FrcRl.Online
         }
 
         void Did(Happening.What what, Robot robot, Cargo ball) => Tell(new Happening { what = what, robot = robot.Index, ball = IndexOf(ball) });
-        void Scored(Cargo ball, Goal goal) => Tell(new Happening { what = Happening.What.Scored, ball = IndexOf(ball), points = (int)goal });
+        void Scored(Cargo ball, Goal goal) => Tell(new Happening { what = Happening.What.Scored, ball = IndexOf(ball), robot = (int)ball.Alliance, other = (int)goal, points = ball.Worth });
         void Foul(Alliance receiver, int points, string reason) => Tell(new Happening { what = Happening.What.Foul, robot = (int)receiver, points = points, words = reason });
 
         /// <summary>A crash worth hearing. The show notices those, so it has to pass them on.</summary>

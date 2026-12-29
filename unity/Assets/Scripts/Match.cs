@@ -93,11 +93,11 @@ namespace FrcRl
         public void SkipTo(float timeLeft) => TimeLeft = Mathf.Min(TimeLeft, timeLeft);
 
         /// <summary>Counts a goal. The robot that sent the ball in gets it on the leaderboard, if it was for its own side.</summary>
-        public void AddCargo(Alliance alliance, Goal goal, Robot by = null)
+        public void AddCargo(Alliance alliance, int points, Robot by = null)
         {
             if (Phase == MatchPhase.Finished) return;
-            cargoPoints[(int)alliance] += FieldSpec.Points(goal);
-            if (by && by.Alliance == alliance) by.CargoPoints += FieldSpec.Points(goal);
+            cargoPoints[(int)alliance] += points;
+            if (by && by.Alliance == alliance) by.CargoPoints += points;
         }
 
         public void CallFoul(Alliance offender, int points, string reason)

@@ -2,9 +2,13 @@ using UnityEngine;
 
 namespace FrcRl
 {
+    /// <summary>The games that can be played: the ones from 2022 and 2024.</summary>
+    public enum Game { RapidReact, Crescendo }
     public enum Alliance { Blue, Red }
+    /// <summary>In Crescendo the upper goal is the speaker and the lower one the amp.</summary>
     public enum Goal { Upper, Lower }
-    public enum Rung { None, Low, Mid, High, Traversal }
+    /// <summary>Chain is the only one in Crescendo. The others are the bars of the hangar.</summary>
+    public enum Rung { None, Low, Mid, High, Traversal, Chain }
 
     /// <summary>
     /// Field numbers from the 2022 game manual, in metres. The field is centred on the origin:
@@ -42,7 +46,7 @@ namespace FrcRl
         // Indexed by Rung.
         static readonly float[] rungFromWall = { 0f, 3.28f, 2.21f, 1.60f, 0.99f };
         static readonly float[] rungHeight = { 0f, 1.22f, 1.51f, 1.90f, 2.29f };
-        static readonly int[] rungPoints = { 0, 4, 6, 10, 15 };
+        static readonly int[] rungPoints = { 0, 4, 6, 10, 15, 3 };
         public static float RungFromWall(Rung rung) => rungFromWall[(int)rung];
         public static float RungHeight(Rung rung) => rungHeight[(int)rung];
         public static int Points(Rung rung) => rungPoints[(int)rung];

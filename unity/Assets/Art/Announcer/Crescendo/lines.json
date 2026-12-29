@@ -1,0 +1,739 @@
+{
+ "lines": [
+  {
+   "file": "score-9991-1",
+   "key": "score.Comet",
+   "text": "9991 puts it in the speaker!",
+   "like": "score 1",
+   "beats": []
+  },
+  {
+   "file": "score-9991-2",
+   "key": "score.Comet",
+   "text": "Right into the speaker, from 9991 Comet!",
+   "like": "score 2",
+   "beats": []
+  },
+  {
+   "file": "score-9991-3",
+   "key": "score.Comet",
+   "text": "The blue speaker gets another one from 9991!",
+   "like": "score 3",
+   "beats": []
+  },
+  {
+   "file": "score-9991-4",
+   "key": "score.Comet",
+   "text": "9991 Comet hits the perfect note!",
+   "like": "score 4",
+   "beats": []
+  },
+  {
+   "file": "score-9992-1",
+   "key": "score.Badger",
+   "text": "9992 puts it in the speaker!",
+   "like": "score 1",
+   "beats": []
+  },
+  {
+   "file": "score-9992-2",
+   "key": "score.Badger",
+   "text": "Right into the speaker, from 9992 Badger!",
+   "like": "score 2",
+   "beats": []
+  },
+  {
+   "file": "score-9992-3",
+   "key": "score.Badger",
+   "text": "The blue speaker gets another one from 9992!",
+   "like": "score 3",
+   "beats": []
+  },
+  {
+   "file": "score-9992-4",
+   "key": "score.Badger",
+   "text": "9992 Badger hits the perfect note!",
+   "like": "score 4",
+   "beats": []
+  },
+  {
+   "file": "score-9993-1",
+   "key": "score.Glacier",
+   "text": "9993 puts it in the speaker!",
+   "like": "score 1",
+   "beats": []
+  },
+  {
+   "file": "score-9993-2",
+   "key": "score.Glacier",
+   "text": "Right into the speaker, from 9993 Glacier!",
+   "like": "score 2",
+   "beats": []
+  },
+  {
+   "file": "score-9993-3",
+   "key": "score.Glacier",
+   "text": "The blue speaker gets another one from 9993!",
+   "like": "score 3",
+   "beats": []
+  },
+  {
+   "file": "score-9993-4",
+   "key": "score.Glacier",
+   "text": "9993 Glacier hits the perfect note!",
+   "like": "score 4",
+   "beats": []
+  },
+  {
+   "file": "score-9994-1",
+   "key": "score.Viper",
+   "text": "9994 puts it in the speaker!",
+   "like": "score 1",
+   "beats": []
+  },
+  {
+   "file": "score-9994-2",
+   "key": "score.Viper",
+   "text": "Right into the speaker, from 9994 Viper!",
+   "like": "score 2",
+   "beats": []
+  },
+  {
+   "file": "score-9994-3",
+   "key": "score.Viper",
+   "text": "The red speaker gets another one from 9994!",
+   "like": "score 3",
+   "beats": []
+  },
+  {
+   "file": "score-9994-4",
+   "key": "score.Viper",
+   "text": "9994 Viper hits the perfect note!",
+   "like": "score 4",
+   "beats": []
+  },
+  {
+   "file": "score-9995-1",
+   "key": "score.Rhino",
+   "text": "9995 puts it in the speaker!",
+   "like": "score 1",
+   "beats": []
+  },
+  {
+   "file": "score-9995-2",
+   "key": "score.Rhino",
+   "text": "Right into the speaker, from 9995 Rhino!",
+   "like": "score 2",
+   "beats": []
+  },
+  {
+   "file": "score-9995-3",
+   "key": "score.Rhino",
+   "text": "The red speaker gets another one from 9995!",
+   "like": "score 3",
+   "beats": []
+  },
+  {
+   "file": "score-9995-4",
+   "key": "score.Rhino",
+   "text": "9995 Rhino hits the perfect note!",
+   "like": "score 4",
+   "beats": []
+  },
+  {
+   "file": "score-9996-1",
+   "key": "score.Ember",
+   "text": "9996 puts it in the speaker!",
+   "like": "score 1",
+   "beats": []
+  },
+  {
+   "file": "score-9996-2",
+   "key": "score.Ember",
+   "text": "Right into the speaker, from 9996 Ember!",
+   "like": "score 2",
+   "beats": []
+  },
+  {
+   "file": "score-9996-3",
+   "key": "score.Ember",
+   "text": "The red speaker gets another one from 9996!",
+   "like": "score 3",
+   "beats": []
+  },
+  {
+   "file": "score-9996-4",
+   "key": "score.Ember",
+   "text": "9996 Ember hits the perfect note!",
+   "like": "score 4",
+   "beats": []
+  },
+  {
+   "file": "loud-9991-1",
+   "key": "loud.Comet",
+   "text": "Five points for blue, from 9991!",
+   "like": "loud 1",
+   "beats": []
+  },
+  {
+   "file": "loud-9991-2",
+   "key": "loud.Comet",
+   "text": "An amplified shot from 9991 Comet!",
+   "like": "loud 2",
+   "beats": []
+  },
+  {
+   "file": "loud-9991-3",
+   "key": "loud.Comet",
+   "text": "Loud and clear! 9991 makes it five!",
+   "like": "loud 3",
+   "beats": []
+  },
+  {
+   "file": "loud-9991-4",
+   "key": "loud.Comet",
+   "text": "Amplified, and in! What a shot by 9991!",
+   "like": "loud 4",
+   "beats": []
+  },
+  {
+   "file": "loud-9992-1",
+   "key": "loud.Badger",
+   "text": "Five points for blue, from 9992!",
+   "like": "loud 1",
+   "beats": []
+  },
+  {
+   "file": "loud-9992-2",
+   "key": "loud.Badger",
+   "text": "An amplified shot from 9992 Badger!",
+   "like": "loud 2",
+   "beats": []
+  },
+  {
+   "file": "loud-9992-3",
+   "key": "loud.Badger",
+   "text": "Loud and clear! 9992 makes it five!",
+   "like": "loud 3",
+   "beats": []
+  },
+  {
+   "file": "loud-9992-4",
+   "key": "loud.Badger",
+   "text": "Amplified, and in! What a shot by 9992!",
+   "like": "loud 4",
+   "beats": []
+  },
+  {
+   "file": "loud-9993-1",
+   "key": "loud.Glacier",
+   "text": "Five points for blue, from 9993!",
+   "like": "loud 1",
+   "beats": []
+  },
+  {
+   "file": "loud-9993-2",
+   "key": "loud.Glacier",
+   "text": "An amplified shot from 9993 Glacier!",
+   "like": "loud 2",
+   "beats": []
+  },
+  {
+   "file": "loud-9993-3",
+   "key": "loud.Glacier",
+   "text": "Loud and clear! 9993 makes it five!",
+   "like": "loud 3",
+   "beats": []
+  },
+  {
+   "file": "loud-9993-4",
+   "key": "loud.Glacier",
+   "text": "Amplified, and in! What a shot by 9993!",
+   "like": "loud 4",
+   "beats": []
+  },
+  {
+   "file": "loud-9994-1",
+   "key": "loud.Viper",
+   "text": "Five points for red, from 9994!",
+   "like": "loud 1",
+   "beats": []
+  },
+  {
+   "file": "loud-9994-2",
+   "key": "loud.Viper",
+   "text": "An amplified shot from 9994 Viper!",
+   "like": "loud 2",
+   "beats": []
+  },
+  {
+   "file": "loud-9994-3",
+   "key": "loud.Viper",
+   "text": "Loud and clear! 9994 makes it five!",
+   "like": "loud 3",
+   "beats": []
+  },
+  {
+   "file": "loud-9994-4",
+   "key": "loud.Viper",
+   "text": "Amplified, and in! What a shot by 9994!",
+   "like": "loud 4",
+   "beats": []
+  },
+  {
+   "file": "loud-9995-1",
+   "key": "loud.Rhino",
+   "text": "Five points for red, from 9995!",
+   "like": "loud 1",
+   "beats": []
+  },
+  {
+   "file": "loud-9995-2",
+   "key": "loud.Rhino",
+   "text": "An amplified shot from 9995 Rhino!",
+   "like": "loud 2",
+   "beats": []
+  },
+  {
+   "file": "loud-9995-3",
+   "key": "loud.Rhino",
+   "text": "Loud and clear! 9995 makes it five!",
+   "like": "loud 3",
+   "beats": []
+  },
+  {
+   "file": "loud-9995-4",
+   "key": "loud.Rhino",
+   "text": "Amplified, and in! What a shot by 9995!",
+   "like": "loud 4",
+   "beats": []
+  },
+  {
+   "file": "loud-9996-1",
+   "key": "loud.Ember",
+   "text": "Five points for red, from 9996!",
+   "like": "loud 1",
+   "beats": []
+  },
+  {
+   "file": "loud-9996-2",
+   "key": "loud.Ember",
+   "text": "An amplified shot from 9996 Ember!",
+   "like": "loud 2",
+   "beats": []
+  },
+  {
+   "file": "loud-9996-3",
+   "key": "loud.Ember",
+   "text": "Loud and clear! 9996 makes it five!",
+   "like": "loud 3",
+   "beats": []
+  },
+  {
+   "file": "loud-9996-4",
+   "key": "loud.Ember",
+   "text": "Amplified, and in! What a shot by 9996!",
+   "like": "loud 4",
+   "beats": []
+  },
+  {
+   "file": "amp-9991-1",
+   "key": "amp.Comet",
+   "text": "9991 drops one in the amp.",
+   "like": "amp 1",
+   "beats": []
+  },
+  {
+   "file": "amp-9991-2",
+   "key": "amp.Comet",
+   "text": "One point in the amp, from 9991 Comet.",
+   "like": "amp 2",
+   "beats": []
+  },
+  {
+   "file": "amp-9992-1",
+   "key": "amp.Badger",
+   "text": "9992 drops one in the amp.",
+   "like": "amp 1",
+   "beats": []
+  },
+  {
+   "file": "amp-9992-2",
+   "key": "amp.Badger",
+   "text": "One point in the amp, from 9992 Badger.",
+   "like": "amp 2",
+   "beats": []
+  },
+  {
+   "file": "amp-9993-1",
+   "key": "amp.Glacier",
+   "text": "9993 drops one in the amp.",
+   "like": "amp 1",
+   "beats": []
+  },
+  {
+   "file": "amp-9993-2",
+   "key": "amp.Glacier",
+   "text": "One point in the amp, from 9993 Glacier.",
+   "like": "amp 2",
+   "beats": []
+  },
+  {
+   "file": "amp-9994-1",
+   "key": "amp.Viper",
+   "text": "9994 drops one in the amp.",
+   "like": "amp 1",
+   "beats": []
+  },
+  {
+   "file": "amp-9994-2",
+   "key": "amp.Viper",
+   "text": "One point in the amp, from 9994 Viper.",
+   "like": "amp 2",
+   "beats": []
+  },
+  {
+   "file": "amp-9995-1",
+   "key": "amp.Rhino",
+   "text": "9995 drops one in the amp.",
+   "like": "amp 1",
+   "beats": []
+  },
+  {
+   "file": "amp-9995-2",
+   "key": "amp.Rhino",
+   "text": "One point in the amp, from 9995 Rhino.",
+   "like": "amp 2",
+   "beats": []
+  },
+  {
+   "file": "amp-9996-1",
+   "key": "amp.Ember",
+   "text": "9996 drops one in the amp.",
+   "like": "amp 1",
+   "beats": []
+  },
+  {
+   "file": "amp-9996-2",
+   "key": "amp.Ember",
+   "text": "One point in the amp, from 9996 Ember.",
+   "like": "amp 2",
+   "beats": []
+  },
+  {
+   "file": "amplify-9991-1",
+   "key": "amplify.Comet",
+   "text": "9991 Comet turns up the blue speaker!",
+   "like": "amplify 1",
+   "beats": []
+  },
+  {
+   "file": "amplify-9991-2",
+   "key": "amplify.Comet",
+   "text": "That's two in the amp! 9991 turns up the volume for blue!",
+   "like": "amplify 2",
+   "beats": []
+  },
+  {
+   "file": "amplify-9992-1",
+   "key": "amplify.Badger",
+   "text": "9992 Badger turns up the blue speaker!",
+   "like": "amplify 1",
+   "beats": []
+  },
+  {
+   "file": "amplify-9992-2",
+   "key": "amplify.Badger",
+   "text": "That's two in the amp! 9992 turns up the volume for blue!",
+   "like": "amplify 2",
+   "beats": []
+  },
+  {
+   "file": "amplify-9993-1",
+   "key": "amplify.Glacier",
+   "text": "9993 Glacier turns up the blue speaker!",
+   "like": "amplify 1",
+   "beats": []
+  },
+  {
+   "file": "amplify-9993-2",
+   "key": "amplify.Glacier",
+   "text": "That's two in the amp! 9993 turns up the volume for blue!",
+   "like": "amplify 2",
+   "beats": []
+  },
+  {
+   "file": "amplify-9994-1",
+   "key": "amplify.Viper",
+   "text": "9994 Viper turns up the red speaker!",
+   "like": "amplify 1",
+   "beats": []
+  },
+  {
+   "file": "amplify-9994-2",
+   "key": "amplify.Viper",
+   "text": "That's two in the amp! 9994 turns up the volume for red!",
+   "like": "amplify 2",
+   "beats": []
+  },
+  {
+   "file": "amplify-9995-1",
+   "key": "amplify.Rhino",
+   "text": "9995 Rhino turns up the red speaker!",
+   "like": "amplify 1",
+   "beats": []
+  },
+  {
+   "file": "amplify-9995-2",
+   "key": "amplify.Rhino",
+   "text": "That's two in the amp! 9995 turns up the volume for red!",
+   "like": "amplify 2",
+   "beats": []
+  },
+  {
+   "file": "amplify-9996-1",
+   "key": "amplify.Ember",
+   "text": "9996 Ember turns up the red speaker!",
+   "like": "amplify 1",
+   "beats": []
+  },
+  {
+   "file": "amplify-9996-2",
+   "key": "amplify.Ember",
+   "text": "That's two in the amp! 9996 turns up the volume for red!",
+   "like": "amplify 2",
+   "beats": []
+  },
+  {
+   "file": "close-9991-1",
+   "key": "close.Comet",
+   "text": "9991, right up against the speaker, and in!",
+   "like": "close 1",
+   "beats": []
+  },
+  {
+   "file": "close-9992-1",
+   "key": "close.Badger",
+   "text": "9992, right up against the speaker, and in!",
+   "like": "close 1",
+   "beats": []
+  },
+  {
+   "file": "close-9993-1",
+   "key": "close.Glacier",
+   "text": "9993, right up against the speaker, and in!",
+   "like": "close 1",
+   "beats": []
+  },
+  {
+   "file": "close-9994-1",
+   "key": "close.Viper",
+   "text": "9994, right up against the speaker, and in!",
+   "like": "close 1",
+   "beats": []
+  },
+  {
+   "file": "close-9995-1",
+   "key": "close.Rhino",
+   "text": "9995, right up against the speaker, and in!",
+   "like": "close 1",
+   "beats": []
+  },
+  {
+   "file": "close-9996-1",
+   "key": "close.Ember",
+   "text": "9996, right up against the speaker, and in!",
+   "like": "close 1",
+   "beats": []
+  },
+  {
+   "file": "climb-chain-9991-1",
+   "key": "climb.Chain.Comet",
+   "text": "9991 Comet is up on the chain! Three points for blue!",
+   "like": "climb.Chain 1",
+   "beats": []
+  },
+  {
+   "file": "climb-chain-9991-2",
+   "key": "climb.Chain.Comet",
+   "text": "9991 is off the floor! That's three points for blue!",
+   "like": "climb.Chain 2",
+   "beats": []
+  },
+  {
+   "file": "climb-chain-9992-1",
+   "key": "climb.Chain.Badger",
+   "text": "9992 Badger is up on the chain! Three points for blue!",
+   "like": "climb.Chain 1",
+   "beats": []
+  },
+  {
+   "file": "climb-chain-9992-2",
+   "key": "climb.Chain.Badger",
+   "text": "9992 is off the floor! That's three points for blue!",
+   "like": "climb.Chain 2",
+   "beats": []
+  },
+  {
+   "file": "climb-chain-9993-1",
+   "key": "climb.Chain.Glacier",
+   "text": "9993 Glacier is up on the chain! Three points for blue!",
+   "like": "climb.Chain 1",
+   "beats": []
+  },
+  {
+   "file": "climb-chain-9993-2",
+   "key": "climb.Chain.Glacier",
+   "text": "9993 is off the floor! That's three points for blue!",
+   "like": "climb.Chain 2",
+   "beats": []
+  },
+  {
+   "file": "climb-chain-9994-1",
+   "key": "climb.Chain.Viper",
+   "text": "9994 Viper is up on the chain! Three points for red!",
+   "like": "climb.Chain 1",
+   "beats": []
+  },
+  {
+   "file": "climb-chain-9994-2",
+   "key": "climb.Chain.Viper",
+   "text": "9994 is off the floor! That's three points for red!",
+   "like": "climb.Chain 2",
+   "beats": []
+  },
+  {
+   "file": "climb-chain-9995-1",
+   "key": "climb.Chain.Rhino",
+   "text": "9995 Rhino is up on the chain! Three points for red!",
+   "like": "climb.Chain 1",
+   "beats": []
+  },
+  {
+   "file": "climb-chain-9995-2",
+   "key": "climb.Chain.Rhino",
+   "text": "9995 is off the floor! That's three points for red!",
+   "like": "climb.Chain 2",
+   "beats": []
+  },
+  {
+   "file": "climb-chain-9996-1",
+   "key": "climb.Chain.Ember",
+   "text": "9996 Ember is up on the chain! Three points for red!",
+   "like": "climb.Chain 1",
+   "beats": []
+  },
+  {
+   "file": "climb-chain-9996-2",
+   "key": "climb.Chain.Ember",
+   "text": "9996 is off the floor! That's three points for red!",
+   "like": "climb.Chain 2",
+   "beats": []
+  },
+  {
+   "file": "amplified-blue-1",
+   "key": "amplified.Blue",
+   "text": "The blue speaker is amplified! Every note is worth five!",
+   "like": "amplified 1",
+   "beats": []
+  },
+  {
+   "file": "amplified-blue-2",
+   "key": "amplified.Blue",
+   "text": "Ten loud seconds for the blue alliance!",
+   "like": "amplified 2",
+   "beats": []
+  },
+  {
+   "file": "amplified-red-1",
+   "key": "amplified.Red",
+   "text": "The red speaker is amplified! Every note is worth five!",
+   "like": "amplified 1",
+   "beats": []
+  },
+  {
+   "file": "amplified-red-2",
+   "key": "amplified.Red",
+   "text": "Ten loud seconds for the red alliance!",
+   "like": "amplified 2",
+   "beats": []
+  },
+  {
+   "file": "welcome-1",
+   "key": "welcome",
+   "text": "Welcome to the finals of Crescendo!",
+   "like": "welcome 1",
+   "beats": []
+  },
+  {
+   "file": "welcome-2",
+   "key": "welcome",
+   "text": "Six robots, two speakers, and a building full of fans. Let's play Crescendo!",
+   "like": "welcome 2",
+   "beats": []
+  },
+  {
+   "file": "welcome-solo-1",
+   "key": "welcome solo",
+   "text": "Practice time. Just one robot, and a lot of notes to pick up.",
+   "like": "welcome solo 1",
+   "beats": []
+  },
+  {
+   "file": "endgame-1",
+   "key": "endgame",
+   "text": "Thirty seconds left! It's time to take the stage!",
+   "like": "endgame 1",
+   "beats": []
+  },
+  {
+   "file": "endgame-2",
+   "key": "endgame",
+   "text": "Endgame! Get to the chains!",
+   "like": "endgame 2",
+   "beats": []
+  },
+  {
+   "file": "chatter-1",
+   "key": "chatter",
+   "text": "Two notes in the amp, and every shot in the speaker is worth five points.",
+   "like": "chatter 1",
+   "beats": []
+  },
+  {
+   "file": "chatter-2",
+   "key": "chatter",
+   "text": "Every robot can carry just one note, so every trip counts.",
+   "like": "chatter 2",
+   "beats": []
+  },
+  {
+   "file": "chatter-3",
+   "key": "chatter",
+   "text": "Fresh notes keep coming out of the source, at the far end of the field.",
+   "like": "chatter 3",
+   "beats": []
+  },
+  {
+   "file": "chatter-4",
+   "key": "chatter",
+   "text": "The shortest way across the field goes right under the stage.",
+   "like": "chatter 4",
+   "beats": []
+  },
+  {
+   "file": "chatter-5",
+   "key": "chatter",
+   "text": "The speaker is worth two points, until somebody turns it up.",
+   "like": "chatter 5",
+   "beats": []
+  },
+  {
+   "file": "chatter-6",
+   "key": "chatter",
+   "text": "It is getting crowded in front of that speaker.",
+   "like": "chatter 6",
+   "beats": []
+  }
+ ]
+}

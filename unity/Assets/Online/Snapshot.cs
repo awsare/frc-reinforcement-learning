@@ -36,6 +36,8 @@ namespace FrcRl.Online
         public MatchPhase Phase { get; private set; }
 
         Match.Memory match;
+        readonly CrescendoGoals.Amplifier[] amplifiers = new CrescendoGoals.Amplifier[2]; // only used in Crescendo
+        bool crescendo;
         readonly List<Machine> robots = new List<Machine>();
         readonly List<Sphere> balls = new List<Sphere>();
 
@@ -46,6 +48,8 @@ namespace FrcRl.Online
             Tick = tick;
             match = field.Match.Save();
             Phase = match.phase;
+            crescendo = field.Speakers != null;
+            if (crescendo) for (int i = 0; i < 2; i++) amplifiers[i] = field.Speakers.AmplifierOf((Alliance)i);
             robots.Clear();
             balls.Clear();
             Transform ground = field.transform;
@@ -97,6 +101,13 @@ namespace FrcRl.Online
             p.Float(match.timeLeft);
             p.Float(match.settled);
             p.Short(match.blueCargo); p.Short(match.redCargo); p.Short(match.blueFouls); p.Short(match.redFouls);
+            p.Bool(crescendo);
+            if (crescendo)
+                foreach (CrescendoGoals.Amplifier a in amplifiers)
+                {
+                    p.Byte(a.banked | a.notesLeft << 4);
+                    if (a.notesLeft > 0) p.Float(a.timeLeft);
+                }
             p.Byte(robots.Count);
             foreach (Machine m in robots)
             {
@@ -168,6 +179,14 @@ namespace FrcRl.Online
             match.timeLeft = p.Float();
             match.settled = p.Float();
             match.blueCargo = p.Short(); match.redCargo = p.Short(); match.blueFouls = p.Short(); match.redFouls = p.Short();
+            crescendo = p.Bool();
+            if (crescendo)
+                for (int i = 0; i < 2; i++)
+                {
+                    int bits = p.Byte();
+                    amplifiers[i] = new CrescendoGoals.Amplifier { banked = bits & 15, notesLeft = bits >> 4 };
+                    if (amplifiers[i].notesLeft > 0) amplifiers[i].timeLeft = p.Float();
+                }
             robots.Clear();
             for (int left = p.Below(7); left > 0; left--)
             {
@@ -180,7 +199,7 @@ namespace FrcRl.Online
                     m.climb.goal = (Rung)(bits & 7);
                     m.climb.lane = bits >> 3;
                 }
-                if (m.climb.rung > Rung.Traversal || m.climb.goal > Rung.Traversal || m.climb.lane >= Hangar.LaneCount) throw new BadPacketException("no such rung");
+                if (m.climb.rung > Rung.Chain || m.climb.goal > Rung.Chain || m.climb.lane >= Mathf.Max(Hangar.LaneCount, ChainStage.LaneCount)) throw new BadPacketException("no such rung");
                 if (m.climb.state == ClimbState.Climbing)
                 {
                     m.climb.progress = p.Float();
@@ -224,11 +243,12 @@ namespace FrcRl.Online
         /// <summary>Puts a copy of the match into this state.</summary>
         public void Apply(Field field)
         {
-            if (field.Robots.Count != robots.Count || field.Cargo.Count != balls.Count) throw new BadPacketException("a different field");
+            if (field.Robots.Count != robots.Count || field.Cargo.Count != balls.Count || crescendo != (field.Speakers != null)) throw new BadPacketException("a different field");
             Transform ground = field.transform;
             field.Match.Restore(match);
-            field.HangarFor(Alliance.Blue).Clear();
-            field.HangarFor(Alliance.Red).Clear();
+            field.SiteFor(Alliance.Blue).Clear();
+            field.SiteFor(Alliance.Red).Clear();
+            if (crescendo) for (int i = 0; i < 2; i++) field.Speakers.SetAmplifier((Alliance)i, amplifiers[i]);
             for (int i = 0; i < robots.Count; i++)
             {
                 Machine m = robots[i];
@@ -245,7 +265,7 @@ namespace FrcRl.Online
             {
                 Sphere b = balls[i];
                 Cargo c = field.Cargo[i];
-                if (b.state == Ball.InHub) { if (c.State != CargoState.InHub) c.HoldInHub(field.Hub.transform.position); }
+                if (b.state == Ball.InHub) { if (c.State != CargoState.InHub) c.HoldInHub(field.Goals.transform.position); }
                 else if (b.state != Ball.Stored)
                 {
                     Vector3 at = ground.TransformPoint(b.position);

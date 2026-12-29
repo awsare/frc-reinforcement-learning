@@ -4,7 +4,7 @@ using UnityEngine;
 namespace FrcRl
 {
     /// <summary>
-    /// Path finding around the hub, hangars and terminals for scripted robots. The field is split into
+    /// Path finding for scripted robots around the hub, the hangars and everything else that stands on the field. The field is split into
     /// small squares, and a square is free if a robot centred on it clears everything at any heading.
     /// Positions are relative to the field. Moving robots and cargo are not included.
     /// </summary>
@@ -25,23 +25,39 @@ namespace FrcRl
             rows = Mathf.CeilToInt(2f * FieldSpec.HalfWidth / Cell);
             free = new bool[columns * rows];
             float half = field.Robots.Count > 0 ? field.Robots[0].Spec.HalfWidthWithBumpers : 0.463f;
+            float headroom = field.Robots.Count > 0 ? field.Robots[0].Spec.headroom : 0.97f;
             Physics.SyncTransforms();
             var hits = new Collider[64];
             for (int i = 0; i < free.Length; i++)
                 // Far enough out not to touch a robot whose bumpers just reach into the zone.
-                free[i] = (keepOut == null || !keepOut.Contains(Centre(i), 3.5f * half)) && Clears(field.transform.TransformPoint(Centre(i)), half, hits);
+                free[i] = (keepOut == null || !keepOut.Contains(Centre(i), 3.5f * half)) && Clears(field.transform.TransformPoint(Centre(i)), half, headroom, hits);
 
-            // Drop pockets no robot can drive into, such as the inside of the hub.
+            DropPockets();
+        }
+
+        /// <summary>The same grid with some more squares taken.</summary>
+        public NavGrid(NavGrid like, System.Func<Vector3, bool> taken)
+        {
+            (columns, rows) = (like.columns, like.rows);
+            free = (bool[])like.free.Clone();
+            for (int i = 0; i < free.Length; i++) free[i] &= !taken(Centre(i));
+            DropPockets();
+        }
+
+        /// <summary>Leaves out pockets no robot can drive into, such as the inside of the hub.</summary>
+        void DropPockets()
+        {
             ushort[] reach = DistancesTo(NearestFree(new Vector3(0f, 0f, -3f)));
             for (int i = 0; i < free.Length; i++) free[i] &= reach[i] != Unreached;
             distances.Clear();
         }
 
-        static bool Clears(Vector3 centre, float half, Collider[] hits)
+        static bool Clears(Vector3 centre, float half, float headroom, Collider[] hits)
         {
+            const float ground = 0.03f; // just off the carpet
             for (int angle = 0; angle < 90; angle += 30)
             {
-                int count = Physics.OverlapBoxNonAlloc(centre + Vector3.up * 0.5f, new Vector3(half, 0.47f, half), hits, Quaternion.Euler(0f, angle, 0f));
+                int count = Physics.OverlapBoxNonAlloc(centre + Vector3.up * (headroom + ground) * 0.5f, new Vector3(half, (headroom - ground) * 0.5f, half), hits, Quaternion.Euler(0f, angle, 0f));
                 for (int i = 0; i < count; i++) if (hits[i].attachedRigidbody == null) return false;
             }
             return true;

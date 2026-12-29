@@ -16,6 +16,7 @@ namespace FrcRl.Online
     /// <summary>What the host chose for the match.</summary>
     public struct Setup
     {
+        public Game game;
         /// <summary>How many robots each alliance has, 1 to 3. Left at 0 it is 3.</summary>
         public int blueRobots, redRobots;
         public int blueLevel, redLevel;
@@ -44,7 +45,7 @@ namespace FrcRl.Online
     public class Session : IDisposable
     {
         /// <summary>Raise this whenever packets change, so different versions refuse each other politely.</summary>
-        public const int Protocol = 3;
+        public const int Protocol = 4;
         public const int Spots = 6, PerSide = Spots / 2, LongestName = 14;
         const int Magic = 0x52523232;
         const float PatienceForHello = 5f, Gone = 2.5f;
@@ -452,6 +453,7 @@ namespace FrcRl.Online
                     outgoing.Byte(p.spot + 1);
                     outgoing.Text(p.name, 60);
                 }
+                outgoing.Byte((int)setup.game);
                 outgoing.Byte(setup.Robots(Alliance.Blue));
                 outgoing.Byte(setup.Robots(Alliance.Red));
                 outgoing.Byte(setup.blueLevel);
@@ -505,7 +507,7 @@ namespace FrcRl.Online
             var read = new List<Player>();
             for (int left = incoming.Below(Spots + 1); left > 0; left--)
                 read.Add(new Player { id = incoming.Byte(), spot = incoming.Below(Spots + 1) - 1, name = CleanName(incoming.Text()) });
-            var chosen = new Setup { blueRobots = incoming.Below(PerSide + 1), redRobots = incoming.Below(PerSide + 1), blueLevel = incoming.Byte(), redLevel = incoming.Byte(), blueDefends = incoming.Bool(), redDefends = incoming.Bool() };
+            var chosen = new Setup { game = (Game)incoming.Below(2), blueRobots = incoming.Below(PerSide + 1), redRobots = incoming.Below(PerSide + 1), blueLevel = incoming.Byte(), redLevel = incoming.Byte(), blueDefends = incoming.Bool(), redDefends = incoming.Bool() };
             bool playing = incoming.Bool();
             var drivers = new int[Spots];
             for (int i = 0; i < Spots; i++) drivers[i] = incoming.Byte() - 1;

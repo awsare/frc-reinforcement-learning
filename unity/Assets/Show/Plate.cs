@@ -138,11 +138,15 @@ namespace FrcRl.Show
     /// <summary>A place for one ball: an empty ring, or a lit ball in its alliance color.</summary>
     class BallSlot : VisualElement
     {
+        static readonly Color NoteColor = new Color(1f, 0.45f, 0.08f);
+
+        readonly bool isNote;
         Alliance? held;
         bool drawn;
 
-        public BallSlot(float size)
+        public BallSlot(float size, Game game)
         {
+            isNote = game == Game.Crescendo;
             pickingMode = PickingMode.Ignore;
             style.width = style.height = size;
             generateVisualContent += Draw;
@@ -176,6 +180,13 @@ namespace FrcRl.Show
                 p.fillColor = new Color(0f, 0f, 0f, 0.35f);
                 p.Fill();
                 Ring(r - 1.5f, Mathf.Max(1.5f, r * 0.10f), new Color(1f, 1f, 1f, 0.30f));
+                return;
+            }
+            if (isNote)
+            {
+                for (int i = 3; i > 0; i--) Ring(r * 0.78f, r * (0.38f + 0.22f * i), new Color(NoteColor.r, NoteColor.g, NoteColor.b, 0.16f));
+                Ring(r * 0.78f, r * 0.38f, NoteColor);
+                Ring(r * 0.84f, r * 0.10f, new Color(1f, 0.78f, 0.45f));
                 return;
             }
             Color color = Ui.Of(held.Value);

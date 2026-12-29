@@ -41,7 +41,7 @@ namespace FrcRl.Tests
         IEnumerator Open(float delay, float jitter, float loss, Setup setup = default, float frame = 1f / 60f)
         {
             Time.captureDeltaTime = frame;
-            const string path = "Assets/Generated/Match.unity";
+            string path = $"Assets/Generated/{(setup.game == Game.Crescendo ? "Crescendo Match" : "Match")}.unity";
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
             real = Tidy(SceneManager.GetActiveScene());
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
@@ -112,7 +112,18 @@ namespace FrcRl.Tests
         [UnityTest, Timeout(600000)]
         public IEnumerator BothSeeTheSameMatch([Values(10, 50, 100)] int oneWay)
         {
-            yield return Open(oneWay / 1000f, oneWay / 5000f, 0.02f);
+            yield return SameMatch(oneWay, default);
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator BothSeeTheSameCrescendoMatch([Values(10, 80)] int oneWay)
+        {
+            yield return SameMatch(oneWay, new Setup { game = Game.Crescendo });
+        }
+
+        IEnumerator SameMatch(int oneWay, Setup setup)
+        {
+            yield return Open(oneWay / 1000f, oneWay / 5000f, 0.02f, setup);
             Assert.That(following.Ready, Is.True);
             for (int i = 0; i < copy.Robots.Count; i++) Assert.That(Vector3.Distance(copy.Robots[i].Body.position, real.Robots[i].Body.position), Is.LessThan(0.01f), "the starting layout");
             Go();
@@ -123,7 +134,7 @@ namespace FrcRl.Tests
             void Count(string what) => counts[what] = counts.TryGetValue(what, out int n) ? n + 1 : 1;
             foreach (var (field, who) in new[] { (real, "host"), (copy, "guest") })
             {
-                field.CargoScored += (_, __) => Count(who + " goals");
+                field.CargoScored += (ball, _) => { Count(who + " goals"); if (ball.Worth == CrescendoSpec.LoudPoints) Count(who + " loud"); };
                 field.Match.FoulCalled += (_, __, ___) => Count(who + " fouls");
                 foreach (Robot r in field.Robots)
                 {
@@ -155,6 +166,12 @@ namespace FrcRl.Tests
             Debug.Log("RESULT leaderboard " + Board(real));
             Assert.That(Board(copy), Is.EqualTo(Board(real)));
             Assert.That(real.Robots.Sum(r => r.CargoPoints), Is.InRange(0.9f * (real.Match.CargoPoints(Alliance.Blue) + real.Match.CargoPoints(Alliance.Red)), real.Match.CargoPoints(Alliance.Blue) + real.Match.CargoPoints(Alliance.Red)));
+            if (setup.game == Game.Crescendo)
+            {
+                Debug.Log($"RESULT online amplified: host {counts.GetValueOrDefault("host loud")}, guest {counts.GetValueOrDefault("guest loud")}");
+                Assert.That(counts.GetValueOrDefault("host loud"), Is.GreaterThan(0), "a speaker should be amplified at some point");
+                Assert.That(counts.GetValueOrDefault("guest loud"), Is.EqualTo(counts.GetValueOrDefault("host loud")));
+            }
             foreach (string what in new[] { "goals", "shots", "pickups", "fouls" })
                 Assert.That(counts.GetValueOrDefault("guest " + what), Is.EqualTo(counts.GetValueOrDefault("host " + what)), what);
             Assert.That(counts["host shots"], Is.GreaterThan(40));

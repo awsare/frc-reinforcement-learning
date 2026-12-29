@@ -4,7 +4,8 @@ namespace FrcRl
 {
     public enum CargoState { Free, Stored, InHub }
 
-    [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
+    /// <summary>What robots collect and score: the big balls of Rapid React, or a Note.</summary>
+    [RequireComponent(typeof(Rigidbody), typeof(Collider))]
     public class Cargo : MonoBehaviour
     {
         [SerializeField] Alliance alliance;
@@ -16,12 +17,19 @@ namespace FrcRl
         [SerializeField] float carpetLoss = 0.03f;
 
         Rigidbody body;
-        SphereCollider sphere;
+        Collider shape;
         Renderer visual;
         Transform home;
         float peak, lastRise;
 
         public Alliance Alliance => alliance;
+        public virtual float Radius => FieldSpec.CargoRadius;
+        /// <summary>Height of its middle above the floor while it lies there.</summary>
+        public virtual float RestHeight => FieldSpec.CargoRadius;
+        /// <summary>True if both alliances may use it. It then belongs to the one that had it last.</summary>
+        public virtual bool IsAnyones => false;
+        /// <summary>Points it was worth the last time it was scored.</summary>
+        public int Worth { get; set; }
         public CargoState State { get; private set; } = CargoState.Free;
         public Rigidbody Body => body;
         /// <summary>World position at the end of the previous step, used to detect crossing a goal opening.</summary>
@@ -33,7 +41,7 @@ namespace FrcRl
         void Awake()
         {
             body = GetComponent<Rigidbody>();
-            sphere = GetComponent<SphereCollider>();
+            shape = GetComponent<Collider>();
             visual = GetComponentInChildren<Renderer>();
             home = transform.parent;
             PreviousPosition = transform.position;
@@ -43,13 +51,13 @@ namespace FrcRl
         public void SetAlliance(Alliance value) => alliance = value;
 
         /// <summary>Puts the ball in play at a position and velocity.</summary>
-        public void Release(Vector3 position, Vector3 velocity, Robot releasedBy = null)
+        public virtual void Release(Vector3 position, Vector3 velocity, Robot releasedBy = null)
         {
             transform.SetParent(home, true);
             transform.SetPositionAndRotation(position, Quaternion.identity);
             body.position = position;
             body.rotation = Quaternion.identity;
-            sphere.enabled = true;
+            shape.enabled = true;
             if (visual) visual.enabled = true;
             body.isKinematic = false;
             body.interpolation = RigidbodyInterpolation.Interpolate;
@@ -67,7 +75,7 @@ namespace FrcRl
         public (float peak, float rise) Bounce => (peak, lastRise);
 
         /// <summary>For a copy of a match: puts the ball exactly where it is in the real one, in play.</summary>
-        public void Restore(Vector3 position, Vector3 velocity, Vector3 spin, (float peak, float rise) bounce)
+        public virtual void Restore(Vector3 position, Vector3 velocity, Vector3 spin, (float peak, float rise) bounce)
         {
             if (State != CargoState.Free) Release(position, velocity);
             transform.position = position;
@@ -79,7 +87,7 @@ namespace FrcRl
             (peak, lastRise) = bounce;
         }
 
-        public void Store(Transform slot)
+        public virtual void Store(Transform slot)
         {
             Hold(CargoState.Stored, true);
             transform.SetParent(slot, false);
@@ -102,16 +110,16 @@ namespace FrcRl
             }
             body.interpolation = RigidbodyInterpolation.None;
             body.isKinematic = true;
-            sphere.enabled = false;
+            shape.enabled = false;
             if (visual) visual.enabled = visible;
             State = state;
         }
 
-        public void Step(float dt, float floorHeight)
+        public virtual void Step(float dt, float floorHeight)
         {
             PreviousPosition = body.position;
-            LimitBounce(dt, floorHeight + FieldSpec.CargoRadius);
-            if (body.IsSleeping() || body.position.y > floorHeight + FieldSpec.CargoRadius + 0.02f) return;
+            LimitBounce(dt, floorHeight + RestHeight);
+            if (body.IsSleeping() || body.position.y > floorHeight + RestHeight + 0.02f) return;
 
             Vector3 v = body.linearVelocity;
             float speed = new Vector2(v.x, v.z).magnitude;

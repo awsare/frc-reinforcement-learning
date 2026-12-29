@@ -11,7 +11,7 @@ namespace FrcRl.Show
     /// Measures the frame rate at every quality setting: "Rapid React.exe" -benchmark C:\some\folder
     /// Plays an AI match, writes speed.txt and one picture per setting there, then closes the game.
     /// With -pictures instead, it saves a picture of every screen. With -freezes, it starts two matches and writes down
-    /// every frame that took too long, in freezes.txt.
+    /// every frame that took too long, in freezes.txt. Add -game crescendo to do the same in that game.
     /// </summary>
     public class Benchmark : MonoBehaviour
     {
@@ -32,7 +32,7 @@ namespace FrcRl.Show
         IEnumerator Tour(string folder)
         {
             Directory.CreateDirectory(folder);
-            PlayOptions.Remember = false;
+            PlayOptions.ForTrial();
             PlayOptions.Captions = PlayOptions.Map = true;
             yield return new WaitForSeconds(3f);
             PlayGame game = FindAnyObjectByType<PlayGame>();
@@ -68,13 +68,17 @@ namespace FrcRl.Show
             yield return Picture(folder, "7 match");
             // The follow camera at a few places, driving back toward the driver stations.
             int shot = 0;
-            foreach (Vector3 spot in new[] { new Vector3(-2.2f, 0f, 1.6f), new Vector3(-4.4f, 0f, -1.2f), new Vector3(-7.2f, 0f, 0.6f) })
+            bool notes = PlayOptions.Game == Game.Crescendo;
+            Vector3[] spots = notes
+                ? new[] { new Vector3(-2.6f, 0f, 0.4f), new Vector3(-6.2f, 0f, 1.5f), new Vector3(-6.45f, 0f, 3.2f) } // before the stage, the speaker and the amp
+                : new[] { new Vector3(-2.2f, 0f, 1.6f), new Vector3(-4.4f, 0f, -1.2f), new Vector3(-7.2f, 0f, 0.6f) };
+            foreach (Vector3 spot in spots)
             {
                 Rigidbody body = game.Player.Body;
                 body.position = new Vector3(spot.x, body.position.y, spot.z);
                 for (float t = 0f; t < 0.6f; t += Time.deltaTime)
                 {
-                    if (spot.x > -7f) body.linearVelocity = new Vector3(spot.x, 0f, spot.z).normalized * 2.2f;
+                    if (!notes && spot.x > -7f) body.linearVelocity = new Vector3(spot.x, 0f, spot.z).normalized * 2.2f;
                     yield return null;
                 }
                 yield return Picture(folder, $"7 camera {++shot}");
@@ -94,14 +98,15 @@ namespace FrcRl.Show
             Application.Quit();
         }
 
-        /// <summary>Hangs the player's robot, with a picture of the first skill check, and circles the hangar.</summary>
+        /// <summary>Hangs the player's robot, with a picture of the first skill check, and circles the hangar or stage.</summary>
         IEnumerator HangTour(string folder, PlayGame game)
         {
             Robot robot = game.Player;
             var driver = FindAnyObjectByType<PlayerDriver>();
             var view = FindAnyObjectByType<PlayCamera>();
             driver.Autopilot = true;
-            robot.Teleport(robot.Field.HangarFor(robot.Alliance).Point(1.7f, 2.4f), Quaternion.Euler(0f, 90f, 0f));
+            Vector3 start = robot.Field.Game == Game.Crescendo ? robot.Climber.Site.Middle + Vector3.right * 1.6f : robot.Field.HangarFor(robot.Alliance).Point(1.7f, 2.4f);
+            robot.Teleport(start, Quaternion.Euler(0f, 90f, 0f));
             int shot = 0;
             float turned = 0f;
             bool check = false;
@@ -127,7 +132,7 @@ namespace FrcRl.Show
         {
             const float TooLong = 0.05f;
             Directory.CreateDirectory(folder);
-            PlayOptions.Remember = false;
+            PlayOptions.ForTrial();
             yield return new WaitForSeconds(4f);
             var report = new List<string>();
             foreach (string name in new[] { "first match", "second match" })
@@ -155,7 +160,7 @@ namespace FrcRl.Show
         IEnumerator Run(string folder)
         {
             Directory.CreateDirectory(folder);
-            PlayOptions.Remember = false;
+            PlayOptions.ForTrial();
             var report = new List<string> { $"{SystemInfo.graphicsDeviceName}, {SystemInfo.processorType}, {Screen.width}x{Screen.height}, {SystemInfo.graphicsDeviceType}" };
             yield return new WaitForSeconds(3f);
             yield return Picture(folder, "menu");

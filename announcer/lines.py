@@ -3,6 +3,8 @@
 A key says when a line fits, like "score.Comet" or "lead.Blue". Excitement runs from 0 (calm) to 1 (shouting).
 Robots are called by team number, sometimes followed by their name: {n} is the number, {r} the name, {a} the alliance.
 """
+import sys
+
 ROBOTS = {"Comet": ("9991", "Blue"), "Badger": ("9992", "Blue"), "Glacier": ("9993", "Blue"), "Viper": ("9994", "Red"), "Rhino": ("9995", "Red"), "Ember": ("9996", "Red")}
 DIGITS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 
@@ -78,29 +80,62 @@ GENERAL = {
     "chatter close": (0.6, ["This match could go either way.", "Nobody is running away with this one.", "Just a couple of shots between these two alliances!"]),
 }
 
+# Crescendo also uses the lines above that fit it. ShowBuilder leaves out the ones about hubs, rungs and hangars.
+CRESCENDO = (
+    {
+        "score": (0.6, ["{n} puts it in the speaker!", "Right into the speaker, from {n}, {r}!", "The {a} speaker gets another one from {n}!", "{n}, {r}, hits the perfect note!"]),
+        "loud": (0.9, ["Five points for {a}, from {n}!", "An amplified shot from {n}, {r}!", "Loud and clear! {n} makes it five!", "Amplified, and in! What a shot by {n}!"]),
+        "amp": (0.5, ["{n} drops one in the amp.", "One point in the amp, from {n}, {r}."]),
+        "amplify": (0.9, ["{n}, {r}, turns up the {a} speaker!", "That's two in the amp! {n} turns up the volume for {a}!"]),
+        "close": (0.6, ["{n}, right up against the speaker, and in!"]),
+        "climb.Chain": (0.85, ["{n}, {r}, is up on the chain! Three points for {a}!", "{n} is off the floor! That's three points for {a}!"]),
+    },
+    {
+        "amplified": (0.85, ["The {a} speaker is amplified! Every note is worth five!", "Ten loud seconds for the {a} alliance!"]),
+    },
+    {
+        "welcome": (0.7, ["Welcome to the finals of Crescendo!", "Six robots, two speakers, and a building full of fans. Let's play Crescendo!"]),
+        "welcome solo": (0.5, ["Practice time. Just one robot, and a lot of notes to pick up."]),
+        "endgame": (0.9, ["Thirty seconds left! It's time to take the stage!", "Endgame! Get to the chains!"]),
+        "chatter": (0.4, [
+            "Two notes in the amp, and every shot in the speaker is worth five points.",
+            "Every robot can carry just one note, so every trip counts.",
+            "Fresh notes keep coming out of the source, at the far end of the field.",
+            "The shortest way across the field goes right under the stage.",
+            "The speaker is worth two points, until somebody turns it up.",
+            "It is getting crowded in front of that speaker.",
+        ]),
+    },
+)
 
-def all_lines():
+
+def all_lines(game="rapid react"):
     """Every line as (id, key, excitement, words to say, words to show). New wordings go at the end, so the ids of recorded ones stay."""
+    per_robot, per_alliance, general = CRESCENDO if game == "crescendo" else (PER_ROBOT, PER_ALLIANCE, GENERAL)
     out = []
-    for key, (heat, texts) in PER_ROBOT.items():
+    for key, (heat, texts) in per_robot.items():
         for r, (number, a) in ROBOTS.items():
             for i, t in enumerate(texts):
                 say = t.format(n=spoken(number), r=r, a=a.lower())
                 show = t.replace("{n}, {r},", "{n} {r}").replace("{n}, {r}", "{n} {r}").format(n=number, r=r, a=a.lower())
                 out.append((f"{key} {number} {i + 1}", f"{key}.{r}", heat, say[0].upper() + say[1:], show))
-    for key, (heat, texts) in PER_ALLIANCE.items():
+    for key, (heat, texts) in per_alliance.items():
         for a in ("Blue", "Red"):
             # "blue" reads better than "Blue" everywhere but the start of a sentence.
             said = [t.format(a=a if t.startswith("{a}") else a.lower()) for t in texts]
             for i, t in enumerate(said):
                 t = t.replace("! blue", "! Blue").replace("! red", "! Red").replace(". blue", ". Blue").replace(". red", ". Red")
                 out.append((f"{key} {a} {i + 1}", f"{key}.{a}", heat, t, t))
-    for key, (heat, texts) in GENERAL.items():
+    for key, (heat, texts) in general.items():
         out += [(f"{key} {i + 1}", key, heat, t, t) for i, t in enumerate(texts)]
     return out
 
 
 if __name__ == "__main__":
-    lines = all_lines()
-    assert len({l[0] for l in lines}) == len(lines)
-    print(len(lines), "lines,", sum(len(l[3].split()) for l in lines), "words")
+    # With a file name, also writes the list that check.ps1 reads: python lines.py crescendo lines.tsv
+    for game in ("rapid react", "crescendo"):
+        lines = all_lines(game)
+        assert len({l[0] for l in lines}) == len(lines)
+        print(f"{game}: {len(lines)} lines, {sum(len(l[3].split()) for l in lines)} words")
+        if len(sys.argv) > 2 and sys.argv[1] == game:
+            open(sys.argv[2], "w", encoding="utf-8").writelines(f"{l[0]}\t{l[3]}\n" for l in lines)

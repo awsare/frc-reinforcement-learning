@@ -1,0 +1,2014 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 300e65c5b2e07ce4eb35ed7a7fa75a21, type: 3}
+  m_Name: Crescendo announcer lines
+  m_EditorClassIdentifier: FrcRl.Show::FrcRl.Show.AnnouncerLines
+  lines:
+  - key: score.Comet
+    text: 9991 puts it in the speaker!
+    like: score 1
+    clip: {fileID: 8300000, guid: dc4ea836388bf92448578333c6617e94, type: 3}
+    beats: []
+  - key: score.Comet
+    text: Right into the speaker, from 9991 Comet!
+    like: score 2
+    clip: {fileID: 8300000, guid: 18974b63eea36434ab22d97952a1e2cd, type: 3}
+    beats: []
+  - key: score.Comet
+    text: The blue speaker gets another one from 9991!
+    like: score 3
+    clip: {fileID: 8300000, guid: 328bd39970c27744dbcf1ac10a668a72, type: 3}
+    beats: []
+  - key: score.Comet
+    text: 9991 Comet hits the perfect note!
+    like: score 4
+    clip: {fileID: 8300000, guid: 9a3e9eff9941666449e25a396db7687c, type: 3}
+    beats: []
+  - key: score.Badger
+    text: 9992 puts it in the speaker!
+    like: score 1
+    clip: {fileID: 8300000, guid: 5d8f2186b5cf8bc4194e0a19f2fcb3ea, type: 3}
+    beats: []
+  - key: score.Badger
+    text: Right into the speaker, from 9992 Badger!
+    like: score 2
+    clip: {fileID: 8300000, guid: 67a2c6940c773da4fbfdf8dc25bcca62, type: 3}
+    beats: []
+  - key: score.Badger
+    text: The blue speaker gets another one from 9992!
+    like: score 3
+    clip: {fileID: 8300000, guid: e8dba7565cbc06b4c994049f03b78ffb, type: 3}
+    beats: []
+  - key: score.Badger
+    text: 9992 Badger hits the perfect note!
+    like: score 4
+    clip: {fileID: 8300000, guid: 6ca9fde569883f442bfdcfc683adeb89, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: 9993 puts it in the speaker!
+    like: score 1
+    clip: {fileID: 8300000, guid: 152aee47c421f4b46b035328451e6764, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: Right into the speaker, from 9993 Glacier!
+    like: score 2
+    clip: {fileID: 8300000, guid: 4f6f8c912f53ba642b77a9fabd3490cd, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: The blue speaker gets another one from 9993!
+    like: score 3
+    clip: {fileID: 8300000, guid: dd2cffd15121ef54d9e7b570849a960c, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: 9993 Glacier hits the perfect note!
+    like: score 4
+    clip: {fileID: 8300000, guid: 1803b16850ecc434eb03d08bfa659180, type: 3}
+    beats: []
+  - key: score.Viper
+    text: 9994 puts it in the speaker!
+    like: score 1
+    clip: {fileID: 8300000, guid: 0ef7911a33881d74b89951fc3d52261b, type: 3}
+    beats: []
+  - key: score.Viper
+    text: Right into the speaker, from 9994 Viper!
+    like: score 2
+    clip: {fileID: 8300000, guid: c81c8ace957566042a27664eb92dc361, type: 3}
+    beats: []
+  - key: score.Viper
+    text: The red speaker gets another one from 9994!
+    like: score 3
+    clip: {fileID: 8300000, guid: 79a2bd90609775f4eb3ebf95f1756251, type: 3}
+    beats: []
+  - key: score.Viper
+    text: 9994 Viper hits the perfect note!
+    like: score 4
+    clip: {fileID: 8300000, guid: 8d38d7b971ef9f14e89ba9bc81e59300, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: 9995 puts it in the speaker!
+    like: score 1
+    clip: {fileID: 8300000, guid: f88b757fb48dbe44fb35051b7d93247a, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: Right into the speaker, from 9995 Rhino!
+    like: score 2
+    clip: {fileID: 8300000, guid: 56ba239318c8e1a469bccdc8aec8922e, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: The red speaker gets another one from 9995!
+    like: score 3
+    clip: {fileID: 8300000, guid: d590eb87973cea94184800d67dcf8cc2, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: 9995 Rhino hits the perfect note!
+    like: score 4
+    clip: {fileID: 8300000, guid: d1cf2fb8bf7057b49a074f8858845bf0, type: 3}
+    beats: []
+  - key: score.Ember
+    text: 9996 puts it in the speaker!
+    like: score 1
+    clip: {fileID: 8300000, guid: ca209b330a197e64cad32c4a5656f47a, type: 3}
+    beats: []
+  - key: score.Ember
+    text: Right into the speaker, from 9996 Ember!
+    like: score 2
+    clip: {fileID: 8300000, guid: 55aa9064384dc3b4488512845c4818b3, type: 3}
+    beats: []
+  - key: score.Ember
+    text: The red speaker gets another one from 9996!
+    like: score 3
+    clip: {fileID: 8300000, guid: 9eafa1bf8c31f534aaadb1663daa4d21, type: 3}
+    beats: []
+  - key: score.Ember
+    text: 9996 Ember hits the perfect note!
+    like: score 4
+    clip: {fileID: 8300000, guid: f07bf8f39a10f864ab2629ec7b6d5c45, type: 3}
+    beats: []
+  - key: loud.Comet
+    text: Five points for blue, from 9991!
+    like: loud 1
+    clip: {fileID: 8300000, guid: 0b7aec2ec29da7a41bf89e030fd7ad29, type: 3}
+    beats: []
+  - key: loud.Comet
+    text: An amplified shot from 9991 Comet!
+    like: loud 2
+    clip: {fileID: 8300000, guid: 8a0bf68385e7cfd44974b54fc8262c45, type: 3}
+    beats: []
+  - key: loud.Comet
+    text: Loud and clear! 9991 makes it five!
+    like: loud 3
+    clip: {fileID: 8300000, guid: e6ef27c0938395c41bcc6a16bcebc22c, type: 3}
+    beats: []
+  - key: loud.Comet
+    text: Amplified, and in! What a shot by 9991!
+    like: loud 4
+    clip: {fileID: 8300000, guid: b2e0ea8b83f1aba4199f0449f8e2ab49, type: 3}
+    beats: []
+  - key: loud.Badger
+    text: Five points for blue, from 9992!
+    like: loud 1
+    clip: {fileID: 8300000, guid: 6e23e572f969fe549ab2783055bf1265, type: 3}
+    beats: []
+  - key: loud.Badger
+    text: An amplified shot from 9992 Badger!
+    like: loud 2
+    clip: {fileID: 8300000, guid: 8deecb4e1c164cd4fb21a7f160405676, type: 3}
+    beats: []
+  - key: loud.Badger
+    text: Loud and clear! 9992 makes it five!
+    like: loud 3
+    clip: {fileID: 8300000, guid: 59c6c18c3925f2944a860cfa48cdf163, type: 3}
+    beats: []
+  - key: loud.Badger
+    text: Amplified, and in! What a shot by 9992!
+    like: loud 4
+    clip: {fileID: 8300000, guid: 7cab9aada07dfc94dbdc421dcc903933, type: 3}
+    beats: []
+  - key: loud.Glacier
+    text: Five points for blue, from 9993!
+    like: loud 1
+    clip: {fileID: 8300000, guid: 4568d94d0361c6344b89d9af64767ec1, type: 3}
+    beats: []
+  - key: loud.Glacier
+    text: An amplified shot from 9993 Glacier!
+    like: loud 2
+    clip: {fileID: 8300000, guid: 3b6e23a871fa4db44b72ec5847e3d7af, type: 3}
+    beats: []
+  - key: loud.Glacier
+    text: Loud and clear! 9993 makes it five!
+    like: loud 3
+    clip: {fileID: 8300000, guid: 7f4c213df960c814b9d7f34d883af03c, type: 3}
+    beats: []
+  - key: loud.Glacier
+    text: Amplified, and in! What a shot by 9993!
+    like: loud 4
+    clip: {fileID: 8300000, guid: 0788ebefdbabed14499e4e87e2752983, type: 3}
+    beats: []
+  - key: loud.Viper
+    text: Five points for red, from 9994!
+    like: loud 1
+    clip: {fileID: 8300000, guid: 3709e292d3f510642862d52f507889b3, type: 3}
+    beats: []
+  - key: loud.Viper
+    text: An amplified shot from 9994 Viper!
+    like: loud 2
+    clip: {fileID: 8300000, guid: e852824c134fbfc4293990cf5ed78b85, type: 3}
+    beats: []
+  - key: loud.Viper
+    text: Loud and clear! 9994 makes it five!
+    like: loud 3
+    clip: {fileID: 8300000, guid: 78fffae3d85847c4cac8a32ebbf193ea, type: 3}
+    beats: []
+  - key: loud.Viper
+    text: Amplified, and in! What a shot by 9994!
+    like: loud 4
+    clip: {fileID: 8300000, guid: 65bd1a6429f998d4bb0d144deed0e8fd, type: 3}
+    beats: []
+  - key: loud.Rhino
+    text: Five points for red, from 9995!
+    like: loud 1
+    clip: {fileID: 8300000, guid: c3993ab799b864146b03d2926ec4ff8b, type: 3}
+    beats: []
+  - key: loud.Rhino
+    text: An amplified shot from 9995 Rhino!
+    like: loud 2
+    clip: {fileID: 8300000, guid: 1585d4393f8e5e54eb492da1ffc8b26f, type: 3}
+    beats: []
+  - key: loud.Rhino
+    text: Loud and clear! 9995 makes it five!
+    like: loud 3
+    clip: {fileID: 8300000, guid: 830c1820887c7b04691206477cab236c, type: 3}
+    beats: []
+  - key: loud.Rhino
+    text: Amplified, and in! What a shot by 9995!
+    like: loud 4
+    clip: {fileID: 8300000, guid: db0f0f7662d58ad4bac233fb4dbe8ee6, type: 3}
+    beats: []
+  - key: loud.Ember
+    text: Five points for red, from 9996!
+    like: loud 1
+    clip: {fileID: 8300000, guid: 6ee4a206f12e7e447ae1cbc08a0f3646, type: 3}
+    beats: []
+  - key: loud.Ember
+    text: An amplified shot from 9996 Ember!
+    like: loud 2
+    clip: {fileID: 8300000, guid: 499dfe8b0708b1e4694a92468b7092fa, type: 3}
+    beats: []
+  - key: loud.Ember
+    text: Loud and clear! 9996 makes it five!
+    like: loud 3
+    clip: {fileID: 8300000, guid: 0a3d294a97efb5d42862e39d29a4805c, type: 3}
+    beats: []
+  - key: loud.Ember
+    text: Amplified, and in! What a shot by 9996!
+    like: loud 4
+    clip: {fileID: 8300000, guid: 88c529c6efbcd44488fb7dd18b4d5aeb, type: 3}
+    beats: []
+  - key: amp.Comet
+    text: 9991 drops one in the amp.
+    like: amp 1
+    clip: {fileID: 8300000, guid: dca18131997b46948b5d1b0d79940000, type: 3}
+    beats: []
+  - key: amp.Comet
+    text: One point in the amp, from 9991 Comet.
+    like: amp 2
+    clip: {fileID: 8300000, guid: 6b2b6389759d95e47927b40537fd8079, type: 3}
+    beats: []
+  - key: amp.Badger
+    text: 9992 drops one in the amp.
+    like: amp 1
+    clip: {fileID: 8300000, guid: 05facf8e030556147b116d56e34f8d40, type: 3}
+    beats: []
+  - key: amp.Badger
+    text: One point in the amp, from 9992 Badger.
+    like: amp 2
+    clip: {fileID: 8300000, guid: a4782b55d130cae47b28f90bb64d1a10, type: 3}
+    beats: []
+  - key: amp.Glacier
+    text: 9993 drops one in the amp.
+    like: amp 1
+    clip: {fileID: 8300000, guid: a7f4e617712109845b9d98d0e66ac2d0, type: 3}
+    beats: []
+  - key: amp.Glacier
+    text: One point in the amp, from 9993 Glacier.
+    like: amp 2
+    clip: {fileID: 8300000, guid: 089f9d05db6c75448a6ac84156ae75db, type: 3}
+    beats: []
+  - key: amp.Viper
+    text: 9994 drops one in the amp.
+    like: amp 1
+    clip: {fileID: 8300000, guid: 49f238fb3b06b9b43b4909dc683fb634, type: 3}
+    beats: []
+  - key: amp.Viper
+    text: One point in the amp, from 9994 Viper.
+    like: amp 2
+    clip: {fileID: 8300000, guid: 91d826fb773818b45bdd089a3524d758, type: 3}
+    beats: []
+  - key: amp.Rhino
+    text: 9995 drops one in the amp.
+    like: amp 1
+    clip: {fileID: 8300000, guid: a17defe2ff394264a8aaa24dd828cc78, type: 3}
+    beats: []
+  - key: amp.Rhino
+    text: One point in the amp, from 9995 Rhino.
+    like: amp 2
+    clip: {fileID: 8300000, guid: 0b50913944ef2874f8c8d11470eafb22, type: 3}
+    beats: []
+  - key: amp.Ember
+    text: 9996 drops one in the amp.
+    like: amp 1
+    clip: {fileID: 8300000, guid: 9de0338bd28ef6848bb3760ca955a28c, type: 3}
+    beats: []
+  - key: amp.Ember
+    text: One point in the amp, from 9996 Ember.
+    like: amp 2
+    clip: {fileID: 8300000, guid: 5662c32be7c6bc34d8d00176b0b782e2, type: 3}
+    beats: []
+  - key: amplify.Comet
+    text: 9991 Comet turns up the blue speaker!
+    like: amplify 1
+    clip: {fileID: 8300000, guid: 61ad898d951660c4391506f253e59393, type: 3}
+    beats: []
+  - key: amplify.Comet
+    text: That's two in the amp! 9991 turns up the volume for blue!
+    like: amplify 2
+    clip: {fileID: 8300000, guid: c4889099305fdb2418202239b8a8fb76, type: 3}
+    beats: []
+  - key: amplify.Badger
+    text: 9992 Badger turns up the blue speaker!
+    like: amplify 1
+    clip: {fileID: 8300000, guid: 627cae3bb3840f541b7833cd86cebbc5, type: 3}
+    beats: []
+  - key: amplify.Badger
+    text: That's two in the amp! 9992 turns up the volume for blue!
+    like: amplify 2
+    clip: {fileID: 8300000, guid: 292d29a4858223441b0ead2a373c1073, type: 3}
+    beats: []
+  - key: amplify.Glacier
+    text: 9993 Glacier turns up the blue speaker!
+    like: amplify 1
+    clip: {fileID: 8300000, guid: 7c739afb4ab044c4db1440c8a5700d84, type: 3}
+    beats: []
+  - key: amplify.Glacier
+    text: That's two in the amp! 9993 turns up the volume for blue!
+    like: amplify 2
+    clip: {fileID: 8300000, guid: 961667c1bd5b6e644ac06802a173bcbe, type: 3}
+    beats: []
+  - key: amplify.Viper
+    text: 9994 Viper turns up the red speaker!
+    like: amplify 1
+    clip: {fileID: 8300000, guid: 248d3426aa70f78428fc7f70a55564db, type: 3}
+    beats: []
+  - key: amplify.Viper
+    text: That's two in the amp! 9994 turns up the volume for red!
+    like: amplify 2
+    clip: {fileID: 8300000, guid: d059646510b6bc840bca8ac47bc8ce93, type: 3}
+    beats: []
+  - key: amplify.Rhino
+    text: 9995 Rhino turns up the red speaker!
+    like: amplify 1
+    clip: {fileID: 8300000, guid: 513d83b32ceed8d419f2b85965699e8d, type: 3}
+    beats: []
+  - key: amplify.Rhino
+    text: That's two in the amp! 9995 turns up the volume for red!
+    like: amplify 2
+    clip: {fileID: 8300000, guid: 7da495f17aa1b8249a1d693e0be86e44, type: 3}
+    beats: []
+  - key: amplify.Ember
+    text: 9996 Ember turns up the red speaker!
+    like: amplify 1
+    clip: {fileID: 8300000, guid: 26690662e68610643857b4fa95fd2af6, type: 3}
+    beats: []
+  - key: amplify.Ember
+    text: That's two in the amp! 9996 turns up the volume for red!
+    like: amplify 2
+    clip: {fileID: 8300000, guid: 75a328135cca5a64b856d4a48f40947b, type: 3}
+    beats: []
+  - key: close.Comet
+    text: 9991, right up against the speaker, and in!
+    like: close 1
+    clip: {fileID: 8300000, guid: ec69afeda1f707242838895b330936c8, type: 3}
+    beats: []
+  - key: close.Badger
+    text: 9992, right up against the speaker, and in!
+    like: close 1
+    clip: {fileID: 8300000, guid: 416dd93edf71b2143ba3635143782aca, type: 3}
+    beats: []
+  - key: close.Glacier
+    text: 9993, right up against the speaker, and in!
+    like: close 1
+    clip: {fileID: 8300000, guid: 57acd4f08a41375469e6215ab9ede42d, type: 3}
+    beats: []
+  - key: close.Viper
+    text: 9994, right up against the speaker, and in!
+    like: close 1
+    clip: {fileID: 8300000, guid: f886d20af3bf2d54c83a6b7fbe9f924e, type: 3}
+    beats: []
+  - key: close.Rhino
+    text: 9995, right up against the speaker, and in!
+    like: close 1
+    clip: {fileID: 8300000, guid: f3d8c70eab5c90b4eb772d8b5adeba67, type: 3}
+    beats: []
+  - key: close.Ember
+    text: 9996, right up against the speaker, and in!
+    like: close 1
+    clip: {fileID: 8300000, guid: 2236f6ff16dbf364e95b9c9227ea451d, type: 3}
+    beats: []
+  - key: climb.Chain.Comet
+    text: 9991 Comet is up on the chain! Three points for blue!
+    like: climb.Chain 1
+    clip: {fileID: 8300000, guid: 74c23afb6caea744b93de03a536e81a5, type: 3}
+    beats: []
+  - key: climb.Chain.Comet
+    text: 9991 is off the floor! That's three points for blue!
+    like: climb.Chain 2
+    clip: {fileID: 8300000, guid: 148f62d5c51db6946bd18badd25d0cb5, type: 3}
+    beats: []
+  - key: climb.Chain.Badger
+    text: 9992 Badger is up on the chain! Three points for blue!
+    like: climb.Chain 1
+    clip: {fileID: 8300000, guid: c3f1897120e01074da9b6869914cecd6, type: 3}
+    beats: []
+  - key: climb.Chain.Badger
+    text: 9992 is off the floor! That's three points for blue!
+    like: climb.Chain 2
+    clip: {fileID: 8300000, guid: 9628a27ab3fc97049baa8cad5417643b, type: 3}
+    beats: []
+  - key: climb.Chain.Glacier
+    text: 9993 Glacier is up on the chain! Three points for blue!
+    like: climb.Chain 1
+    clip: {fileID: 8300000, guid: 5ccdcbc59f8e9a04bbc5255c6d173a4a, type: 3}
+    beats: []
+  - key: climb.Chain.Glacier
+    text: 9993 is off the floor! That's three points for blue!
+    like: climb.Chain 2
+    clip: {fileID: 8300000, guid: da2a447c67e1fe0439af9b914d600f4e, type: 3}
+    beats: []
+  - key: climb.Chain.Viper
+    text: 9994 Viper is up on the chain! Three points for red!
+    like: climb.Chain 1
+    clip: {fileID: 8300000, guid: 7734e92867a386c4f98e03caf9a36edd, type: 3}
+    beats: []
+  - key: climb.Chain.Viper
+    text: 9994 is off the floor! That's three points for red!
+    like: climb.Chain 2
+    clip: {fileID: 8300000, guid: 091723f8575663640b44b0c3aac12aaf, type: 3}
+    beats: []
+  - key: climb.Chain.Rhino
+    text: 9995 Rhino is up on the chain! Three points for red!
+    like: climb.Chain 1
+    clip: {fileID: 8300000, guid: b5c50a8b9a9abaf44bada7517f5a9c77, type: 3}
+    beats: []
+  - key: climb.Chain.Rhino
+    text: 9995 is off the floor! That's three points for red!
+    like: climb.Chain 2
+    clip: {fileID: 8300000, guid: f788e6d6964c586499f08b2aa2476beb, type: 3}
+    beats: []
+  - key: climb.Chain.Ember
+    text: 9996 Ember is up on the chain! Three points for red!
+    like: climb.Chain 1
+    clip: {fileID: 8300000, guid: 20721269c5afa3b4582efa3008c0d366, type: 3}
+    beats: []
+  - key: climb.Chain.Ember
+    text: 9996 is off the floor! That's three points for red!
+    like: climb.Chain 2
+    clip: {fileID: 8300000, guid: 300090289b2e69e438e6ab30dfb9fcd8, type: 3}
+    beats: []
+  - key: amplified.Blue
+    text: The blue speaker is amplified! Every note is worth five!
+    like: amplified 1
+    clip: {fileID: 8300000, guid: 3f6ca711a4a94c64198768f1682f75b5, type: 3}
+    beats: []
+  - key: amplified.Blue
+    text: Ten loud seconds for the blue alliance!
+    like: amplified 2
+    clip: {fileID: 8300000, guid: a6f502a053815d54ea72e79050997ff2, type: 3}
+    beats: []
+  - key: amplified.Red
+    text: The red speaker is amplified! Every note is worth five!
+    like: amplified 1
+    clip: {fileID: 8300000, guid: c8d4714b6adc31a45941594a6416294e, type: 3}
+    beats: []
+  - key: amplified.Red
+    text: Ten loud seconds for the red alliance!
+    like: amplified 2
+    clip: {fileID: 8300000, guid: a77b6e10efd7bf642977d6beb8cc0928, type: 3}
+    beats: []
+  - key: welcome
+    text: Welcome to the finals of Crescendo!
+    like: welcome 1
+    clip: {fileID: 8300000, guid: 7a16c6deb1fd4214599f6b4615555232, type: 3}
+    beats: []
+  - key: welcome
+    text: Six robots, two speakers, and a building full of fans. Let's play Crescendo!
+    like: welcome 2
+    clip: {fileID: 8300000, guid: 77cc516d5d98d354b9bd741927545d49, type: 3}
+    beats: []
+  - key: welcome solo
+    text: Practice time. Just one robot, and a lot of notes to pick up.
+    like: welcome solo 1
+    clip: {fileID: 8300000, guid: 647e2b4fdf1222c4580cd9630bb8e86c, type: 3}
+    beats: []
+  - key: endgame
+    text: Thirty seconds left! It's time to take the stage!
+    like: endgame 1
+    clip: {fileID: 8300000, guid: 7200bc330fd3e5c459e74f47310573b7, type: 3}
+    beats: []
+  - key: endgame
+    text: Endgame! Get to the chains!
+    like: endgame 2
+    clip: {fileID: 8300000, guid: 507b6a94036fdfd48a1d12014824a939, type: 3}
+    beats: []
+  - key: chatter
+    text: Two notes in the amp, and every shot in the speaker is worth five points.
+    like: chatter 1
+    clip: {fileID: 8300000, guid: 59849a3f28345de468190cc15add71eb, type: 3}
+    beats: []
+  - key: chatter
+    text: Every robot can carry just one note, so every trip counts.
+    like: chatter 2
+    clip: {fileID: 8300000, guid: 81b50406f1c6d0c4b8c61b44b109feab, type: 3}
+    beats: []
+  - key: chatter
+    text: Fresh notes keep coming out of the source, at the far end of the field.
+    like: chatter 3
+    clip: {fileID: 8300000, guid: 7b3c04da3d21e4547a7268bae6936986, type: 3}
+    beats: []
+  - key: chatter
+    text: The shortest way across the field goes right under the stage.
+    like: chatter 4
+    clip: {fileID: 8300000, guid: f1153e3bcc7a78a41b0844195678ee75, type: 3}
+    beats: []
+  - key: chatter
+    text: The speaker is worth two points, until somebody turns it up.
+    like: chatter 5
+    clip: {fileID: 8300000, guid: 6bdbd0e605ec5ce4c80858b98197b1f3, type: 3}
+    beats: []
+  - key: chatter
+    text: It is getting crowded in front of that speaker.
+    like: chatter 6
+    clip: {fileID: 8300000, guid: ab7c18ae300a56b4fa3b4ec5a3bdee19, type: 3}
+    beats: []
+  - key: intro.Comet
+    text: On the blue alliance, team 9991 Comet!
+    like: intro 1
+    clip: {fileID: 8300000, guid: ca9d59e4dcb40a24cbad1adff4d16459, type: 3}
+    beats: []
+  - key: intro.Badger
+    text: On the blue alliance, team 9992 Badger!
+    like: intro 1
+    clip: {fileID: 8300000, guid: 9a2a875686162b84990519fe61eeecc5, type: 3}
+    beats: []
+  - key: intro.Glacier
+    text: On the blue alliance, team 9993 Glacier!
+    like: intro 1
+    clip: {fileID: 8300000, guid: 98cc2b77db3f6b843b00c6508132738e, type: 3}
+    beats: []
+  - key: intro.Viper
+    text: On the red alliance, team 9994 Viper!
+    like: intro 1
+    clip: {fileID: 8300000, guid: d6e105c800f12214587398dbd8772401, type: 3}
+    beats: []
+  - key: intro.Rhino
+    text: On the red alliance, team 9995 Rhino!
+    like: intro 1
+    clip: {fileID: 8300000, guid: c061e25b04bd7f348ab65e6cda659304, type: 3}
+    beats: []
+  - key: intro.Ember
+    text: On the red alliance, team 9996 Ember!
+    like: intro 1
+    clip: {fileID: 8300000, guid: 160481558ebc98e45a5c8d519cfeab3c, type: 3}
+    beats: []
+  - key: score.Comet
+    text: 9991 scores!
+    like: score 1
+    clip: {fileID: 8300000, guid: fce6f8fe25b8f1c4b99a9ef1f035dda5, type: 3}
+    beats: []
+  - key: score.Comet
+    text: 9991 Comet scores!
+    like: score 2
+    clip: {fileID: 8300000, guid: eccc2d0fefdd8a249865d05c67020020, type: 3}
+    beats: []
+  - key: score.Comet
+    text: Two points for blue, from 9991!
+    like: score 3
+    clip: {fileID: 8300000, guid: d8347f9074aca86479b35583b16d8619, type: 3}
+    beats: []
+  - key: score.Comet
+    text: Two more for blue, thanks to 9991!
+    like: score 4
+    clip: {fileID: 8300000, guid: f0e676ec210b4074082cf12455b72035, type: 3}
+    beats: []
+  - key: score.Comet
+    text: Right on target, 9991!
+    like: score 6
+    clip: {fileID: 8300000, guid: 5d94cb0504bf9f143b0ed11b62a828f7, type: 3}
+    beats: []
+  - key: score.Comet
+    text: That one's in, from 9991 Comet!
+    like: score 7
+    clip: {fileID: 8300000, guid: de7d43f769da3944cbf168d25757f5f7, type: 3}
+    beats: []
+  - key: score.Comet
+    text: Nicely done by 9991 Comet!
+    like: score 8
+    clip: {fileID: 8300000, guid: 5b3104a6b67b8e941b765f8eb2587792, type: 3}
+    beats: []
+  - key: score.Comet
+    text: 9991 lines it up, and buries it!
+    like: score 9
+    clip: {fileID: 8300000, guid: 823ea17eb5d9b764aa2286dfec49295b, type: 3}
+    beats: []
+  - key: score.Comet
+    text: And 9991 adds to the blue score!
+    like: score 10
+    clip: {fileID: 8300000, guid: f8cb1e1bc5f853d47982196524e922c9, type: 3}
+    beats: []
+  - key: score.Comet
+    text: Up, and in, for 9991!
+    like: score 11
+    clip: {fileID: 8300000, guid: 9d0ef0af62a63784f834abddf98ceac7, type: 3}
+    beats: []
+  - key: score.Comet
+    text: Good shot by team 9991!
+    like: score 12
+    clip: {fileID: 8300000, guid: 6affe36dd874bdf478fb0ee9c25e50a3, type: 3}
+    beats: []
+  - key: score.Badger
+    text: 9992 scores!
+    like: score 1
+    clip: {fileID: 8300000, guid: e17d10a9d0c4f694f935fe135cf80b9e, type: 3}
+    beats: []
+  - key: score.Badger
+    text: 9992 Badger scores!
+    like: score 2
+    clip: {fileID: 8300000, guid: 4b15fcd414cbd904d8fa6e2985b399f3, type: 3}
+    beats: []
+  - key: score.Badger
+    text: Two points for blue, from 9992!
+    like: score 3
+    clip: {fileID: 8300000, guid: 09f79c9e78f711e45b326f24d1d3dd24, type: 3}
+    beats: []
+  - key: score.Badger
+    text: Two more for blue, thanks to 9992!
+    like: score 4
+    clip: {fileID: 8300000, guid: 26052d32d1122804a9b7cf3e77a26c0f, type: 3}
+    beats: []
+  - key: score.Badger
+    text: Right on target, 9992!
+    like: score 6
+    clip: {fileID: 8300000, guid: 1d3f31f8ca27e184182ef3c46076eb76, type: 3}
+    beats: []
+  - key: score.Badger
+    text: That one's in, from 9992 Badger!
+    like: score 7
+    clip: {fileID: 8300000, guid: 595dad21d177eaa49996bbec30eff1e0, type: 3}
+    beats: []
+  - key: score.Badger
+    text: Nicely done by 9992 Badger!
+    like: score 8
+    clip: {fileID: 8300000, guid: 3d80f2b378dd38b45a685e3b6a25674d, type: 3}
+    beats: []
+  - key: score.Badger
+    text: 9992 lines it up, and buries it!
+    like: score 9
+    clip: {fileID: 8300000, guid: e32fe3979ccbb7346bbb1d00aaeed548, type: 3}
+    beats: []
+  - key: score.Badger
+    text: And 9992 adds to the blue score!
+    like: score 10
+    clip: {fileID: 8300000, guid: b8eba82bfef127d489a4f5500263c731, type: 3}
+    beats: []
+  - key: score.Badger
+    text: Up, and in, for 9992!
+    like: score 11
+    clip: {fileID: 8300000, guid: c05c6d3c766a2ff4d9d87b21e6cb7a24, type: 3}
+    beats: []
+  - key: score.Badger
+    text: Good shot by team 9992!
+    like: score 12
+    clip: {fileID: 8300000, guid: 000d321f48d9bde42b0a98bfe09f232a, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: 9993 scores!
+    like: score 1
+    clip: {fileID: 8300000, guid: c1e308ffe3147da4ea0ca21346a57643, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: 9993 Glacier scores!
+    like: score 2
+    clip: {fileID: 8300000, guid: 27cac2497321845448da08a83471630e, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: Two points for blue, from 9993!
+    like: score 3
+    clip: {fileID: 8300000, guid: bf630575b02a20942b5e3c9b2b8a1037, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: Two more for blue, thanks to 9993!
+    like: score 4
+    clip: {fileID: 8300000, guid: a0a2e850dc416594eb30f3971699bf93, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: Right on target, 9993!
+    like: score 6
+    clip: {fileID: 8300000, guid: 775ae8b3970e5774a8b35ed441f81a16, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: That one's in, from 9993 Glacier!
+    like: score 7
+    clip: {fileID: 8300000, guid: 00caac17b4a082e49b9575170e3a1444, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: Nicely done by 9993 Glacier!
+    like: score 8
+    clip: {fileID: 8300000, guid: de312e28f85eda840b80e46a1de228da, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: 9993 lines it up, and buries it!
+    like: score 9
+    clip: {fileID: 8300000, guid: f06557f0f619f9744b7b384da599014f, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: And 9993 adds to the blue score!
+    like: score 10
+    clip: {fileID: 8300000, guid: 86d2db416f4b3df49b59fa13d5977772, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: Up, and in, for 9993!
+    like: score 11
+    clip: {fileID: 8300000, guid: f874d3336aaca174c8b26e66c83d72b2, type: 3}
+    beats: []
+  - key: score.Glacier
+    text: Good shot by team 9993!
+    like: score 12
+    clip: {fileID: 8300000, guid: 8a4dc2f2257062d43a97b61bceccd29c, type: 3}
+    beats: []
+  - key: score.Viper
+    text: 9994 scores!
+    like: score 1
+    clip: {fileID: 8300000, guid: 1185fd84c313aa348b8127ffa8b6637f, type: 3}
+    beats: []
+  - key: score.Viper
+    text: 9994 Viper scores!
+    like: score 2
+    clip: {fileID: 8300000, guid: 1b5f9e46a6153b04992026d631cd1c85, type: 3}
+    beats: []
+  - key: score.Viper
+    text: Two points for red, from 9994!
+    like: score 3
+    clip: {fileID: 8300000, guid: 66cfd345f05607845aa05bda05495963, type: 3}
+    beats: []
+  - key: score.Viper
+    text: Two more for red, thanks to 9994!
+    like: score 4
+    clip: {fileID: 8300000, guid: 991e073e636c814488731ce9010f74ee, type: 3}
+    beats: []
+  - key: score.Viper
+    text: Right on target, 9994!
+    like: score 6
+    clip: {fileID: 8300000, guid: c202bbc989c9c724ca794aec694cfbac, type: 3}
+    beats: []
+  - key: score.Viper
+    text: That one's in, from 9994 Viper!
+    like: score 7
+    clip: {fileID: 8300000, guid: ca0685c7ccc45ac4ba87e449f7237328, type: 3}
+    beats: []
+  - key: score.Viper
+    text: Nicely done by 9994 Viper!
+    like: score 8
+    clip: {fileID: 8300000, guid: 3550a7aa3f5a74f4a82343a3e578a9af, type: 3}
+    beats: []
+  - key: score.Viper
+    text: 9994 lines it up, and buries it!
+    like: score 9
+    clip: {fileID: 8300000, guid: 915e87e1e2694b94fba8076fb97c6cd7, type: 3}
+    beats: []
+  - key: score.Viper
+    text: And 9994 adds to the red score!
+    like: score 10
+    clip: {fileID: 8300000, guid: c5002f45b939b9f43addad2fe62a6f30, type: 3}
+    beats: []
+  - key: score.Viper
+    text: Up, and in, for 9994!
+    like: score 11
+    clip: {fileID: 8300000, guid: abedad9f7eaf9094cb3bc21a4fb5c12e, type: 3}
+    beats: []
+  - key: score.Viper
+    text: Good shot by team 9994!
+    like: score 12
+    clip: {fileID: 8300000, guid: 0f24df50cd3a1f24f9bdc00ecea7dc93, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: 9995 scores!
+    like: score 1
+    clip: {fileID: 8300000, guid: 178bfd51424d2084884fc4a12222d419, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: 9995 Rhino scores!
+    like: score 2
+    clip: {fileID: 8300000, guid: a28f951544dde4e4c8ef89a24aee7eed, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: Two points for red, from 9995!
+    like: score 3
+    clip: {fileID: 8300000, guid: 3ad7b31193bfbfb40b1800ea0a5c8f34, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: Two more for red, thanks to 9995!
+    like: score 4
+    clip: {fileID: 8300000, guid: 6ef189e3b59a8944c83cf8751a7273a1, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: Right on target, 9995!
+    like: score 6
+    clip: {fileID: 8300000, guid: 775b2e370bd65a644b66b9bf90f83af3, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: That one's in, from 9995 Rhino!
+    like: score 7
+    clip: {fileID: 8300000, guid: 0a62d786accc9814da4f35ad2d7a4f2c, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: Nicely done by 9995 Rhino!
+    like: score 8
+    clip: {fileID: 8300000, guid: 31fa181d51cb3054d9f953a3c0dc9eab, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: 9995 lines it up, and buries it!
+    like: score 9
+    clip: {fileID: 8300000, guid: 0a22aeb0a4cba054ea20b56dc5b6a68e, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: And 9995 adds to the red score!
+    like: score 10
+    clip: {fileID: 8300000, guid: 4e9c0b14b8f16874a85099397402ce62, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: Up, and in, for 9995!
+    like: score 11
+    clip: {fileID: 8300000, guid: b21f62825c5f2cc45b3004561adef3d9, type: 3}
+    beats: []
+  - key: score.Rhino
+    text: Good shot by team 9995!
+    like: score 12
+    clip: {fileID: 8300000, guid: 14c2b24954b98fa4e83385ede7f6f4ea, type: 3}
+    beats: []
+  - key: score.Ember
+    text: 9996 scores!
+    like: score 1
+    clip: {fileID: 8300000, guid: b866226d977f9a549b73de1adf6527df, type: 3}
+    beats: []
+  - key: score.Ember
+    text: 9996 Ember scores!
+    like: score 2
+    clip: {fileID: 8300000, guid: a42bb41e21f49544883f58f64705f4af, type: 3}
+    beats: []
+  - key: score.Ember
+    text: Two points for red, from 9996!
+    like: score 3
+    clip: {fileID: 8300000, guid: cf083f3f3b3291641a35623819af789a, type: 3}
+    beats: []
+  - key: score.Ember
+    text: Two more for red, thanks to 9996!
+    like: score 4
+    clip: {fileID: 8300000, guid: 20a14e483de5e164096bebf8ae2a9fd1, type: 3}
+    beats: []
+  - key: score.Ember
+    text: Right on target, 9996!
+    like: score 6
+    clip: {fileID: 8300000, guid: ddc5c0892aaf46749b5eab43be0cfb5a, type: 3}
+    beats: []
+  - key: score.Ember
+    text: That one's in, from 9996 Ember!
+    like: score 7
+    clip: {fileID: 8300000, guid: 2f7a0e12e13f24f4f99eed9bc3826f48, type: 3}
+    beats: []
+  - key: score.Ember
+    text: Nicely done by 9996 Ember!
+    like: score 8
+    clip: {fileID: 8300000, guid: d20883e118fbc6841a6992692b758964, type: 3}
+    beats: []
+  - key: score.Ember
+    text: 9996 lines it up, and buries it!
+    like: score 9
+    clip: {fileID: 8300000, guid: 74eab1ecde1891f448e47a981e20c32b, type: 3}
+    beats: []
+  - key: score.Ember
+    text: And 9996 adds to the red score!
+    like: score 10
+    clip: {fileID: 8300000, guid: 81307e77943c68b45920ca4a76086d00, type: 3}
+    beats: []
+  - key: score.Ember
+    text: Up, and in, for 9996!
+    like: score 11
+    clip: {fileID: 8300000, guid: b25a32f911453de4abec3c94adb9da4d, type: 3}
+    beats: []
+  - key: score.Ember
+    text: Good shot by team 9996!
+    like: score 12
+    clip: {fileID: 8300000, guid: 0ce502da7f5393a439330cdebb9e66c2, type: 3}
+    beats: []
+  - key: close.Comet
+    text: From that close, 9991 Comet will not miss!
+    like: close 2
+    clip: {fileID: 8300000, guid: c335a635a5ea6544785dc72910085e65, type: 3}
+    beats: []
+  - key: close.Badger
+    text: From that close, 9992 Badger will not miss!
+    like: close 2
+    clip: {fileID: 8300000, guid: d778e30d44202ce44a4f3875e0df2bb3, type: 3}
+    beats: []
+  - key: close.Glacier
+    text: From that close, 9993 Glacier will not miss!
+    like: close 2
+    clip: {fileID: 8300000, guid: f1daf544245c524489e21a9a06a69e41, type: 3}
+    beats: []
+  - key: close.Viper
+    text: From that close, 9994 Viper will not miss!
+    like: close 2
+    clip: {fileID: 8300000, guid: 2274d1afe302c184180c95b28fadf84c, type: 3}
+    beats: []
+  - key: close.Rhino
+    text: From that close, 9995 Rhino will not miss!
+    like: close 2
+    clip: {fileID: 8300000, guid: a6255c48b88a89b42b442ddd8437d421, type: 3}
+    beats: []
+  - key: close.Ember
+    text: From that close, 9996 Ember will not miss!
+    like: close 2
+    clip: {fileID: 8300000, guid: 1cffad0cf3dc6804c8b3dbb020962c8b, type: 3}
+    beats: []
+  - key: pressure.Comet
+    text: 9991 scores right through the defense!
+    like: pressure 1
+    clip: {fileID: 8300000, guid: b3677d6c314675b4da937803868d42d0, type: 3}
+    beats: []
+  - key: pressure.Comet
+    text: Even with a robot in the way, 9991 gets it in!
+    like: pressure 2
+    clip: {fileID: 8300000, guid: c4beb0d0b5bd0784ea20a614d7f5dc2b, type: 3}
+    beats: []
+  - key: pressure.Comet
+    text: Pressure all around, and 9991 Comet still scores!
+    like: pressure 3
+    clip: {fileID: 8300000, guid: 698e50a8f36e40249819fd0d9591d645, type: 3}
+    beats: []
+  - key: pressure.Badger
+    text: 9992 scores right through the defense!
+    like: pressure 1
+    clip: {fileID: 8300000, guid: 97f47ff0bdfedfe4ba93c06d42daa9a2, type: 3}
+    beats: []
+  - key: pressure.Badger
+    text: Even with a robot in the way, 9992 gets it in!
+    like: pressure 2
+    clip: {fileID: 8300000, guid: dd206879287115a40909ff3cb1262862, type: 3}
+    beats: []
+  - key: pressure.Badger
+    text: Pressure all around, and 9992 Badger still scores!
+    like: pressure 3
+    clip: {fileID: 8300000, guid: a7ca1a30156943443a20ec7f64a51d44, type: 3}
+    beats: []
+  - key: pressure.Glacier
+    text: 9993 scores right through the defense!
+    like: pressure 1
+    clip: {fileID: 8300000, guid: 3f748f3b29bf85e4f81c54266d5a11df, type: 3}
+    beats: []
+  - key: pressure.Glacier
+    text: Even with a robot in the way, 9993 gets it in!
+    like: pressure 2
+    clip: {fileID: 8300000, guid: f8b34c12053219d43ba250ee3aec61b1, type: 3}
+    beats: []
+  - key: pressure.Viper
+    text: 9994 scores right through the defense!
+    like: pressure 1
+    clip: {fileID: 8300000, guid: df4a06091fb59e04aa559f4a3a211c6d, type: 3}
+    beats: []
+  - key: pressure.Viper
+    text: Even with a robot in the way, 9994 gets it in!
+    like: pressure 2
+    clip: {fileID: 8300000, guid: ca114efe40a988941bf280fc894801a8, type: 3}
+    beats: []
+  - key: pressure.Viper
+    text: Pressure all around, and 9994 Viper still scores!
+    like: pressure 3
+    clip: {fileID: 8300000, guid: c8c23820d1622ce47b010614f2b323bd, type: 3}
+    beats: []
+  - key: pressure.Rhino
+    text: 9995 scores right through the defense!
+    like: pressure 1
+    clip: {fileID: 8300000, guid: 58b4f8598829c954faab43db55550e49, type: 3}
+    beats: []
+  - key: pressure.Rhino
+    text: Even with a robot in the way, 9995 gets it in!
+    like: pressure 2
+    clip: {fileID: 8300000, guid: 0ce5d31d4a7884246b9fe96cafd42ccd, type: 3}
+    beats: []
+  - key: pressure.Rhino
+    text: Pressure all around, and 9995 Rhino still scores!
+    like: pressure 3
+    clip: {fileID: 8300000, guid: a6a411217d2407e4c9197158831506a0, type: 3}
+    beats: []
+  - key: pressure.Ember
+    text: 9996 scores right through the defense!
+    like: pressure 1
+    clip: {fileID: 8300000, guid: 1f356b620170ab8428bfefe9239043a1, type: 3}
+    beats: []
+  - key: pressure.Ember
+    text: Even with a robot in the way, 9996 gets it in!
+    like: pressure 2
+    clip: {fileID: 8300000, guid: 9adb8b6d70c30184286a6d44edaf9b0f, type: 3}
+    beats: []
+  - key: pressure.Ember
+    text: Pressure all around, and 9996 Ember still scores!
+    like: pressure 3
+    clip: {fileID: 8300000, guid: efb9215c10687f24190042931f635cf8, type: 3}
+    beats: []
+  - key: clutch.Comet
+    text: 9991 with a huge shot, late in the match!
+    like: clutch 1
+    clip: {fileID: 8300000, guid: af38ec3356d80fb4fb650291ac803f69, type: 3}
+    beats: []
+  - key: clutch.Comet
+    text: What a time to score for 9991 Comet!
+    like: clutch 2
+    clip: {fileID: 8300000, guid: 5050f142db20dce449231be4e0a9aab0, type: 3}
+    beats: []
+  - key: clutch.Badger
+    text: 9992 with a huge shot, late in the match!
+    like: clutch 1
+    clip: {fileID: 8300000, guid: 1949b758c6296fc4aab4f7bb0fcd4906, type: 3}
+    beats: []
+  - key: clutch.Badger
+    text: What a time to score for 9992 Badger!
+    like: clutch 2
+    clip: {fileID: 8300000, guid: 334132dbbe820a544bc36b5f9cc9359e, type: 3}
+    beats: []
+  - key: clutch.Glacier
+    text: 9993 with a huge shot, late in the match!
+    like: clutch 1
+    clip: {fileID: 8300000, guid: 0df20003a5b8b7d4788d22ce8418ce62, type: 3}
+    beats: []
+  - key: clutch.Glacier
+    text: What a time to score for 9993 Glacier!
+    like: clutch 2
+    clip: {fileID: 8300000, guid: 37e2240964a444d42ac42f4f5fed5215, type: 3}
+    beats: []
+  - key: clutch.Viper
+    text: 9994 with a huge shot, late in the match!
+    like: clutch 1
+    clip: {fileID: 8300000, guid: cb64900f85d414440ac1eb673fb74063, type: 3}
+    beats: []
+  - key: clutch.Viper
+    text: What a time to score for 9994 Viper!
+    like: clutch 2
+    clip: {fileID: 8300000, guid: 76e9ab0c9b972e545b920ccb4837f63a, type: 3}
+    beats: []
+  - key: clutch.Rhino
+    text: 9995 with a huge shot, late in the match!
+    like: clutch 1
+    clip: {fileID: 8300000, guid: 7816e7296daacf74491d9aebe9a219b5, type: 3}
+    beats: []
+  - key: clutch.Rhino
+    text: What a time to score for 9995 Rhino!
+    like: clutch 2
+    clip: {fileID: 8300000, guid: 1bb88f443e5b7a34e93220e045e8fc28, type: 3}
+    beats: []
+  - key: clutch.Ember
+    text: 9996 with a huge shot, late in the match!
+    like: clutch 1
+    clip: {fileID: 8300000, guid: 7b17db52c724e5e40a2967ed53efaa6a, type: 3}
+    beats: []
+  - key: clutch.Ember
+    text: What a time to score for 9996 Ember!
+    like: clutch 2
+    clip: {fileID: 8300000, guid: b4fe0fef64e875e4e838f54fdb0b7052, type: 3}
+    beats: []
+  - key: points 20.Comet
+    text: That makes twenty points for 9991 Comet!
+    like: points 20 1
+    clip: {fileID: 8300000, guid: 2082756ffcd50fa44bf600caec89b8e4, type: 3}
+    beats: []
+  - key: points 20.Comet
+    text: 9991 has put up twenty points already!
+    like: points 20 2
+    clip: {fileID: 8300000, guid: d1155f86138cf34488c9fce5e8448416, type: 3}
+    beats: []
+  - key: points 20.Badger
+    text: That makes twenty points for 9992 Badger!
+    like: points 20 1
+    clip: {fileID: 8300000, guid: 7523b596a547bae4b9a468825722e1b6, type: 3}
+    beats: []
+  - key: points 20.Badger
+    text: 9992 has put up twenty points already!
+    like: points 20 2
+    clip: {fileID: 8300000, guid: f2a6313a51213764ba2bf4957192778b, type: 3}
+    beats: []
+  - key: points 20.Glacier
+    text: That makes twenty points for 9993 Glacier!
+    like: points 20 1
+    clip: {fileID: 8300000, guid: b1eee451f613c91418f18e0663c02c1c, type: 3}
+    beats: []
+  - key: points 20.Glacier
+    text: 9993 has put up twenty points already!
+    like: points 20 2
+    clip: {fileID: 8300000, guid: e8d37914f629a8e469de2c510650ff0b, type: 3}
+    beats: []
+  - key: points 20.Viper
+    text: That makes twenty points for 9994 Viper!
+    like: points 20 1
+    clip: {fileID: 8300000, guid: 881af81b77024004db5a19637a64ac86, type: 3}
+    beats: []
+  - key: points 20.Viper
+    text: 9994 has put up twenty points already!
+    like: points 20 2
+    clip: {fileID: 8300000, guid: 1248a7606bfee2444a6ec7f9dddccd4c, type: 3}
+    beats: []
+  - key: points 20.Rhino
+    text: That makes twenty points for 9995 Rhino!
+    like: points 20 1
+    clip: {fileID: 8300000, guid: 1fa59eae11c0c8f45bcad2a9863cfee9, type: 3}
+    beats: []
+  - key: points 20.Rhino
+    text: 9995 has put up twenty points already!
+    like: points 20 2
+    clip: {fileID: 8300000, guid: 9f332f297ac03a244992ced45b366515, type: 3}
+    beats: []
+  - key: points 20.Ember
+    text: That makes twenty points for 9996 Ember!
+    like: points 20 1
+    clip: {fileID: 8300000, guid: d6df07b11ade6764295d2096afb046cc, type: 3}
+    beats: []
+  - key: points 20.Ember
+    text: 9996 has put up twenty points already!
+    like: points 20 2
+    clip: {fileID: 8300000, guid: f03711472e8550c41babca74c3f11915, type: 3}
+    beats: []
+  - key: points 40.Comet
+    text: Forty points for 9991 Comet! Incredible!
+    like: points 40 1
+    clip: {fileID: 8300000, guid: 986413f01d8a93a478c10d51f9773f19, type: 3}
+    beats: []
+  - key: points 40.Comet
+    text: 9991 has scored forty points in this match!
+    like: points 40 2
+    clip: {fileID: 8300000, guid: c2171660eef6e9c469ca9759b0a40120, type: 3}
+    beats: []
+  - key: points 40.Badger
+    text: Forty points for 9992 Badger! Incredible!
+    like: points 40 1
+    clip: {fileID: 8300000, guid: 795f687f38995914e969dd07a55171de, type: 3}
+    beats: []
+  - key: points 40.Badger
+    text: 9992 has scored forty points in this match!
+    like: points 40 2
+    clip: {fileID: 8300000, guid: 63fce015657fdca489a2d2179b90ac7d, type: 3}
+    beats: []
+  - key: points 40.Glacier
+    text: Forty points for 9993 Glacier! Incredible!
+    like: points 40 1
+    clip: {fileID: 8300000, guid: 75d00bdc8f0d8ca48977c78a8ab93bac, type: 3}
+    beats: []
+  - key: points 40.Glacier
+    text: 9993 has scored forty points in this match!
+    like: points 40 2
+    clip: {fileID: 8300000, guid: 3970d002f2668e34ab06c28e682155c9, type: 3}
+    beats: []
+  - key: points 40.Viper
+    text: Forty points for 9994 Viper! Incredible!
+    like: points 40 1
+    clip: {fileID: 8300000, guid: dd3016665796f044dbe118610796f4f5, type: 3}
+    beats: []
+  - key: points 40.Viper
+    text: 9994 has scored forty points in this match!
+    like: points 40 2
+    clip: {fileID: 8300000, guid: 16f2ede24f18ca9459a9d018ee569e0f, type: 3}
+    beats: []
+  - key: points 40.Rhino
+    text: Forty points for 9995 Rhino! Incredible!
+    like: points 40 1
+    clip: {fileID: 8300000, guid: 7a5a2993617bea94aa379d75738a01a9, type: 3}
+    beats: []
+  - key: points 40.Rhino
+    text: 9995 has scored forty points in this match!
+    like: points 40 2
+    clip: {fileID: 8300000, guid: 571dd4031cb813f40925179670c1cfcf, type: 3}
+    beats: []
+  - key: points 40.Ember
+    text: Forty points for 9996 Ember! Incredible!
+    like: points 40 1
+    clip: {fileID: 8300000, guid: e41198a2ccd8e694a887829cd7eaccc8, type: 3}
+    beats: []
+  - key: points 40.Ember
+    text: 9996 has scored forty points in this match!
+    like: points 40 2
+    clip: {fileID: 8300000, guid: ea01b517e893f2e408e8383a7b95b8e4, type: 3}
+    beats: []
+  - key: streak.Comet
+    text: 9991 cannot miss right now!
+    like: streak 1
+    clip: {fileID: 8300000, guid: 5fc73677190b30941b607f8bc0d4f666, type: 3}
+    beats: []
+  - key: streak.Comet
+    text: Another one from 9991 Comet! What a run!
+    like: streak 2
+    clip: {fileID: 8300000, guid: a8ee42610eebae04f8035d757b37a271, type: 3}
+    beats: []
+  - key: streak.Comet
+    text: 9991 is heating up!
+    like: streak 3
+    clip: {fileID: 8300000, guid: c5dfa861ec459e34387c6443e94e1ca2, type: 3}
+    beats: []
+  - key: streak.Comet
+    text: Somebody has to slow down 9991 Comet!
+    like: streak 4
+    clip: {fileID: 8300000, guid: 40f65b70636e26c4680ab8bf34e6d035, type: 3}
+    beats: []
+  - key: streak.Comet
+    text: Shot after shot, 9991 keeps on scoring!
+    like: streak 5
+    clip: {fileID: 8300000, guid: 5d8be6e1117b09c46bdadb9c5dc3592f, type: 3}
+    beats: []
+  - key: streak.Comet
+    text: 9991 Comet is on fire!
+    like: streak 6
+    clip: {fileID: 8300000, guid: 25954b5a028bcd24295761ed131fc306, type: 3}
+    beats: []
+  - key: streak.Badger
+    text: 9992 cannot miss right now!
+    like: streak 1
+    clip: {fileID: 8300000, guid: 87b6453f816d98643ad46cc2c39f0e81, type: 3}
+    beats: []
+  - key: streak.Badger
+    text: Another one from 9992 Badger! What a run!
+    like: streak 2
+    clip: {fileID: 8300000, guid: 79066a1c7116e7b4b97e4612b8f4184d, type: 3}
+    beats: []
+  - key: streak.Badger
+    text: 9992 is heating up!
+    like: streak 3
+    clip: {fileID: 8300000, guid: accc09b7765c6e94db3b4a7e4c30ab13, type: 3}
+    beats: []
+  - key: streak.Badger
+    text: Somebody has to slow down 9992 Badger!
+    like: streak 4
+    clip: {fileID: 8300000, guid: cde6088a72b661b42ba33704420b50d6, type: 3}
+    beats: []
+  - key: streak.Badger
+    text: Shot after shot, 9992 keeps on scoring!
+    like: streak 5
+    clip: {fileID: 8300000, guid: 0830b9d355ce6334bae244490cff6333, type: 3}
+    beats: []
+  - key: streak.Badger
+    text: 9992 Badger is on fire!
+    like: streak 6
+    clip: {fileID: 8300000, guid: 6c34377cf52d33945921b0a9c4724e65, type: 3}
+    beats: []
+  - key: streak.Glacier
+    text: 9993 cannot miss right now!
+    like: streak 1
+    clip: {fileID: 8300000, guid: 50fa9e6406320994cb8232072517e832, type: 3}
+    beats: []
+  - key: streak.Glacier
+    text: Another one from 9993 Glacier! What a run!
+    like: streak 2
+    clip: {fileID: 8300000, guid: 392100b2e1e39a24eb22403ec32ebcb7, type: 3}
+    beats: []
+  - key: streak.Glacier
+    text: 9993 is heating up!
+    like: streak 3
+    clip: {fileID: 8300000, guid: f3a7cec2ef67349458e8c13eda27fd57, type: 3}
+    beats: []
+  - key: streak.Glacier
+    text: Somebody has to slow down 9993 Glacier!
+    like: streak 4
+    clip: {fileID: 8300000, guid: 162f92bb143aebb43969a249f7e07697, type: 3}
+    beats: []
+  - key: streak.Glacier
+    text: Shot after shot, 9993 keeps on scoring!
+    like: streak 5
+    clip: {fileID: 8300000, guid: 95c30c6c5a30a2643aae36023d243d82, type: 3}
+    beats: []
+  - key: streak.Glacier
+    text: 9993 Glacier is on fire!
+    like: streak 6
+    clip: {fileID: 8300000, guid: 5c281a2647197924083fe8d1cf949a92, type: 3}
+    beats: []
+  - key: streak.Viper
+    text: 9994 cannot miss right now!
+    like: streak 1
+    clip: {fileID: 8300000, guid: 36b294e2c41fc554d81e626d32be9406, type: 3}
+    beats: []
+  - key: streak.Viper
+    text: Another one from 9994 Viper! What a run!
+    like: streak 2
+    clip: {fileID: 8300000, guid: c467f6d1b1c819c41837c7e542ba0214, type: 3}
+    beats: []
+  - key: streak.Viper
+    text: 9994 is heating up!
+    like: streak 3
+    clip: {fileID: 8300000, guid: e3a1038cee2d68b41ae182435d678e92, type: 3}
+    beats: []
+  - key: streak.Viper
+    text: Somebody has to slow down 9994 Viper!
+    like: streak 4
+    clip: {fileID: 8300000, guid: 528c095ca2702cf4aa3a55a674257814, type: 3}
+    beats: []
+  - key: streak.Viper
+    text: Shot after shot, 9994 keeps on scoring!
+    like: streak 5
+    clip: {fileID: 8300000, guid: 3dd028cb7dc20404280bac5e444af5ed, type: 3}
+    beats: []
+  - key: streak.Viper
+    text: 9994 Viper is on fire!
+    like: streak 6
+    clip: {fileID: 8300000, guid: 13432b94e607a1c419cd7a888233cdc8, type: 3}
+    beats: []
+  - key: streak.Rhino
+    text: 9995 cannot miss right now!
+    like: streak 1
+    clip: {fileID: 8300000, guid: 392a9536ae95987478f6779f524385d6, type: 3}
+    beats: []
+  - key: streak.Rhino
+    text: Another one from 9995 Rhino! What a run!
+    like: streak 2
+    clip: {fileID: 8300000, guid: 7e830cd99253eb04ebc33a429043fcf5, type: 3}
+    beats: []
+  - key: streak.Rhino
+    text: 9995 is heating up!
+    like: streak 3
+    clip: {fileID: 8300000, guid: bc51b73d66217664395e255c57efcd53, type: 3}
+    beats: []
+  - key: streak.Rhino
+    text: Somebody has to slow down 9995 Rhino!
+    like: streak 4
+    clip: {fileID: 8300000, guid: 771dbc30c1b48b04898aa6db52027f3f, type: 3}
+    beats: []
+  - key: streak.Rhino
+    text: Shot after shot, 9995 keeps on scoring!
+    like: streak 5
+    clip: {fileID: 8300000, guid: 5bb032bfea3f33142a43a64f06ecd807, type: 3}
+    beats: []
+  - key: streak.Rhino
+    text: 9995 Rhino is on fire!
+    like: streak 6
+    clip: {fileID: 8300000, guid: cb8f5b0106239b14993fbff58eb40df1, type: 3}
+    beats: []
+  - key: streak.Ember
+    text: 9996 cannot miss right now!
+    like: streak 1
+    clip: {fileID: 8300000, guid: a353455b0679e8f45a7e53bce485e1e3, type: 3}
+    beats: []
+  - key: streak.Ember
+    text: Another one from 9996 Ember! What a run!
+    like: streak 2
+    clip: {fileID: 8300000, guid: 11f127dcd383cd44fa7760ee44f527df, type: 3}
+    beats: []
+  - key: streak.Ember
+    text: 9996 is heating up!
+    like: streak 3
+    clip: {fileID: 8300000, guid: a6e3300c69a39ab4dbec5ad2d84694e8, type: 3}
+    beats: []
+  - key: streak.Ember
+    text: Somebody has to slow down 9996 Ember!
+    like: streak 4
+    clip: {fileID: 8300000, guid: e90f70f978ec76b45b1e21e9c026eb0d, type: 3}
+    beats: []
+  - key: streak.Ember
+    text: Shot after shot, 9996 keeps on scoring!
+    like: streak 5
+    clip: {fileID: 8300000, guid: 85ad39e7ebc6e2d458bda4cb93a1932f, type: 3}
+    beats: []
+  - key: streak.Ember
+    text: 9996 Ember is on fire!
+    like: streak 6
+    clip: {fileID: 8300000, guid: f349e2bb284125942baa415a91fd4b14, type: 3}
+    beats: []
+  - key: long.Comet
+    text: 9991, from long range, and it's good!
+    like: long 1
+    clip: {fileID: 8300000, guid: 9e3410a33b30445449bd443837f0b83f, type: 3}
+    beats: []
+  - key: long.Comet
+    text: What a shot from 9991 Comet!
+    like: long 2
+    clip: {fileID: 8300000, guid: cb0fe26240fe79c4db59d549c143f7e9, type: 3}
+    beats: []
+  - key: long.Comet
+    text: 9991 lets it fly from way out, and it drops!
+    like: long 3
+    clip: {fileID: 8300000, guid: a6612a9101b609148a6e967f21da08f5, type: 3}
+    beats: []
+  - key: long.Comet
+    text: From all the way back there, 9991 scores!
+    like: long 4
+    clip: {fileID: 8300000, guid: f1a75c482a49b444bbe6e8bbc30f9b37, type: 3}
+    beats: []
+  - key: long.Comet
+    text: That's a long one, and 9991 makes it look easy!
+    like: long 5
+    clip: {fileID: 8300000, guid: bdc0c858ac51f354ba7050b48adf1051, type: 3}
+    beats: []
+  - key: long.Comet
+    text: From deep, it's 9991 Comet!
+    like: long 6
+    clip: {fileID: 8300000, guid: 4c9a6ac115871384a8bb15eb7c4aa93b, type: 3}
+    beats: []
+  - key: long.Badger
+    text: 9992, from long range, and it's good!
+    like: long 1
+    clip: {fileID: 8300000, guid: 951eca2da23ffd1459e2a238a9ed74b9, type: 3}
+    beats: []
+  - key: long.Badger
+    text: What a shot from 9992 Badger!
+    like: long 2
+    clip: {fileID: 8300000, guid: 0e9767c1e1dd1ac4caa0ba1b4d60b6bd, type: 3}
+    beats: []
+  - key: long.Badger
+    text: 9992 lets it fly from way out, and it drops!
+    like: long 3
+    clip: {fileID: 8300000, guid: 113527f878641df48beca28e615d82a5, type: 3}
+    beats: []
+  - key: long.Badger
+    text: From all the way back there, 9992 scores!
+    like: long 4
+    clip: {fileID: 8300000, guid: 6a28869d7a4cb244ebad7dafa8593f02, type: 3}
+    beats: []
+  - key: long.Badger
+    text: That's a long one, and 9992 makes it look easy!
+    like: long 5
+    clip: {fileID: 8300000, guid: 5a6eb02786de5274fa42433de83121b4, type: 3}
+    beats: []
+  - key: long.Badger
+    text: From deep, it's 9992 Badger!
+    like: long 6
+    clip: {fileID: 8300000, guid: 1ebc318044449c249a67121c3a44dce2, type: 3}
+    beats: []
+  - key: long.Glacier
+    text: 9993, from long range, and it's good!
+    like: long 1
+    clip: {fileID: 8300000, guid: 388b25a9f607936498db45e939548b62, type: 3}
+    beats: []
+  - key: long.Glacier
+    text: What a shot from 9993 Glacier!
+    like: long 2
+    clip: {fileID: 8300000, guid: faa3566fa58ecd247975cfa2a9ba58c9, type: 3}
+    beats: []
+  - key: long.Glacier
+    text: 9993 lets it fly from way out, and it drops!
+    like: long 3
+    clip: {fileID: 8300000, guid: 9213f0613279565489c52fa5312285ef, type: 3}
+    beats: []
+  - key: long.Glacier
+    text: From all the way back there, 9993 scores!
+    like: long 4
+    clip: {fileID: 8300000, guid: 2afb41db3f9edc347b17c8dfd2ca2b29, type: 3}
+    beats: []
+  - key: long.Glacier
+    text: That's a long one, and 9993 makes it look easy!
+    like: long 5
+    clip: {fileID: 8300000, guid: 79c5a4e5e0b48544aa03b7f751ac515b, type: 3}
+    beats: []
+  - key: long.Glacier
+    text: From deep, it's 9993 Glacier!
+    like: long 6
+    clip: {fileID: 8300000, guid: a510f96e96192024fa5f0b93e8582763, type: 3}
+    beats: []
+  - key: long.Viper
+    text: 9994, from long range, and it's good!
+    like: long 1
+    clip: {fileID: 8300000, guid: 29f0221071a007241b2e1ae7dd5f4bb6, type: 3}
+    beats: []
+  - key: long.Viper
+    text: What a shot from 9994 Viper!
+    like: long 2
+    clip: {fileID: 8300000, guid: b41cf1d4250a13e4485c32f3d62453fa, type: 3}
+    beats: []
+  - key: long.Viper
+    text: 9994 lets it fly from way out, and it drops!
+    like: long 3
+    clip: {fileID: 8300000, guid: 1abee48676720f449b5e2189ba3df740, type: 3}
+    beats: []
+  - key: long.Viper
+    text: From all the way back there, 9994 scores!
+    like: long 4
+    clip: {fileID: 8300000, guid: 15d72fb13cf381341a3f71cbf57723e1, type: 3}
+    beats: []
+  - key: long.Viper
+    text: That's a long one, and 9994 makes it look easy!
+    like: long 5
+    clip: {fileID: 8300000, guid: 4f7bf7ac99519e247b36c3d12f95164e, type: 3}
+    beats: []
+  - key: long.Viper
+    text: From deep, it's 9994 Viper!
+    like: long 6
+    clip: {fileID: 8300000, guid: 2af196f9a2d845747b285d1b760adc41, type: 3}
+    beats: []
+  - key: long.Rhino
+    text: 9995, from long range, and it's good!
+    like: long 1
+    clip: {fileID: 8300000, guid: 3a128c0e0ed42ba41956a1aca029a9f9, type: 3}
+    beats: []
+  - key: long.Rhino
+    text: What a shot from 9995 Rhino!
+    like: long 2
+    clip: {fileID: 8300000, guid: 336c189e8e1a38648aebe43b8f3b8443, type: 3}
+    beats: []
+  - key: long.Rhino
+    text: 9995 lets it fly from way out, and it drops!
+    like: long 3
+    clip: {fileID: 8300000, guid: 4bc6b846b928431459655045e3470a56, type: 3}
+    beats: []
+  - key: long.Rhino
+    text: From all the way back there, 9995 scores!
+    like: long 4
+    clip: {fileID: 8300000, guid: 3c1be6a8d2df7364998f89147ab4c6a2, type: 3}
+    beats: []
+  - key: long.Rhino
+    text: That's a long one, and 9995 makes it look easy!
+    like: long 5
+    clip: {fileID: 8300000, guid: 511b507c9b798c446980b1c66f4975a0, type: 3}
+    beats: []
+  - key: long.Rhino
+    text: From deep, it's 9995 Rhino!
+    like: long 6
+    clip: {fileID: 8300000, guid: 5b70b37dcf4aeee408dbe2b52559ff11, type: 3}
+    beats: []
+  - key: long.Ember
+    text: 9996, from long range, and it's good!
+    like: long 1
+    clip: {fileID: 8300000, guid: 96b70cb4c5b0ba345b9b34402fd7be78, type: 3}
+    beats: []
+  - key: long.Ember
+    text: What a shot from 9996 Ember!
+    like: long 2
+    clip: {fileID: 8300000, guid: 96a5a1467d85e5e46acc910dd7e4e1f0, type: 3}
+    beats: []
+  - key: long.Ember
+    text: 9996 lets it fly from way out, and it drops!
+    like: long 3
+    clip: {fileID: 8300000, guid: 24b32dc675fd99749adf210071032ca6, type: 3}
+    beats: []
+  - key: long.Ember
+    text: From all the way back there, 9996 scores!
+    like: long 4
+    clip: {fileID: 8300000, guid: c41be6aac73d2eb49800700fb28ed367, type: 3}
+    beats: []
+  - key: long.Ember
+    text: That's a long one, and 9996 makes it look easy!
+    like: long 5
+    clip: {fileID: 8300000, guid: a498a70e0df666642b1bd9f4856b961d, type: 3}
+    beats: []
+  - key: long.Ember
+    text: From deep, it's 9996 Ember!
+    like: long 6
+    clip: {fileID: 8300000, guid: 6abd41b4810afea41af3bc8eb784ff41, type: 3}
+    beats: []
+  - key: defense.Comet
+    text: 9991, playing strong defense.
+    like: defense 1
+    clip: {fileID: 8300000, guid: 0d4fb50f322606c418542210f3214138, type: 3}
+    beats: []
+  - key: defense.Comet
+    text: Great defense there by 9991 Comet.
+    like: defense 2
+    clip: {fileID: 8300000, guid: 8f8005d0bbb249045b6d4cb29f2eaa46, type: 3}
+    beats: []
+  - key: defense.Badger
+    text: 9992, playing strong defense.
+    like: defense 1
+    clip: {fileID: 8300000, guid: 1242c690ec97a6f479861ce7d8b21052, type: 3}
+    beats: []
+  - key: defense.Badger
+    text: Great defense there by 9992 Badger.
+    like: defense 2
+    clip: {fileID: 8300000, guid: a4d07f8afda67da4d837e8ae961287e4, type: 3}
+    beats: []
+  - key: defense.Glacier
+    text: 9993, playing strong defense.
+    like: defense 1
+    clip: {fileID: 8300000, guid: 0d6d3d17f2df5bd4e81559549e77a4f3, type: 3}
+    beats: []
+  - key: defense.Glacier
+    text: Great defense there by 9993 Glacier.
+    like: defense 2
+    clip: {fileID: 8300000, guid: c9c979bb41e8d9e488ab455a02d13443, type: 3}
+    beats: []
+  - key: defense.Viper
+    text: 9994, playing strong defense.
+    like: defense 1
+    clip: {fileID: 8300000, guid: 8c43d1b795700ef4aab95bd079094869, type: 3}
+    beats: []
+  - key: defense.Viper
+    text: Great defense there by 9994 Viper.
+    like: defense 2
+    clip: {fileID: 8300000, guid: 0ad5b27cb2b21fb4081cebc1d686c019, type: 3}
+    beats: []
+  - key: defense.Rhino
+    text: 9995, playing strong defense.
+    like: defense 1
+    clip: {fileID: 8300000, guid: a83330c0b4553e9458b47b534f83afc0, type: 3}
+    beats: []
+  - key: defense.Rhino
+    text: Great defense there by 9995 Rhino.
+    like: defense 2
+    clip: {fileID: 8300000, guid: 93bfab6c7dc13a14793993bfb8efa862, type: 3}
+    beats: []
+  - key: defense.Ember
+    text: 9996, playing strong defense.
+    like: defense 1
+    clip: {fileID: 8300000, guid: 971e84d2601b51147ba22a10e7f20f98, type: 3}
+    beats: []
+  - key: defense.Ember
+    text: Great defense there by 9996 Ember.
+    like: defense 2
+    clip: {fileID: 8300000, guid: 842bef450a6995b438dd8045b7524d06, type: 3}
+    beats: []
+  - key: lead.Blue
+    text: And blue takes the lead!
+    like: lead 1
+    clip: {fileID: 8300000, guid: 3edf9ba19ca1b1e4884694ec763c86b9, type: 3}
+    beats: []
+  - key: lead.Blue
+    text: The blue alliance moves in front!
+    like: lead 2
+    clip: {fileID: 8300000, guid: 294ff53d136465840a14a2e33f9413e4, type: 3}
+    beats: []
+  - key: lead.Blue
+    text: We have a new leader, and it's blue!
+    like: lead 3
+    clip: {fileID: 8300000, guid: 7a37325dafe91734b9bc8503f6dbb4b8, type: 3}
+    beats: []
+  - key: lead.Blue
+    text: And just like that, blue is in front!
+    like: lead 4
+    clip: {fileID: 8300000, guid: 9baa4a37c378f0e4fbfd12306f0a5403, type: 3}
+    beats: []
+  - key: lead.Blue
+    text: The lead now belongs to blue!
+    like: lead 5
+    clip: {fileID: 8300000, guid: 54a500d8260301848aa096d21af620ad, type: 3}
+    beats: []
+  - key: lead.Blue
+    text: Look who's on top now, it's blue!
+    like: lead 6
+    clip: {fileID: 8300000, guid: 6a0575d56fc74494388f51fc71ff9064, type: 3}
+    beats: []
+  - key: lead.Red
+    text: And red takes the lead!
+    like: lead 1
+    clip: {fileID: 8300000, guid: 7c477005ae717794e96e77152d672654, type: 3}
+    beats: []
+  - key: lead.Red
+    text: The red alliance moves in front!
+    like: lead 2
+    clip: {fileID: 8300000, guid: 0711bb4f467c94b4aac6f69d8f8ae0ef, type: 3}
+    beats: []
+  - key: lead.Red
+    text: We have a new leader, and it's red!
+    like: lead 3
+    clip: {fileID: 8300000, guid: 218824d02668db9498f42b5722e7ba27, type: 3}
+    beats: []
+  - key: lead.Red
+    text: And just like that, red is in front!
+    like: lead 4
+    clip: {fileID: 8300000, guid: 4d9a6ed63913a73498a32cecc66cba62, type: 3}
+    beats: []
+  - key: lead.Red
+    text: The lead now belongs to red!
+    like: lead 5
+    clip: {fileID: 8300000, guid: 091bcb41153303a408115021048c24b1, type: 3}
+    beats: []
+  - key: lead.Red
+    text: Look who's on top now, it's red!
+    like: lead 6
+    clip: {fileID: 8300000, guid: beddfa27551af9448aac0ac678e63ce2, type: 3}
+    beats: []
+  - key: run.Blue
+    text: It's all blue right now!
+    like: run 1
+    clip: {fileID: 8300000, guid: 17870e07948e2f542a3333f3669d610c, type: 3}
+    beats: []
+  - key: run.Blue
+    text: The blue alliance is on a roll!
+    like: run 2
+    clip: {fileID: 8300000, guid: db882aea74875d24ea7c7b745d4254ea, type: 3}
+    beats: []
+  - key: run.Blue
+    text: Blue is piling up the points!
+    like: run 3
+    clip: {fileID: 8300000, guid: 65478fedb006b7d4f87d5d8f3ed37652, type: 3}
+    beats: []
+  - key: run.Blue
+    text: Shot after shot, all of them for blue!
+    like: run 4
+    clip: {fileID: 8300000, guid: 9d5b1329261274f48a46bb5b37ebe36f, type: 3}
+    beats: []
+  - key: run.Red
+    text: It's all red right now!
+    like: run 1
+    clip: {fileID: 8300000, guid: 6383e52eb302f2342b14b81060089c97, type: 3}
+    beats: []
+  - key: run.Red
+    text: The red alliance is on a roll!
+    like: run 2
+    clip: {fileID: 8300000, guid: a4d2d7415df5c024e884fb6bc3564ed8, type: 3}
+    beats: []
+  - key: run.Red
+    text: Red is piling up the points!
+    like: run 3
+    clip: {fileID: 8300000, guid: 784b6f8f04c49ed499ecc59ed1c3e697, type: 3}
+    beats: []
+  - key: run.Red
+    text: Shot after shot, all of them for red!
+    like: run 4
+    clip: {fileID: 8300000, guid: 4937d437e5cbd6c44b52a8b610cd4852, type: 3}
+    beats: []
+  - key: by 10.Blue
+    text: Blue leads by more than ten.
+    like: by 10 1
+    clip: {fileID: 8300000, guid: a8f507148ba59c646afa38a2d87c0970, type: 3}
+    beats: []
+  - key: by 10.Red
+    text: Red leads by more than ten.
+    like: by 10 1
+    clip: {fileID: 8300000, guid: d1535d22f2f51a64ab481066c8385653, type: 3}
+    beats: []
+  - key: by 20.Blue
+    text: Blue is out in front by more than twenty.
+    like: by 20 1
+    clip: {fileID: 8300000, guid: 48c796873709dc54b8b9446f4912d47b, type: 3}
+    beats: []
+  - key: by 20.Red
+    text: Red is out in front by more than twenty.
+    like: by 20 1
+    clip: {fileID: 8300000, guid: 8e1dca45579573d43865546b35e85f70, type: 3}
+    beats: []
+  - key: by 30.Blue
+    text: Blue is up by more than thirty points.
+    like: by 30 1
+    clip: {fileID: 8300000, guid: 68044b00ad047f4408cb2a77672260fe, type: 3}
+    beats: []
+  - key: by 30.Red
+    text: Red is up by more than thirty points.
+    like: by 30 1
+    clip: {fileID: 8300000, guid: 7bf30fe51af1820469cb1dc48edfd927, type: 3}
+    beats: []
+  - key: comeback.Blue
+    text: Don't count them out, blue is closing the gap!
+    like: comeback 1
+    clip: {fileID: 8300000, guid: 741280313460fa943bdcd66d1d45989e, type: 3}
+    beats: []
+  - key: comeback.Blue
+    text: Here comes the blue alliance, this is a game again!
+    like: comeback 2
+    clip: {fileID: 8300000, guid: 51402f13091089e45908e8ef5a86181a, type: 3}
+    beats: []
+  - key: comeback.Blue
+    text: Blue is coming back, one shot at a time!
+    like: comeback 3
+    clip: {fileID: 8300000, guid: ccc82bfb90ea4204498ca0a1bad054bd, type: 3}
+    beats: []
+  - key: comeback.Blue
+    text: The gap is shrinking, and blue can feel it!
+    like: comeback 4
+    clip: {fileID: 8300000, guid: 835b731bb0006a645b0c78ea94ab9e86, type: 3}
+    beats: []
+  - key: comeback.Red
+    text: Don't count them out, red is closing the gap!
+    like: comeback 1
+    clip: {fileID: 8300000, guid: b2eab8a0e745c4d4bb010266b893a973, type: 3}
+    beats: []
+  - key: comeback.Red
+    text: Here comes the red alliance, this is a game again!
+    like: comeback 2
+    clip: {fileID: 8300000, guid: 623a305bae73cc1448253ec56f411019, type: 3}
+    beats: []
+  - key: comeback.Red
+    text: Red is coming back, one shot at a time!
+    like: comeback 3
+    clip: {fileID: 8300000, guid: 752423528f847f14590d811e1f867667, type: 3}
+    beats: []
+  - key: comeback.Red
+    text: The gap is shrinking, and red can feel it!
+    like: comeback 4
+    clip: {fileID: 8300000, guid: 79591ffa3c05d6646b032edd9ae259fb, type: 3}
+    beats: []
+  - key: win.Blue
+    text: That's the match! The blue alliance wins!
+    like: win 1
+    clip: {fileID: 8300000, guid: e0ab7c01cdf991f45942aaa9c23fba94, type: 3}
+    beats: []
+  - key: win.Blue
+    text: Your winner, the blue alliance!
+    like: win 2
+    clip: {fileID: 8300000, guid: 9978affa359d8be458a82db8b041429f, type: 3}
+    beats: []
+  - key: win.Blue
+    text: It's all over, and blue takes it!
+    like: win 3
+    clip: {fileID: 8300000, guid: bcf9307ca3940444f904f08c265d1bfe, type: 3}
+    beats: []
+  - key: win.Red
+    text: That's the match! The red alliance wins!
+    like: win 1
+    clip: {fileID: 8300000, guid: 6262c4604dbc70146a5c23623c878d51, type: 3}
+    beats: []
+  - key: win.Red
+    text: Your winner, the red alliance!
+    like: win 2
+    clip: {fileID: 8300000, guid: 2bf8cb2b93945214da0b7d14abd10b36, type: 3}
+    beats: []
+  - key: win.Red
+    text: It's all over, and red takes it!
+    like: win 3
+    clip: {fileID: 8300000, guid: 364aaedf994ee544e81a02fee2fb998a, type: 3}
+    beats: []
+  - key: win close.Blue
+    text: What a finish! Blue wins it by the smallest of margins!
+    like: win close 1
+    clip: {fileID: 8300000, guid: 9cd447f2007a1f34684445ec297276d1, type: 3}
+    beats: []
+  - key: win close.Blue
+    text: You could not ask for a closer match! Blue survives!
+    like: win close 2
+    clip: {fileID: 8300000, guid: a59d6e1d1ae439d4cbb7167a82b0b113, type: 3}
+    beats: []
+  - key: win close.Red
+    text: What a finish! Red wins it by the smallest of margins!
+    like: win close 1
+    clip: {fileID: 8300000, guid: 78705a1174977b74c9fb2f2226e12c34, type: 3}
+    beats: []
+  - key: win close.Red
+    text: You could not ask for a closer match! Red survives!
+    like: win close 2
+    clip: {fileID: 8300000, guid: a854056544a6f62408af79962fd9414b, type: 3}
+    beats: []
+  - key: win big.Blue
+    text: A dominant performance! Blue wins going away!
+    like: win big 1
+    clip: {fileID: 8300000, guid: 750b6dc6efaa66d42b9d8cb6fc995adc, type: 3}
+    beats: []
+  - key: win big.Blue
+    text: No doubt about this one, blue takes it in style!
+    like: win big 2
+    clip: {fileID: 8300000, guid: cee3e17ae258dcf4287775c7bd79f247, type: 3}
+    beats: []
+  - key: win big.Red
+    text: A dominant performance! Red wins going away!
+    like: win big 1
+    clip: {fileID: 8300000, guid: bc75cb0d1c9d8a545a8cc6b84a7b6c91, type: 3}
+    beats: []
+  - key: win big.Red
+    text: No doubt about this one, red takes it in style!
+    like: win big 2
+    clip: {fileID: 8300000, guid: e728fe827b8cdf64d82ff148e5d09dab, type: 3}
+    beats: []
+  - key: welcome
+    text: Ladies and gentlemen, it is time for another match!
+    like: welcome 3
+    clip: {fileID: 8300000, guid: adb93f03a9865d440971b34f9fcba857, type: 3}
+    beats: []
+  - key: welcome duel
+    text: One on one, robot against robot. There is nowhere to hide!
+    like: welcome duel 1
+    clip: {fileID: 8300000, guid: 5a6228725ac6fff46a7ac4ca2aba2d39, type: 3}
+    beats: []
+  - key: welcome duel
+    text: It's a head to head showdown on the big field!
+    like: welcome duel 2
+    clip: {fileID: 8300000, guid: 49746e5b8af014646a1f7ccc53354245, type: 3}
+    beats: []
+  - key: welcome solo
+    text: The field is all yours. Let's see how many you can score!
+    like: welcome solo 1
+    clip: {fileID: 8300000, guid: 44f8a3a87b441c64e815db935291488e, type: 3}
+    beats: []
+  - key: ready
+    text: Drivers, get ready!
+    like: ready 1
+    clip: {fileID: 8300000, guid: d4dd2af5c92982d45870933d667b52f2, type: 3}
+    beats: []
+  - key: ready
+    text: Robots are set, and drivers, get your hands on the controls!
+    like: ready 2
+    clip: {fileID: 8300000, guid: 33f2358e3785a5a46b38121e9eda03dc, type: 3}
+    beats: []
+  - key: countdown
+    text: Three! Two! One! Go!
+    like: countdown 1
+    clip: {fileID: 8300000, guid: 860eecebc48251b4eac90b4ee1ebf258, type: 3}
+    beats:
+    - 0.03
+    - 0.88
+    - 1.73
+    - 2.58
+  - key: tied
+    text: We are all tied up!
+    like: tied 1
+    clip: {fileID: 8300000, guid: da3a25a534b3c9f4e92242b966488a25, type: 3}
+    beats: []
+  - key: tied
+    text: It's a tie game, folks!
+    like: tied 2
+    clip: {fileID: 8300000, guid: f6f370efe7550094189722f43c73c744, type: 3}
+    beats: []
+  - key: tied
+    text: Dead even, you couldn't draw it up any better!
+    like: tied 3
+    clip: {fileID: 8300000, guid: 81b8186b8ad7a794eb4f9b9423c97588, type: 3}
+    beats: []
+  - key: tied
+    text: The scores are level! What a match!
+    like: tied 4
+    clip: {fileID: 8300000, guid: 1864f64893ee1be41bc4d03e4a59d525, type: 3}
+    beats: []
+  - key: tied
+    text: All square, with everything to play for!
+    like: tied 5
+    clip: {fileID: 8300000, guid: 9b1454878d8b078419c160909c76cd3e, type: 3}
+    beats: []
+  - key: minute
+    text: One minute left on the clock!
+    like: minute 1
+    clip: {fileID: 8300000, guid: 65316db98c8ce0d4ab43eb625ac3a8b5, type: 3}
+    beats: []
+  - key: minute
+    text: We're down to the final sixty seconds!
+    like: minute 2
+    clip: {fileID: 8300000, guid: 533a0de911fa3094896386671aeb9326, type: 3}
+    beats: []
+  - key: endgame
+    text: Thirty seconds left! It's time to climb!
+    like: endgame 1
+    clip: {fileID: 8300000, guid: 753d224b609a0af449775804a151770c, type: 3}
+    beats: []
+  - key: ten
+    text: Ten seconds to go!
+    like: ten 1
+    clip: {fileID: 8300000, guid: d16137da56e558e4b914813ff810269f, type: 3}
+    beats: []
+  - key: ten
+    text: Just ten seconds left, it's now or never!
+    like: ten 2
+    clip: {fileID: 8300000, guid: 1991d28dfb4864a4892ba7c78a23bcf9, type: 3}
+    beats: []
+  - key: tie
+    text: It's a tie! Nobody wants to lose this one!
+    like: tie 1
+    clip: {fileID: 8300000, guid: e059bf9f1ec30aa41b6ff9bdf9b296a8, type: 3}
+    beats: []
+  - key: tie
+    text: After all of that, we finish dead even!
+    like: tie 2
+    clip: {fileID: 8300000, guid: 07868265e7767d8478054990237be101, type: 3}
+    beats: []
+  - key: solo end
+    text: And that's time! Let's take a look at your score!
+    like: solo end 1
+    clip: {fileID: 8300000, guid: 76c76ad89290d9b45ab418bd96162e96, type: 3}
+    beats: []
+  - key: solo end
+    text: There's the buzzer. Nice driving out there!
+    like: solo end 2
+    clip: {fileID: 8300000, guid: afcbead8dc134d745ab2c6290bfb4294, type: 3}
+    beats: []
+  - key: chatter
+    text: Every trip across the field costs time, and time is points.
+    like: chatter 3
+    clip: {fileID: 8300000, guid: f99a0731a96991e4bb999a44267cd881, type: 3}
+    beats: []
+  - key: chatter
+    text: Listen to this crowd, they are loving it!
+    like: chatter 5
+    clip: {fileID: 8300000, guid: dcf37d6993ce5164fbb03fa6b761a050, type: 3}
+    beats: []
+  - key: chatter
+    text: A lot of traffic in the middle of the field right now.
+    like: chatter 7
+    clip: {fileID: 8300000, guid: 676014b2a7f5d1f4db130c65dfbe2057, type: 3}
+    beats: []
+  - key: chatter
+    text: The driving out here today has been something special.
+    like: chatter 9
+    clip: {fileID: 8300000, guid: 418d6f420f835c84aa17cdbc18704367, type: 3}
+    beats: []
+  - key: chatter
+    text: Good teams score. Great teams know when to stop scoring and climb.
+    like: chatter 10
+    clip: {fileID: 8300000, guid: 3e2d8f31f7ef5eb4a9bf50efa1bc30a1, type: 3}
+    beats: []
+  - key: chatter
+    text: Keep an eye on the clock, this match is moving fast.
+    like: chatter 11
+    clip: {fileID: 8300000, guid: 13c397b30a4fbc240ad1413ff9e8525d, type: 3}
+    beats: []
+  - key: chatter
+    text: You can hear those motors working hard down there.
+    like: chatter 12
+    clip: {fileID: 8300000, guid: 1bf511138af5641428da24de6b3ce9c9, type: 3}
+    beats: []
+  - key: chatter close
+    text: This match could go either way.
+    like: chatter close 1
+    clip: {fileID: 8300000, guid: 8e14d7d823eb8aa4a80e82f24a58e010, type: 3}
+    beats: []
+  - key: chatter close
+    text: Nobody is running away with this one.
+    like: chatter close 2
+    clip: {fileID: 8300000, guid: 2cf465f155df31b42a55e51a3b2bbd94, type: 3}
+    beats: []
+  - key: chatter close
+    text: Just a couple of shots between these two alliances!
+    like: chatter close 3
+    clip: {fileID: 8300000, guid: d0faad6a4162be84d919b9d537e7f73e, type: 3}
+    beats: []

@@ -17,7 +17,8 @@ namespace FrcRl.EditorTools
         public static Material Carpet, Aluminum, Punched, Truss, Powder, Steel, Plate, Clear, Smoked, White, Black, Blue, Red, Yellow, Orange, Green, Rubber, Tread,
             BlueTape, RedTape, WhiteTape, BlackTape, BlueCloth, RedCloth, Drape, Floor, Seat, BlueCargo, RedCargo, Board,
             BlueGlow, RedGlow, WhiteGlow, GreenGlow, AmberGlow, Lens, Ribbon, BlueRibbon, RedRibbon, Screen, Goal,
-            Spark, BlueTrail, RedTrail, BlueConfetti, RedConfetti, WhiteConfetti;
+            Spark, BlueTrail, RedTrail, BlueConfetti, RedConfetti, WhiteConfetti,
+            Foam, Dark, Lamp, CrescendoRibbon, CrescendoBlueRibbon, CrescendoRedRibbon, CrescendoBanner;
         public static Material[] Numbers, Banners;
 
         // ---- Graphics settings ----
@@ -171,6 +172,16 @@ namespace FrcRl.EditorTools
                 Banners[i] = Lit($"Banner {i + 1}", Color.white, null, 1f, 0f, 0.25f);
                 Banners[i].SetTexture("_BaseColorMap", Texture($"Banner {i + 1}.png"));
             }
+
+            // For Crescendo.
+            Foam = Lit("Note foam", c(1f, 0.27f, 0.015f), "Rubber", 5f, 0.05f, 0.35f, normal: 0.6f);
+            Dark = Lit("Inside of a speaker", c(0.012f, 0.012f, 0.014f), null, 1f, 0f, 0.1f);
+            Lamp = Glow("Speaker light", c(1f, 1f, 1f), 20f); // its color comes from SpeakerLights
+            CrescendoRibbon = Picture("Crescendo ribbon board", "Ribbon Crescendo.png", c(0.75f, 0.88f, 1f), 700f);
+            CrescendoBlueRibbon = Picture("Crescendo blue ribbon board", "Ribbon Crescendo.png", c(0.12f, 0.35f, 1f), 2200f);
+            CrescendoRedRibbon = Picture("Crescendo red ribbon board", "Ribbon Crescendo.png", c(1f, 0.10f, 0.10f), 1800f);
+            CrescendoBanner = Lit("Crescendo banner", Color.white, null, 1f, 0f, 0.25f);
+            CrescendoBanner.SetTexture("_BaseColorMap", Texture("Banner Crescendo.png"));
         }
 
         static Texture2D Texture(string file) => AssetDatabase.LoadAssetAtPath<Texture2D>(Art + file);

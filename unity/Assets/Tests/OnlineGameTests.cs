@@ -56,6 +56,7 @@ namespace FrcRl.Tests
             keys = InputSystem.AddDevice<Keyboard>();
             keys.MakeCurrent();
             PlayOptions.Remember = false;
+            PlayOptions.Game = Game.RapidReact;
             PlayOptions.Name = "";
             PlayOptions.Internet = false;
             PlayOptions.TeammateDefends = PlayOptions.OpponentDefends = false;
@@ -81,6 +82,7 @@ namespace FrcRl.Tests
             Time.timeScale = 1f;
             PlayOptions.Remember = true;
             PlayOptions.Name = "";
+            PlayOptions.Game = Game.RapidReact;
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Generated/Play.unity", new LoadSceneParameters(LoadSceneMode.Single));
             Assert.That(Physics.simulationMode, Is.EqualTo(SimulationMode.FixedUpdate));
         }
@@ -142,7 +144,7 @@ namespace FrcRl.Tests
         [UnityTest, Timeout(300000)]
         public IEnumerator HostingThroughTheMenus()
         {
-            yield return Pick(2);
+            yield return Pick(3);
             Assert.That(game.Menu.Title, Is.EqualTo("ONLINE"));
             Assert.That(PlayOptions.Name, Does.StartWith("Player "));
             yield return Write(2, "W<asd> qe"); // these keys move the menu when nobody is writing
@@ -204,24 +206,24 @@ namespace FrcRl.Tests
         [UnityTest, Timeout(300000)]
         public IEnumerator ACustomMatchThroughTheMenus()
         {
-            yield return Pick(2);
+            yield return Pick(3);
             yield return Pick(0);
             yield return Until(() => game.Menu.Title == "LOBBY", "the lobby");
             int usual = game.Menu.Rows;
-            yield return Pick(2);
+            yield return Pick(3);
             Assert.That(game.Session.Setup.Size, Is.EqualTo("2v1"));
             Assert.That(game.Menu.Rows, Is.EqualTo(usual + 2), "rows for the two sizes");
-            Assert.That(game.Menu.Selected, Is.EqualTo(2), "still on the same row");
-            yield return Pick(3);
-            Assert.That(game.Session.Setup.Size, Is.EqualTo("3v1"));
+            Assert.That(game.Menu.Selected, Is.EqualTo(3), "still on the same row");
             yield return Pick(4);
+            Assert.That(game.Session.Setup.Size, Is.EqualTo("3v1"));
+            yield return Pick(5);
             Assert.That(game.Session.Setup.Size, Is.EqualTo("3v2"));
-            yield return Pick(2);
+            yield return Pick(3);
             Assert.That(game.Session.Setup.Size, Is.EqualTo("1v1"));
             Assert.That(game.Menu.Rows, Is.EqualTo(usual));
-            yield return Pick(2);
+            yield return Pick(3);
             Assert.That(game.Session.Setup.Size, Is.EqualTo("3v3"));
-            yield return Pick(2);
+            yield return Pick(3);
             yield return Pick(0);
             yield return Until(() => game != null && game.Stage == GameStage.Intro && game.Hosting != null, "the match loading");
             for (int i = 0; i < 100 && game.Stage != GameStage.Playing; i++) yield return Press(GamepadButton.South);
@@ -237,12 +239,62 @@ namespace FrcRl.Tests
             Assert.That(game.Menu.Rows, Is.EqualTo(usual + 2), "the sizes can still be changed");
         }
 
+        /// <summary>The host picks Crescendo. Everyone's lobby moves to the other scene, and the match is that game.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator CrescendoFromTheLobby()
+        {
+            yield return Pick(3);
+            yield return Pick(0);
+            yield return Until(() => game.Menu.Title == "LOBBY", "the lobby");
+            PlayGame old = game;
+            string code = game.Session.Code;
+            yield return Pick(2);
+            yield return Until(() => old == null && game != null && game.Menu != null && game.Menu.Title == "LOBBY", "the lobby of the other game");
+            Assert.That(game.Session.Code, Is.EqualTo(code));
+            Assert.That(game.Session.Setup.game, Is.EqualTo(Game.Crescendo));
+            Assert.That(game.Menu.Selected, Is.EqualTo(2), "still on the same row");
+            yield return Pick(0);
+            yield return Until(() => game != null && game.Stage == GameStage.Intro && game.Hosting != null, "the match loading");
+            Field field = game.Hosting.GetComponent<Field>();
+            Assert.That(field.Game, Is.EqualTo(Game.Crescendo));
+            for (int i = 0; i < 100 && game.Stage != GameStage.Playing; i++) yield return Press(GamepadButton.South);
+            yield return Until(() => game.Stage == GameStage.Playing, "the start");
+            Assert.That(field.Robots.Count(r => r.Driver.enabled), Is.EqualTo(5), "scripts drive the rest");
+            yield return Seconds(15f);
+            Assert.That(field.Match.CargoPoints(Alliance.Blue) + field.Match.CargoPoints(Alliance.Red), Is.GreaterThan(0));
+        }
+
+        /// <summary>A guest's game may be set to the other one. It goes where the host is, also when the host changes it.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator GuestsFollowTheHostToTheOtherGame()
+        {
+            TransportLink link = TransportLink.Host(0);
+            other = pump.session = new Session(link, true, "Captain", Application.version);
+            other.Change(new Setup { game = Game.Crescendo });
+            yield return Pick(3);
+            yield return Pick(1);
+            yield return Write(0, $"127.0.0.1:{link.Port}");
+            yield return Pick(1);
+            IEnumerator Lobby(string title, string what) => Until(() => game != null && game.Menu != null && game.Menu.Title == "LOBBY" && game.Session != null && game.Session.Players.Count == 2 && SceneManager.GetActiveScene().name == title, what);
+            yield return Lobby("Crescendo Play", "getting into the Crescendo lobby");
+            yield return Seconds(1f);
+            other.Change(new Setup { game = Game.RapidReact });
+            yield return Lobby("Play", "following the host to Rapid React");
+            yield return Seconds(1f);
+            other.Change(new Setup { game = Game.Crescendo });
+            other.StartMatch(); // at once, while the guest is still changing scenes
+            yield return Until(() => game != null && game.Following != null, "the match loading");
+            Assert.That(game.Following.GetComponent<Field>().Game, Is.EqualTo(Game.Crescendo));
+            other.Leave();
+            yield return Until(() => game != null && game.Session == null && game.Stage == GameStage.Menu && game.Menu.Title == "ONLINE", "hearing that the host left");
+        }
+
         [UnityTest, Timeout(300000)]
         public IEnumerator JoiningThroughTheMenus()
         {
             TransportLink link = TransportLink.Host(0);
             other = pump.session = new Session(link, true, "Captain", Application.version);
-            yield return Pick(2);
+            yield return Pick(3);
             yield return Pick(1);
             Assert.That(game.Menu.Title, Is.EqualTo("JOIN"));
             yield return Write(0, $"127.0.0.1:{link.Port}");
@@ -298,7 +350,7 @@ namespace FrcRl.Tests
         [UnityTest]
         public IEnumerator WrongCodesAreExplained()
         {
-            yield return Pick(2);
+            yield return Pick(3);
             foreach (string code in new[] { "", "12", "127.0.0.1:1" })
             {
                 yield return Pick(1);

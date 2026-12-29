@@ -1,7 +1,7 @@
 """Records the announcer with Chatterbox (MIT license, https://github.com/resemble-ai/chatterbox), using its
 built-in voice, not a copy of anyone's.
 
-    python record.py <folder for raw takes> [--takes 2] [--only score,win]
+    python record.py <folder for raw takes> [--takes 2] [--only score,win] [--game crescendo]
 
 Saves several takes of each line as WAV files. check.ps1 listens to them, then finish.py picks the best.
 Takes that already exist are kept, so it can be stopped and started again.
@@ -26,10 +26,11 @@ p.add_argument("--takes", type=int, default=2)
 p.add_argument("--only", default="")
 p.add_argument("--list", type=pathlib.Path, help="file with line ids to record, one per row")
 p.add_argument("--first", type=int, default=1, help="number of the first take")
+p.add_argument("--game", default="rapid react")
 a = p.parse_args()
 a.folder.mkdir(parents=True, exist_ok=True)
 
-lines = all_lines()
+lines = all_lines(a.game)
 if a.only:
     lines = [l for l in lines if l[1].split(".")[0] in a.only.split(",")]
 if a.list:

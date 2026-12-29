@@ -383,7 +383,7 @@ namespace FrcRl.Online
             Cargo ball = h.ball < field.Cargo.Count ? field.Cargo[h.ball] : null;
             switch (h.what)
             {
-                case Happening.What.Scored: if (ball) field.RepeatScore(ball, (Goal)h.points); break;
+                case Happening.What.Scored: if (ball) field.RepeatScore(ball, (Goal)h.other, (Alliance)h.robot, h.points); break;
                 case Happening.What.Foul: field.Match.RepeatFoul((Alliance)h.robot, h.points, h.words); break;
                 case Happening.What.Hit: if (robot) HitHeard?.Invoke(robot, Machine(h.other), h.at, h.strength); break;
                 default: if (robot && ball) robot.Repeat((Robot.Moment)h.what, ball); break;

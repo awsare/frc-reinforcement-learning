@@ -305,7 +305,7 @@ namespace FrcRl
                 if (c.ReleasedBy == this && Time.fixedTime - c.ReleasedAt < RegrabDelay) continue;
                 Vector3 p = toLocal * (c.Body.position - body.position);
                 if (p.y > IntakeMaxBallHeight || Mathf.Abs(p.x) > spec.intakeWidth * 0.5f) continue;
-                if (p.z < front - 0.05f || p.z > front + spec.intakeReach) continue;
+                if (p.z < front - spec.intakeDepth || p.z > front + spec.intakeReach) continue;
                 Load(c);
                 nextIntake = Time.fixedTime + spec.intakeInterval;
                 PickedUp?.Invoke(this, c);
@@ -317,9 +317,18 @@ namespace FrcRl
         public bool Load(Cargo ball)
         {
             if (held.Count >= spec.capacity) return false;
+            if (ball.IsAnyones) ball.SetAlliance(alliance);
             ball.Store(slots[held.Count]);
             held.Add(ball);
             return true;
+        }
+
+        /// <summary>Takes a ball that was handed to the robot, as if it had picked it up.</summary>
+        public void Receive(Cargo ball)
+        {
+            if (!Load(ball)) return;
+            nextIntake = Time.fixedTime + spec.intakeInterval;
+            PickedUp?.Invoke(this, ball);
         }
 
         // ---- Shooter ----
@@ -327,17 +336,19 @@ namespace FrcRl
         void TryRelease(ShooterAction action)
         {
             if (held.Count == 0 || !ShooterReady) return;
+            float radius = held[0].Radius;
             Vector3 position, velocity;
             if (action == ShooterAction.Eject)
             {
-                position = body.position + body.rotation * new Vector3(0f, 0.16f, spec.HalfWidthWithBumpers + FieldSpec.CargoRadius + 0.02f);
-                if (Physics.CheckSphere(position, FieldSpec.CargoRadius * 0.9f)) return; // no room in front
+                position = body.position + body.rotation * new Vector3(0f, held[0] is Note ? radius : 0.16f, spec.HalfWidthWithBumpers + radius + 0.02f);
+                if (Physics.CheckSphere(position, radius * 0.9f)) return; // no room in front
                 velocity = body.linearVelocity + body.rotation * Vector3.forward * spec.ejectSpeed;
             }
             else
             {
-                position = body.position + Vector3.up * spec.muzzleHeight;
-                velocity = LaunchVelocity(position, action == ShooterAction.ShootUpper ? Goal.Upper : Goal.Lower);
+                Goal goal = action == ShooterAction.ShootUpper ? Goal.Upper : Goal.Lower;
+                position = Muzzle(goal);
+                velocity = LaunchVelocity(position, goal);
             }
 
             Cargo ball = held[0];
@@ -346,6 +357,13 @@ namespace FrcRl
             ball.Release(position, velocity, this);
             nextShot = Time.fixedTime + spec.shotInterval;
             (action == ShooterAction.Eject ? Ejected : Shot)?.Invoke(this, ball);
+        }
+
+        /// <summary>Where a shot leaves the robot.</summary>
+        Vector3 Muzzle(Goal goal)
+        {
+            if (goal == Goal.Lower && field.Game == Game.Crescendo) return body.position + Vector3.up * spec.tossHeight + body.rotation * Vector3.forward * spec.muzzleForward;
+            return body.position + Vector3.up * spec.muzzleHeight + body.rotation * Vector3.forward * spec.muzzleForward;
         }
 
         /// <summary>
@@ -364,40 +382,31 @@ namespace FrcRl
             float robotSpeed = robotVelocity.magnitude;
             float yaw = field.Gaussian() * (spec.yawError + spec.yawErrorPerSpeed * robotSpeed);
             float scale = 1f + field.Gaussian() * (spec.speedError + spec.speedErrorPerSpeed * robotSpeed);
+            if (spec.pitchError > 0f) shot = Quaternion.AngleAxis(field.Gaussian() * spec.pitchError, body.rotation * Vector3.right) * shot;
             return robotVelocity + Quaternion.AngleAxis(yaw, Vector3.up) * shot * scale;
         }
 
         /// <summary>Seconds in the air for a shot at a goal, with the horizontal distance and upward launch speed.</summary>
-        float FlightTime(Vector3 muzzle, Goal goal, out float distance, out float up)
-        {
-            Vector3 toHub = field.Hub.transform.position - muzzle;
-            distance = new Vector2(toHub.x, toHub.z).magnitude;
-            float rim = goal == Goal.Upper ? FieldSpec.UpperRimHeight : FieldSpec.LowerRimHeight;
-            float rise = goal == Goal.Upper ? 0.35f + 0.12f * distance : 0.25f + 0.03f * distance;
-            float start = muzzle.y - field.transform.position.y;
-            float apex = Mathf.Max(rim, start) + rise;
-            float g = -Physics.gravity.y;
-            up = Mathf.Sqrt(2f * g * (apex - start));
-            return up / g + Mathf.Sqrt(2f * (apex - rim) / g);
-        }
+        float FlightTime(Vector3 muzzle, Goal goal, out float distance, out float up) =>
+            field.Goals.Flight(muzzle, goal, alliance, spec, out distance, out up);
 
         /// <summary>How far from the middle of a goal a shot would come down right now, in metres, if it left the shooter perfectly.</summary>
         public float ExpectedMiss(Goal goal)
         {
-            Vector3 muzzle = body.position + Vector3.up * spec.muzzleHeight, velocity = body.linearVelocity, forward = body.rotation * Vector3.forward;
+            Vector3 muzzle = Muzzle(goal), velocity = body.linearVelocity, forward = body.rotation * Vector3.forward;
             float time = FlightTime(muzzle, goal, out float distance, out _);
             velocity += forward * (distance / time - Vector3.Dot(velocity, forward));
-            Vector3 miss = muzzle + velocity * time - field.Hub.transform.position;
+            Vector3 miss = muzzle + velocity * time - field.Goals.Target(goal, alliance);
             return new Vector2(miss.x, miss.z).magnitude;
         }
 
         /// <summary>Which way to face to hit a goal from here, leading the shot if the robot is moving.</summary>
         public Vector3 AimDirection(Goal goal)
         {
-            Vector3 toHub = field.Hub.transform.position - body.position;
-            toHub.y = 0f;
-            float time = FlightTime(body.position + Vector3.up * spec.muzzleHeight, goal, out _, out _);
-            Vector3 shot = toHub / time - body.linearVelocity;
+            Vector3 toGoal = field.Goals.AimPoint(goal, alliance) - body.position;
+            toGoal.y = 0f;
+            float time = FlightTime(Muzzle(goal), goal, out _, out _);
+            Vector3 shot = toGoal / time - body.linearVelocity;
             shot.y = 0f;
             return shot;
         }

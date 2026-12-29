@@ -20,7 +20,7 @@ namespace FrcRl.EditorTools
         [Serializable] class Entry { public string file, key, text, like; public float[] beats; }
 
         static PanelSettings screenPanel, overlayPanel;
-        static AnnouncerLines announcerLines;
+        static AnnouncerLines announcerLines, crescendoLines;
 
         /// <summary>Makes the shared files the show needs. Runs once per build, after the materials.</summary>
         public static void MakeAssets()
@@ -47,15 +47,33 @@ namespace FrcRl.EditorTools
             overlayPanel.sortingOrder = 10;
             AssetDatabase.CreateAsset(overlayPanel, Ui + "/Overlay panel.asset");
 
-            announcerLines = ScriptableObject.CreateInstance<AnnouncerLines>();
-            if (File.Exists(Voice + "lines.json"))
-                announcerLines.Fill(JsonUtility.FromJson<Script>(File.ReadAllText(Voice + "lines.json")).lines.Select(l => new AnnouncerLines.Line
-                {
-                    key = l.key, text = l.text, like = l.like, beats = l.beats,
-                    clip = AssetDatabase.LoadAssetAtPath<AudioClip>(Voice + l.file + ".ogg"),
-                }).ToArray());
-            AssetDatabase.CreateAsset(announcerLines, Ui + "/Announcer lines.asset");
-            Debug.Log($"ShowBuilder: {announcerLines.Count} announcer lines, {announcerLines.All.Count(l => l.clip == null)} without sound");
+            AnnouncerLines.Line[] lines = Recorded(Voice);
+            announcerLines = MakeLines("Announcer lines", lines);
+            crescendoLines = MakeLines("Crescendo announcer lines", Recorded(Voice + "Crescendo/").Concat(lines.Where(FitsCrescendo)).ToArray());
+        }
+
+        static AnnouncerLines.Line[] Recorded(string folder) => !File.Exists(folder + "lines.json") ? new AnnouncerLines.Line[0]
+            : JsonUtility.FromJson<Script>(File.ReadAllText(folder + "lines.json")).lines.Select(l => new AnnouncerLines.Line
+            {
+                key = l.key, text = l.text, like = l.like, beats = l.beats,
+                clip = AssetDatabase.LoadAssetAtPath<AudioClip>(folder + l.file + ".ogg"),
+            }).ToArray();
+
+        static AnnouncerLines MakeLines(string name, AnnouncerLines.Line[] lines)
+        {
+            var asset = ScriptableObject.CreateInstance<AnnouncerLines>();
+            asset.Fill(lines);
+            AssetDatabase.CreateAsset(asset, $"{Ui}/{name}.asset");
+            Debug.Log($"ShowBuilder: {asset.Count} {name.ToLower()}, {asset.All.Count(l => l.clip == null)} without sound");
+            return asset;
+        }
+
+        /// <summary>Most of what was recorded for Rapid React is true of any match. These kinds and words are not.</summary>
+        static bool FitsCrescendo(AnnouncerLines.Line line)
+        {
+            string[] kinds = { "lower", "double", "climb", "foul points", "hangar foul" };
+            string[] words = { "rapid react", "hub", "hangar", "rung", "cargo", "ball", "hang now", "two at a time", "launch" };
+            return !kinds.Contains(line.key.Split('.')[0]) && !words.Any(w => line.text.ToLowerInvariant().Contains(w));
         }
 
         public static PanelSettings OverlayPanel => overlayPanel;
@@ -78,7 +96,7 @@ namespace FrcRl.EditorTools
             var effects = Child<Effects>(root, "Effects");
             effects.Configure(Look.Spark, Look.BlueTrail, Look.RedTrail, Look.BlueConfetti, Look.RedConfetti, Look.WhiteConfetti);
 
-            Child<Announcer>(root, "Announcer").Configure(field, announcerLines, booth);
+            Child<Announcer>(root, "Announcer").Configure(field, field.Game == Game.Crescendo ? crescendoLines : announcerLines, booth);
 
             Renderer[] Ring(string name) => field.GetComponentsInChildren<Transform>().Where(t => t.name == name).SelectMany(t => t.GetComponentsInChildren<Renderer>()).Distinct().ToArray();
             var director = root.AddComponent<ShowDirector>();

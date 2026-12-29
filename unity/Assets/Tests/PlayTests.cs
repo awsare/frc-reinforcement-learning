@@ -31,6 +31,7 @@ namespace FrcRl.Tests
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             pad = InputSystem.AddDevice<Gamepad>();
             PlayOptions.Remember = false;
+            PlayOptions.Game = Game.RapidReact;
             PlayOptions.Side = Alliance.Blue;
             PlayOptions.View = PlayView.Chase;
             PlayOptions.Talk = Talk.KeyMoments;
@@ -50,6 +51,7 @@ namespace FrcRl.Tests
             Time.timeScale = 1f;
             AudioListener.pause = false;
             PlayOptions.Remember = true;
+            PlayOptions.Game = Game.RapidReact;
         }
 
         IEnumerator Find()
@@ -87,7 +89,7 @@ namespace FrcRl.Tests
         IEnumerator StartMatch(int row)
         {
             for (int i = 0; i < row; i++) yield return Press(GamepadButton.DpadDown);
-            Assert.That(game.Menu.Selected, Is.EqualTo(row));
+            Assert.That(game.Menu.Selected, Is.EqualTo(1 + row), "the menu starts below the choice of game");
             yield return Press(GamepadButton.South);
             yield return Press(GamepadButton.South);
             yield return Reach(GameStage.Intro, true);
@@ -107,6 +109,75 @@ namespace FrcRl.Tests
                 if (game.Menu != null && game.Stage == stage) yield break;
             }
             Assert.Fail($"never reached {stage}");
+        }
+
+        /// <summary>Picks the other game in the main menu, which loads its scene.</summary>
+        IEnumerator ChangeGame(string title)
+        {
+            yield return Press(GamepadButton.DpadUp);
+            yield return Press(GamepadButton.DpadRight);
+            yield return Reach(GameStage.Menu, true);
+            Assert.That(game.Menu.Title, Is.EqualTo(title));
+            Assert.That(game.Menu.Selected, Is.Zero, "still on the choice of game");
+            yield return Press(GamepadButton.DpadDown);
+        }
+
+        [UnityTest]
+        public IEnumerator CrescendoPlaysFromTheMenuToTheResults()
+        {
+            yield return ChangeGame("CRESCENDO");
+            yield return StartMatch(0);
+            Assert.That(field.Game, Is.EqualTo(Game.Crescendo));
+            Assert.That(field.Robots, Has.Count.EqualTo(6));
+            Robot me = game.Player;
+            Assert.That(field.Robots.Count(r => r.Driver.enabled), Is.EqualTo(5), "scripts drive everyone else");
+            Assert.That(me.Driver.enabled, Is.False);
+            yield return Seconds(12f);
+            Assert.That(field.Match.CargoPoints(Alliance.Blue) + field.Match.CargoPoints(Alliance.Red), Is.GreaterThan(0));
+
+            // Holding the climb button at the stage takes the robot up a chain, with a skill check on the way.
+            field.Match.SkipTo(29f);
+            foreach (Robot r in field.Robots.Where(r => r != me).ToArray()) field.RemoveRobot(r);
+            me.Teleport(field.transform.TransformPoint(me.Climber.Site.Middle + Vector3.right * 1.5f), Quaternion.Euler(0f, 80f, 0f));
+            bool check = false;
+            for (float until = Time.time + 14f; Time.time < until && me.Climber.State != ClimbState.Hanging;)
+            {
+                SkillCheck c = me.Climber.Check;
+                check |= c.showing;
+                Hold(default, default, 0f, c.showing && c.needle > c.zone + 0.4f * SkillCheck.GoodZone ? 1f : 0f, GamepadButton.East);
+                yield return null;
+            }
+            Hold();
+            Assert.That(me.Climber.Rung, Is.EqualTo(Rung.Chain));
+            Assert.That(check, Is.True, "people climb with skill checks");
+            Assert.That(field.Match.HangPoints(Alliance.Blue), Is.EqualTo(3));
+            field.Match.SkipTo(1f);
+            yield return Reach(GameStage.Results);
+            yield return Frames(30);
+            yield return Press(GamepadButton.East);
+            yield return Reach(GameStage.Menu, true);
+            Assert.That(game.Menu.Title, Is.EqualTo("CRESCENDO"));
+            yield return ChangeGame("RAPID REACT");
+        }
+
+        [UnityTest]
+        public IEnumerator EveryCrescendoAnnouncementHasLines()
+        {
+            yield return ChangeGame("CRESCENDO");
+            AnnouncerLines lines = Object.FindAnyObjectByType<Announcer>().Lines;
+            if (!lines.Has("welcome")) Assert.Ignore("The announcer has not been recorded for Crescendo");
+            Assert.That(lines.All.Where(l => l.clip == null).Select(l => l.text), Is.Empty);
+            foreach (string word in new[] { "hub", "hangar", "rung", "cargo", "Rapid React" }) Assert.That(lines.All.Where(l => l.text.Contains(word)).Select(l => l.text), Is.Empty);
+            var missing = new List<string>();
+            foreach (string n in field.Robots.Select(r => r.GetComponent<RobotLook>().Nickname))
+                foreach (string k in new[] { "score", "loud", "amp", "amplify", "streak", "long", "close", "pressure", "clutch", "points 20", "points 40", "defense", "climb.Chain", "intro" })
+                    if (!lines.Has($"{k}.{n}")) missing.Add($"{k}.{n}");
+            foreach (string a in new[] { "Blue", "Red" })
+                foreach (string k in new[] { "amplified", "lead", "run", "by 10", "by 20", "by 30", "comeback", "win", "win close", "win big" })
+                    if (!lines.Has($"{k}.{a}")) missing.Add($"{k}.{a}");
+            foreach (string k in new[] { "welcome", "welcome duel", "welcome solo", "countdown", "tied", "minute", "endgame", "ten", "tie", "solo end", "chatter", "chatter close" })
+                if (!lines.Has(k)) missing.Add(k);
+            Assert.That(missing, Is.Empty);
         }
 
         [UnityTest]
@@ -320,7 +391,7 @@ namespace FrcRl.Tests
             Assert.That(stage.GetComponentsInChildren<Rigidbody>(true), Is.Empty);
             Assert.That(stage.GetComponentsInChildren<Robot>(true), Is.Empty);
             string main = game.Menu.Title;
-            foreach (int row in new[] { 0, 1, 2, 3, 4, 5, 6 })
+            foreach (int row in new[] { 0, 1, 2, 3, 4, 5, 6 }) // counted from the one it starts on
             {
                 for (int i = 0; i < row; i++) yield return Press(GamepadButton.DpadDown);
                 yield return Press(GamepadButton.South);

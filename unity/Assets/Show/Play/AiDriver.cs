@@ -18,9 +18,15 @@ namespace FrcRl.Show
         public int Trained => trained.Count;
         public void Configure(Field target) => field = target;
 
-        public void Script(Robot robot)
+        /// <summary>Lets the script drive. In Crescendo that is all there is, and any robot can be told to defend.</summary>
+        public void Script(Robot robot, bool defend = false)
         {
             Release(robot);
+            if (field.Game == Game.Crescendo)
+            {
+                robot.Defends = defend;
+                robot.Driver.Role = defend ? BotRole.Defender : BotRole.Scorer;
+            }
             robot.Driver.enabled = true;
         }
 
@@ -36,7 +42,7 @@ namespace FrcRl.Show
 
         void Play(Robot robot, ModelAsset model, bool sure, bool share)
         {
-            if (model == null) { Script(robot); return; }
+            if (model == null || !robot.TryGetComponent(out RobotAgent agent)) { Script(robot); return; }
             Release(robot);
             robot.PlayedByPolicy = true;
             var behavior = robot.GetComponent<BehaviorParameters>();
@@ -44,7 +50,6 @@ namespace FrcRl.Show
             behavior.DeterministicInference = sure; // before the model: robots with the same one share the first robot's setting
             behavior.Model = model;
             behavior.BehaviorType = BehaviorType.InferenceOnly;
-            var agent = robot.GetComponent<RobotAgent>();
             agent.ShareCargo = share;
             agent.enabled = true;
             trained.Add(agent);
@@ -53,9 +58,11 @@ namespace FrcRl.Show
         /// <summary>Leaves the robot for a person to drive.</summary>
         public void Release(Robot robot)
         {
-            var agent = robot.GetComponent<RobotAgent>();
-            trained.Remove(agent);
-            agent.enabled = agent.AvoidPins = false;
+            if (robot.TryGetComponent(out RobotAgent agent))
+            {
+                trained.Remove(agent);
+                agent.enabled = agent.AvoidPins = false;
+            }
             robot.PlayedByPolicy = robot.Defends = false;
             robot.Driver.enabled = false;
             robot.Command = default;

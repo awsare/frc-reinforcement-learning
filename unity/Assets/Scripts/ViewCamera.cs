@@ -67,7 +67,7 @@ namespace FrcRl
             smoothed = cut ? robot : Vector3.SmoothDamp(smoothed, robot, ref velocity, smoothing);
             FollowPose(smoothed, out Vector3 position, out Quaternion rotation);
             transform.SetPositionAndRotation(position, rotation);
-            foreach (CutawayWall wall in walls) wall.SetHidden(wall.IsInFrontOf(position));
+            foreach (CutawayWall wall in walls) wall.SetHidden(wall.Covers(position, smoothed));
         }
 
         /// <summary>Camera placement behind a robot, looking past it at the centre of the field.</summary>

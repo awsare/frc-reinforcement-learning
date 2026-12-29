@@ -56,7 +56,7 @@ namespace FrcRl.Tests
                     else since[r] += Time.fixedDeltaTime;
                     if (since[r] <= worst[r]) continue;
                     worst[r] = since[r];
-                    if (since[r] > 2f) where[r] = $" {r.name} {since[r]:0.0}s {r.Driver.Activity} at {r.Body.position.x:0.0},{r.Body.position.z:0.0} touching [{string.Join("+", r.Touching.Select(o => o.name))}] t{field.Match.TimeLeft:0}";
+                    if (since[r] > 2f) where[r] = $" {r.name} {since[r]:0.0}s {r.Driver.Activity} at {r.Body.position.x:0.0},{r.Body.position.z:0.0} wanting {r.DriveRequest.x:0.0},{r.DriveRequest.z:0.0} heading {r.Body.rotation.eulerAngles.y:0} touching [{string.Join("+", r.Touching.Select(o => o.name))}] t{field.Match.TimeLeft:0}";
                 }
             }
             field.Match.FoulCalled -= note;
@@ -68,8 +68,8 @@ namespace FrcRl.Tests
             report.longestStall = worst.Values.Max();
             report.stalls = string.Concat(where.Values);
             foreach (Robot r in field.Robots) report.rungs += r.Climber.Rung == Rung.None ? "-" : r.Climber.Rung.ToString().Substring(0, 1);
-            int balls = field.Cargo.Count(c => c.State == CargoState.Free) + field.Robots.Sum(r => r.Held.Count) + field.Hub.Count;
-            Assert.That(balls, Is.EqualTo(22));
+            int balls = field.Cargo.Count(c => c.State == CargoState.Free) + field.Robots.Sum(r => r.Held.Count) + (field.Hub ? field.Hub.Count : field.Cargo.Count(c => c.State == CargoState.InHub));
+            Assert.That(balls, Is.EqualTo(field.Cargo.Count));
         }
     }
 

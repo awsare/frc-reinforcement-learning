@@ -12,7 +12,7 @@ namespace FrcRl.Show
         AudioSource room, clapping, house;
         readonly AudioSource[] spots = new AudioSource[10];
         int nextSpot;
-        AudioClip start, end, warning, tick, check, good, great, slip;
+        AudioClip start, end, warning, tick, check, good, great, slip, amplified;
 
         /// <summary>0 to 1. Turns the audience down while the announcer talks.</summary>
         public float Duck { get; set; }
@@ -50,6 +50,7 @@ namespace FrcRl.Show
             check = Synth.Chime("Skill check", 0.09f, 988f, 1480f);
             good = Synth.Chime("Good check", 0.05f, 1175f);
             great = Synth.Chime("Great check", 0.07f, 1175f, 1568f, 2093f);
+            amplified = Synth.Chime("Amplified", 0.11f, 523f, 659f, 784f, 1047f, 1319f);
             slip = Synth.Horn("Slip", 0.35f, 92f, 98f);
         }
 
@@ -80,6 +81,8 @@ namespace FrcRl.Show
         public void Count() => house.PlayOneShot(tick, 0.5f);
         public void Check() => house.PlayOneShot(check, 0.55f);
         public void CheckDone(SkillCheck.Outcome how) => house.PlayOneShot(how == SkillCheck.Outcome.Great ? great : how == SkillCheck.Outcome.Good ? good : slip, 0.5f);
+        /// <summary>A speaker was turned up.</summary>
+        public void Amplified() => house.PlayOneShot(amplified, 0.6f);
         public void Points(float strength) => house.PlayOneShot(points, 0.25f * strength);
         public void Foul() => house.PlayOneShot(foul, 0.6f);
         public void MenuMove() => house.PlayOneShot(menuMove, 0.5f);

@@ -11,6 +11,7 @@ namespace FrcRl
     [RequireComponent(typeof(Match))]
     public class Field : MonoBehaviour
     {
+        [SerializeField] Game game;
         [Tooltip("Seed for shot error and hub exits, so runs can be repeated")]
         [SerializeField] int seed = 1;
         [Tooltip("Start each match from a random layout instead of the drawn one")]
@@ -20,18 +21,27 @@ namespace FrcRl
         readonly List<Robot> robots = new List<Robot>();
         readonly List<Vector3> cargoStarts = new List<Vector3>();
         readonly Hangar[] hangars = { new Hangar(Alliance.Blue), new Hangar(Alliance.Red) };
+        ChainStage[] stages;
         Referee referee;
         NavGrid map;
         readonly NavGrid[] mapsAvoiding = new NavGrid[2];
+        readonly Dictionary<int, NavGrid> mapsAroundChains = new Dictionary<int, NavGrid>();
         readonly CargoClaims[] claims = new CargoClaims[2];
         System.Random random;
         bool wasReset;
 
-        public Hub Hub { get; private set; }
+        public Game Game => game;
+        public Goals Goals { get; private set; }
+        /// <summary>The goals as a Hub in Rapid React, otherwise null.</summary>
+        public Hub Hub => Goals as Hub;
+        /// <summary>The goals as speakers and amps in Crescendo, otherwise null.</summary>
+        public CrescendoGoals Speakers => Goals as CrescendoGoals;
         public Match Match { get; private set; }
         public IReadOnlyList<Cargo> Cargo => cargo;
         public IReadOnlyList<Robot> Robots => robots;
         public Hangar HangarFor(Alliance alliance) => hangars[(int)alliance];
+        /// <summary>Where an alliance climbs: its hangar, or its stage in Crescendo.</summary>
+        public ClimbSite SiteFor(Alliance alliance) => stages == null ? hangars[(int)alliance] : stages[(int)alliance];
         public Referee Referee => referee;
         public event Action<Cargo, Goal> CargoScored;
         public event Action WasReset;
@@ -43,16 +53,44 @@ namespace FrcRl
         public bool IsCopy { get; set; }
         /// <summary>Path finding for scripted robots. Built when first used.</summary>
         public NavGrid Map => map ??= new NavGrid(this);
+
+        /// <summary>For Crescendo: the same, but leading around robots that hang from a chain or line up for one, other than
+        /// the robot that asks. They block the way under their stage.</summary>
+        public NavGrid MapAroundClimbers(Robot asking)
+        {
+            int taken = 0; // one bit for each chain
+            foreach (Robot r in robots) if (r != asking && r.Climber.State != ClimbState.Idle) taken |= 1 << (int)r.Alliance * ChainStage.LaneCount + r.Climber.Lane;
+            if (taken == 0) return Map;
+            if (!mapsAroundChains.TryGetValue(taken, out NavGrid around)) mapsAroundChains[taken] = around = new NavGrid(Map, p => IsByTakenChain(p, taken));
+            return around;
+        }
+
+        bool IsByTakenChain(Vector3 p, int taken)
+        {
+            const float middle = 1.1f, nextTo = 1f; // metres from the middle of the stage, and from a robot that hangs there
+            for (int i = 0; i < 2; i++)
+            {
+                int here = taken >> i * ChainStage.LaneCount & (1 << ChainStage.LaneCount) - 1;
+                if (here == 0) continue;
+                if (stages[i].Contains(p, middle - CrescendoSpec.StageRadius)) return true;
+                for (int lane = 0; lane < ChainStage.LaneCount; lane++) if ((here >> lane & 1) != 0 && stages[i].ToLane(p, lane) < nextTo) return true;
+            }
+            return false;
+        }
+
         /// <summary>The same, but staying clear of one alliance's hangar.</summary>
         public NavGrid MapAvoiding(Alliance hangar) => mapsAvoiding[(int)hangar] ??= new NavGrid(this, HangarFor(hangar));
 
         /// <summary>Which robot each loose ball of an alliance is meant for. Worked out when first asked.</summary>
         public CargoClaims ClaimsFor(Alliance alliance) => claims[(int)alliance] ??= new CargoClaims(this, alliance);
 
+        public void Configure(Game kind) => game = kind;
+
         void Awake()
         {
             random = new System.Random(seed);
-            Hub = GetComponentInChildren<Hub>();
+            Goals = GetComponentInChildren<Goals>();
+            if (game == Game.Crescendo) stages = new[] { new ChainStage(this, Alliance.Blue), new ChainStage(this, Alliance.Red) };
             Match = GetComponent<Match>();
             referee = new Referee(this);
             referee.Blamed += (robot, points) => robot.FoulsGiven += points;
@@ -79,6 +117,7 @@ namespace FrcRl
 
         void Start()
         {
+            if (game == Game.Crescendo) _ = Map; // robots on their way to a chain need it, and making it takes a moment
             if (randomStart && !wasReset) ResetField();
         }
 
@@ -89,11 +128,17 @@ namespace FrcRl
         {
             Match.Step(dt);
             foreach (Robot r in robots) r.Step(dt);
+            Goals.StepCopy(dt);
             foreach (Cargo c in cargo) if (c.State == CargoState.Free) c.Step(dt, transform.position.y);
         }
 
         /// <summary>For a copy of a match: passes on a goal that is already in the score.</summary>
-        public void RepeatScore(Cargo ball, Goal goal) => CargoScored?.Invoke(ball, goal);
+        public void RepeatScore(Cargo ball, Goal goal, Alliance side, int points)
+        {
+            ball.SetAlliance(side);
+            ball.Worth = points;
+            CargoScored?.Invoke(ball, goal);
+        }
 
         void FixedUpdate()
         {
@@ -102,15 +147,17 @@ namespace FrcRl
             Match.Step(dt);
             if (Match.RobotsEnabled) referee.Step(dt); // judges contacts from the physics step just finished
             foreach (Robot r in robots) r.Step(dt);
-            Hub.Step(dt, this);
+            Goals.Step(dt, this);
 
             foreach (Cargo c in cargo)
             {
                 if (c.State != CargoState.Free) continue;
-                if (Hub.CheckScored(c.PreviousPosition, c.Body.position, out Goal goal))
+                if (Goals.CheckScored(c, out Goal goal, out Alliance side))
                 {
-                    Match.AddCargo(c.Alliance, goal, c.ReleasedBy);
-                    Hub.Take(c, goal, this);
+                    c.SetAlliance(side);
+                    c.Worth = Goals.Tally(goal, side);
+                    Match.AddCargo(side, c.Worth, c.ReleasedBy);
+                    Goals.Take(c, goal, this);
                     CargoScored?.Invoke(c, goal);
                     continue;
                 }
@@ -121,9 +168,10 @@ namespace FrcRl
         public void ResetField()
         {
             wasReset = true;
-            Hub.Clear();
+            Goals.Clear();
             referee.Clear();
-            foreach (Hangar h in hangars) h.Clear();
+            SiteFor(Alliance.Blue).Clear();
+            SiteFor(Alliance.Red).Clear();
             foreach (CargoClaims c in claims) c?.Clear();
             foreach (Robot r in robots) r.ResetRobot();
             for (int i = 0; i < cargo.Count; i++)
@@ -139,6 +187,7 @@ namespace FrcRl
         /// </summary>
         void Scatter()
         {
+            if (game == Game.Crescendo) { ScatterNotes(); return; }
             var robotSpots = new List<Vector3>();
             var cargoSpots = new List<Vector3>();
             var loose = new List<Cargo>(cargo);
@@ -163,6 +212,35 @@ namespace FrcRl
             }
         }
 
+        /// <summary>The same for Crescendo. Every robot starts with a note, and two wait in each source.</summary>
+        void ScatterNotes()
+        {
+            var robotSpots = new List<Vector3>();
+            var noteSpots = new List<Vector3>();
+            var loose = new List<Cargo>(cargo);
+            Cargo Next()
+            {
+                Cargo note = loose[loose.Count - 1];
+                loose.RemoveAt(loose.Count - 1);
+                return note;
+            }
+            foreach (Robot r in robots)
+            {
+                Vector3 spot = FreeSpot(1.5f, FieldSpec.HalfLength, r.Alliance == Alliance.Blue ? -1f : 1f, robotSpots, 1.4f, null, 0f);
+                robotSpots.Add(spot);
+                r.Teleport(transform.TransformPoint(spot), Quaternion.Euler(0f, 360f * Random01(), 0f));
+                r.Load(Next());
+            }
+            for (int i = 0; i < 4; i++) Speakers.SendToSource(Next(), (Alliance)(i % 2), 0f);
+            for (int i = 0; loose.Count > 0; i++)
+            {
+                Vector3 spot = FreeSpot(0f, FieldSpec.HalfLength, i % 2 == 0 ? -1f : 1f, robotSpots, 0.85f, noteSpots, 0.8f); // as many on either half
+                noteSpots.Add(spot);
+                Cargo note = Next();
+                note.Release(transform.TransformPoint(spot + Vector3.up * note.RestHeight), Vector3.zero);
+            }
+        }
+
         Vector3 FreeSpot(float nearX, float farX, float side, List<Vector3> robotSpots, float robotGap, List<Vector3> cargoSpots, float cargoGap)
         {
             Vector3 spot = Vector3.zero;
@@ -180,9 +258,11 @@ namespace FrcRl
         /// <summary>True if no robot or loose ball is within a radius of a point.</summary>
         public bool IsClear(Vector3 point, float radius)
         {
-            float gap = radius + FieldSpec.CargoRadius;
             foreach (Cargo c in cargo)
+            {
+                float gap = radius + c.Radius;
                 if (c.State == CargoState.Free && (c.Body.position - point).sqrMagnitude < gap * gap) return false;
+            }
             foreach (Robot r in robots)
                 if (r.IsWithin(point, radius)) return false;
             return true;

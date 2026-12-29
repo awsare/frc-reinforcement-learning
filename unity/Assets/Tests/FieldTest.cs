@@ -18,13 +18,14 @@ namespace FrcRl.Tests
         protected virtual bool KeepKeyboard => false;
         /// <summary>Most tests use one robot per alliance, moved only by the test.</summary>
         protected virtual bool KeepScripts => false;
+        protected virtual string Scene => "Match";
 
         [UnitySetUp]
         public IEnumerator LoadField()
         {
             // Run physics as fast as the computer allows, at the normal step size.
             Time.captureDeltaTime = KeepKeyboard ? Time.fixedDeltaTime : 0.3f;
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Generated/Match.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode($"Assets/Generated/{Scene}.unity", new LoadSceneParameters(LoadSceneMode.Single));
             field = UnityEngine.Object.FindAnyObjectByType<Field>();
             blue = field.Robots.First(r => r.Alliance == Alliance.Blue);
             red = field.Robots.First(r => r.Alliance == Alliance.Red);
@@ -67,7 +68,7 @@ namespace FrcRl.Tests
             foreach (Robot r in field.Robots)
             {
                 Vector3 p = r.Body.position;
-                if (Mathf.Abs(p.x) > FieldSpec.HalfLength || Mathf.Abs(p.z) > FieldSpec.HalfWidth || new Vector2(p.x, p.z).magnitude < 1.2f)
+                if (Mathf.Abs(p.x) > FieldSpec.HalfLength || Mathf.Abs(p.z) > FieldSpec.HalfWidth || field.Hub && new Vector2(p.x, p.z).magnitude < 1.2f)
                     Assert.Fail($"{r.name} is somewhere impossible: {p}");
                 if (r.Climber.OffFloor) continue;
                 if (Mathf.Abs(p.y) > 0.01f || Vector3.Angle(r.Body.rotation * Vector3.up, Vector3.up) > 0.5f)

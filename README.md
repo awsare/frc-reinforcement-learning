@@ -6,7 +6,9 @@ Robots that taught themselves to play the 2022 FIRST Robotics Competition game, 
 
 *Six robots at the best trained level, Einstein, playing each other. Ten seconds at normal speed.*
 
-This is an unofficial fan project. It is not affiliated with or endorsed by FIRST®. FIRST®, the FIRST® Robotics Competition and *Rapid React* belong to their owners.
+The game also has the 2024 competition, [*Crescendo*](#crescendo), with hand-written robots instead of trained ones.
+
+This is an unofficial fan project. It is not affiliated with or endorsed by FIRST®. FIRST®, the FIRST® Robotics Competition, *Rapid React* and *Crescendo* belong to their owners.
 
 **Contents:** [AI use](#ai-use-disclaimer) · [Summary](#simulation-summary) · [Screenshots](#screenshots) · [Simulation and training](#simulation-and-training-details) · [Findings and decisions](#findings-and-decisions) · [Run the game](#run-the-game) · [Credits](#credits)
 
@@ -174,6 +176,20 @@ The built game is not in this repository, so you run it from Unity or build it o
 
 If it stutters, lower **Graphics** in the settings.
 
+### Crescendo
+
+Change **Game** at the top of the main menu to play *Crescendo*, the 2024 game, in every mode, also online.
+
+- **Notes:** robots carry one foam ring at a time, from the floor or from their source in the far corner.
+- **Speaker and amp:** a note in the speaker is worth 2 points and one in the amp 1. Two notes in the amp turn the speaker up: for 10 seconds, or until four more notes go in, each is worth 5.
+- **Stage:** in the last 30 seconds, robots can climb a chain for 3 points, with the same skill checks. Each stage has three chains.
+- **Simpler than the real game:** there are no fouls, trap, spotlight, harmony or human players, and the speaker turns up by itself.
+- **AI robots** follow a hand-written script here. There are no difficulty levels, and nothing was trained for this game.
+
+| | |
+|---|---|
+| ![A note going into the amp](docs/images/crescendo-match.jpg)<br>A partner putting a note in the amp, on the left | ![Climbing a chain](docs/images/crescendo-climb.jpg)<br>A skill check while climbing a chain |
+
 ### Play online
 
 One to six people can play on either alliance, in a 3v3, a 1v1, or a custom match with one to three robots on each side, such as 2v1. AI robots take the empty spots. Robots that people drive have a name above them, and AI robots do not. You do not see your own name.
@@ -184,7 +200,7 @@ One to six people can play on either alliance, in a 3v3, a 1v1, or a custom matc
 
 1. One player chooses **Play online > Host a game** and sends the code to the others.
 2. They choose **Play online > Join a game** and type or paste it.
-3. In the lobby, everyone picks a robot. The host sets the match type and AI levels, and starts. For uneven teams, set **Match** to *Custom* and choose the two team sizes.
+3. In the lobby, everyone picks a robot. The host sets the game, match type and AI levels, and starts. For uneven teams, set **Match** to *Custom* and choose the two team sizes.
 
 - **Who should host:** whoever has the fastest computer, because it runs the whole match. The host also has no delay.
 - **Everyone needs the same version of the game.** The game says so if they differ.
@@ -201,13 +217,13 @@ Internet codes use [Unity Relay](https://unity.com/products/relay), so players s
 |---|---|---|---|
 | Drive, or look around while hanging | Left stick | Left stick | W A S D |
 | Turn | Right stick | Right stick | Q / E |
-| Collect cargo (hold) | LT | L2 | Left Shift |
-| Aim at the hub (hold) | A | Cross | Right mouse |
-| Shoot at the upper hub | RT | R2 | Left mouse |
-| Shoot at the lower hub | LB | L1 | F |
-| Drop cargo | RB | R1 | X |
-| Climb in the hangar, last 30 seconds (hold) | B | Circle | G |
-| Hang from the low rung (hold) | X | Square | B |
+| Collect cargo or a note (hold) | LT | L2 | Left Shift |
+| Aim at the hub, speaker or amp (hold) | A | Cross | Right mouse |
+| Shoot at the upper hub or speaker | RT | R2 | Left mouse |
+| Shoot at the lower hub, or put a note in the amp | LB | L1 | F |
+| Drop what you hold | RB | R1 | X |
+| Climb in the hangar or at the stage, last 30 seconds (hold) | B | Circle | G |
+| Hang from the low rung (hold, Rapid React only) | X | Square | B |
 | Hit a skill check while climbing | RT | R2 | Space |
 | Change camera | Y | Triangle | C |
 | Pause | Menu | Options | Esc |

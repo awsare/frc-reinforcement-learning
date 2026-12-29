@@ -25,7 +25,7 @@ namespace FrcRl.EditorTools
                 PlayerSettings.defaultIsNativeResolution = true;
                 PlayerSettings.resizableWindow = true;
                 PlayerSettings.SplashScreen.show = false;
-                BuildSummary result = BuildPipeline.BuildPlayer(new[] { SceneBuilder.PlayScenePath }, path, mac ? BuildTarget.StandaloneOSX : BuildTarget.StandaloneWindows64, BuildOptions.None).summary;
+                BuildSummary result = BuildPipeline.BuildPlayer(new[] { SceneBuilder.PlayScenePath, SceneBuilder.CrescendoPlayScenePath }, path, mac ? BuildTarget.StandaloneOSX : BuildTarget.StandaloneWindows64, BuildOptions.None).summary;
                 Debug.Log($"Game: {result.result}, {result.totalSize / 1e6:0} MB, {path}");
                 if (Application.isBatchMode && result.result != BuildResult.Succeeded) EditorApplication.Exit(1);
             }
