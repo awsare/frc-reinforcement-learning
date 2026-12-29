@@ -151,6 +151,10 @@ namespace FrcRl.Tests
                 Assert.That(copy.Match.HangPoints(a), Is.EqualTo(real.Match.HangPoints(a)));
                 Assert.That(copy.Match.FoulPoints(a), Is.EqualTo(real.Match.FoulPoints(a)));
             }
+            string Board(Field f) => string.Join(", ", Leaderboard.Of(f).Select(l => $"{l.place} {l.robot.Alliance} {l.robot.Index}: {l.cargo}+{l.hang} -{l.fouls}"));
+            Debug.Log("RESULT leaderboard " + Board(real));
+            Assert.That(Board(copy), Is.EqualTo(Board(real)));
+            Assert.That(real.Robots.Sum(r => r.CargoPoints), Is.InRange(0.9f * (real.Match.CargoPoints(Alliance.Blue) + real.Match.CargoPoints(Alliance.Red)), real.Match.CargoPoints(Alliance.Blue) + real.Match.CargoPoints(Alliance.Red)));
             foreach (string what in new[] { "goals", "shots", "pickups", "fouls" })
                 Assert.That(counts.GetValueOrDefault("guest " + what), Is.EqualTo(counts.GetValueOrDefault("host " + what)), what);
             Assert.That(counts["host shots"], Is.GreaterThan(40));

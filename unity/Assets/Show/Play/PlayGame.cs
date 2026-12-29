@@ -282,7 +282,7 @@ namespace FrcRl.Show
             // Big scores on top, then where the points came from.
             VisualElement all = Ui.Box(menu.Side);
             all.style.alignSelf = Align.FlexEnd;
-            all.style.width = 760f;
+            all.style.width = 860f;
             VisualElement pods = Ui.Box(all, true);
             pods.style.justifyContent = Justify.Center;
             foreach (Alliance a in new[] { Alliance.Blue, Alliance.Red })
@@ -301,7 +301,7 @@ namespace FrcRl.Show
             Plate box = SidePlate(700f);
             all.Add(box);
             box.style.alignSelf = Align.Center;
-            box.style.marginTop = 26f;
+            box.style.marginTop = 20f;
             void Line(string name, int b, int r)
             {
                 VisualElement row = Ui.Box(box, true);
@@ -332,6 +332,65 @@ namespace FrcRl.Show
             Line("CARGO", m.CargoPoints(Alliance.Blue), m.CargoPoints(Alliance.Red));
             Line("HANGING", m.HangPoints(Alliance.Blue), m.HangPoints(Alliance.Red));
             Line("FOULS", m.FoulPoints(Alliance.Blue), m.FoulPoints(Alliance.Red));
+            if (field.Robots.Count > 1) ShowLeaderboard(all);
+        }
+
+        /// <summary>Every robot's own score, best first.</summary>
+        void ShowLeaderboard(VisualElement parent)
+        {
+            Plate box = SidePlate(860f).Pad(30f, 14f);
+            parent.Add(box);
+            box.style.marginTop = 20f;
+            const float place = 46f, robot = 196f, number = 96f;
+            Label Cell(VisualElement row, string words, float size, Color color, float width, TextAnchor align = TextAnchor.MiddleRight)
+            {
+                Label l = Ui.Text(row, words, size, color, false, align).Use(Ui.Face.BoldItalic);
+                l.enableRichText = false;
+                if (width > 0f) l.style.width = width;
+                else { l.style.flexGrow = 1f; l.style.flexBasis = 0f; l.style.overflow = Overflow.Hidden; }
+                return l;
+            }
+            VisualElement head = Ui.Box(box, true);
+            head.style.height = 32f;
+            Cell(head, "LEADERBOARD", 24f, Ui.Amber, 0f, TextAnchor.MiddleLeft);
+            foreach (string name in new[] { "CARGO", "HANG", "FOULS", "SCORE" }) Cell(head, name, 22f, Ui.Dim, number);
+            foreach (Leaderboard.Line line in Leaderboard.Of(field))
+            {
+                Color c = Ui.Of(line.robot.Alliance);
+                bool mine = line.robot == Player;
+                var row = new Plate { Corner = 6f };
+                if (mine) row.Paint(new Color(1f, 1f, 1f, 0.16f), new Color(1f, 1f, 1f, 0.16f));
+                row.style.flexDirection = FlexDirection.Row;
+                row.style.alignItems = Align.Center;
+                row.style.height = 44f;
+                box.Add(row);
+                Cell(row, line.place.ToString(), 30f, line.place == 1 ? Ui.Amber : Ui.Dim, place, TextAnchor.MiddleCenter);
+                var look = line.robot.GetComponent<RobotLook>();
+                var chip = new Plate { Corner = 6f, Slant = 9f }.Paint(Color.Lerp(c, Color.white, 0.2f), Color.Lerp(c, Color.black, 0.25f));
+                chip.style.width = robot;
+                row.Add(chip);
+                Ui.Text(chip, $"{look.Nickname}  {look.Number}", 24f, Color.white, false, TextAnchor.MiddleCenter).Use(Ui.Face.BoldItalic);
+                Cell(row, DriverOf(line.robot), 26f, mine ? Color.white : Ui.Ink, 0f, TextAnchor.MiddleLeft).style.marginLeft = 20f;
+                Cell(row, line.cargo.ToString(), 28f, Ui.Ink, number);
+                Cell(row, line.hang.ToString(), 28f, Ui.Ink, number);
+                Cell(row, line.fouls.ToString(), 28f, line.fouls > 0 ? Ui.Dim : new Color(1f, 1f, 1f, 0.25f), number);
+                Cell(row, line.Total.ToString(), 34f, Color.white, number);
+            }
+        }
+
+        /// <summary>Who drove a robot: a person's name, or what kind of AI.</summary>
+        string DriverOf(Robot robot)
+        {
+            if (cast != null)
+            {
+                int spot = Array.IndexOf(cast, robot);
+                if (spot >= 0 && drivers[spot] != null) return drivers[spot];
+                bool defends = spot >= 0 && session != null && session.Setup.Defends(robot.Alliance) && spot == LastAiSpot(robot.Alliance);
+                return defends ? "AI, defense" : session != null ? $"AI, {LevelOf(robot.Alliance).name}" : "AI";
+            }
+            if (robot == Player) return "You";
+            bool ours = robot.Alliance == (Player ? Player.Alliance : Alliance.Blue);
+            return robot.Defends ? "AI, defense" : $"AI, {levels[ours ? PlayOptions.Teammates : PlayOptions.Opponents].name}";
         }
 
         void Leave(bool start)

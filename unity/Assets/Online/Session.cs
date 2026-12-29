@@ -44,7 +44,7 @@ namespace FrcRl.Online
     public class Session : IDisposable
     {
         /// <summary>Raise this whenever packets change, so different versions refuse each other politely.</summary>
-        public const int Protocol = 2;
+        public const int Protocol = 3;
         public const int Spots = 6, PerSide = Spots / 2, LongestName = 14;
         const int Magic = 0x52523232;
         const float PatienceForHello = 5f, Gone = 2.5f;

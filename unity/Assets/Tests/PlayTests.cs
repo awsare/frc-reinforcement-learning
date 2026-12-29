@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace FrcRl.Tests
 {
@@ -257,6 +258,10 @@ namespace FrcRl.Tests
             Assert.That(Mathf.Abs(Mathf.DeltaAngle(rest, Side())), Is.LessThan(5f), "it should stay there");
             field.Match.SkipTo(1f);
             yield return Reach(GameStage.Results);
+            var words = game.Menu.Side.Query<Label>().ToList().Select(l => l.text).ToList();
+            Assert.That(words, Has.Some.EqualTo("LEADERBOARD"));
+            Assert.That(words, Has.Some.EqualTo("You"));
+            foreach (Robot r in field.Robots) Assert.That(words.Count(w => w.StartsWith(r.GetComponent<RobotLook>().Nickname)), Is.EqualTo(1), "every robot is on the leaderboard");
             // The announcer finishes a line it is in the middle of, then calls the result.
             for (float until = Time.time + 7f; Time.time < until && !said.Last().StartsWith("win") && said.Last() != "tie";) yield return null;
             if (Object.FindAnyObjectByType<Announcer>().Lines.Count > 0)

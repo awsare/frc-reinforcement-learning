@@ -55,6 +55,7 @@ namespace FrcRl
             Hub = GetComponentInChildren<Hub>();
             Match = GetComponent<Match>();
             referee = new Referee(this);
+            referee.Blamed += (robot, points) => robot.FoulsGiven += points;
             GetComponentsInChildren(cargo);
             foreach (Cargo c in cargo) cargoStarts.Add(transform.InverseTransformPoint(c.transform.position));
             foreach (Robot r in GetComponentsInChildren<Robot>()) AddRobot(r);
@@ -108,7 +109,7 @@ namespace FrcRl
                 if (c.State != CargoState.Free) continue;
                 if (Hub.CheckScored(c.PreviousPosition, c.Body.position, out Goal goal))
                 {
-                    Match.AddCargo(c.Alliance, goal);
+                    Match.AddCargo(c.Alliance, goal, c.ReleasedBy);
                     Hub.Take(c, goal, this);
                     CargoScored?.Invoke(c, goal);
                     continue;

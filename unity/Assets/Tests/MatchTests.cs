@@ -54,6 +54,49 @@ namespace FrcRl.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheLeaderboardCountsWhatEachRobotDid()
+        {
+            ClearCargo();
+            Robot partner = AddRobot(Alliance.Blue, new Vector3(-7f, 0f, -2f), Vector3.right), rival = AddRobot(Alliance.Red, new Vector3(5f, 0f, 3f), Vector3.left);
+            red.Teleport(new Vector3(7f, 0f, 2f), Facing(Vector3.left));
+            Vector3 away = FieldSpec.Direction(180f);
+            foreach (var (shooter, side, action) in new[] { (blue, Alliance.Blue, ShooterAction.ShootUpper), (partner, Alliance.Blue, ShooterAction.ShootLower), (blue, Alliance.Red, ShooterAction.ShootUpper) })
+            {
+                Vector3 home = shooter.Body.position;
+                Cargo ball = field.Cargo.First(c => c.Alliance == side && c.State == CargoState.InHub);
+                shooter.Teleport(away * 2f, Facing(-away));
+                shooter.Load(ball);
+                shooter.Command = new RobotCommand { shooter = action };
+                yield return Seconds(0.1f);
+                shooter.Command = default;
+                yield return Seconds(2f);
+                Assert.That(ball.State, Is.EqualTo(CargoState.InHub), "every one of these shots should go in");
+                shooter.Teleport(home + Vector3.left * 0.01f, Facing(Vector3.right));
+            }
+            Assert.That((field.Match.CargoPoints(Alliance.Blue), field.Match.CargoPoints(Alliance.Red)), Is.EqualTo((3, 2)));
+            Assert.That((blue.CargoPoints, partner.CargoPoints, red.CargoPoints), Is.EqualTo((2, 1, 0)), "scoring for the opponents earns nothing");
+
+            // A foul on a robot in its hangar gives that robot a hang, and shows next to whoever did it.
+            field.Match.SkipTo(20f);
+            rival.Teleport(InHangar(Alliance.Red, 1.7f, 1.4f), Facing(Vector3.left));
+            partner.Teleport(InHangar(Alliance.Red, 1.7f, 2.45f), Facing(Vector3.left));
+            partner.Command = Go(0f, field.HangarFor(Alliance.Red).Point(0f, 0f).z > field.HangarFor(Alliance.Red).Point(0f, 1f).z ? 1.5f : -1.5f);
+            yield return Seconds(1f);
+            partner.Command = default;
+            Assert.That(partner.FoulsGiven, Is.EqualTo(15));
+
+            var lines = Leaderboard.Of(field);
+            Assert.That(lines.Select(l => l.robot), Is.EqualTo(new[] { rival, blue, partner, red }));
+            Assert.That(lines.Select(l => l.place), Is.EqualTo(new[] { 1, 2, 3, 4 }));
+            Assert.That(lines.Select(l => l.Total), Is.EqualTo(new[] { 15, 2, 1, 0 }), "fouls are shown but not subtracted");
+            Assert.That(lines.Select(l => l.fouls), Is.EqualTo(new[] { 0, 0, 15, 0 }));
+            red.CargoPoints = 1;
+            Assert.That(Leaderboard.Of(field).Select(l => l.place), Is.EqualTo(new[] { 1, 2, 3, 3 }), "the same score is the same place");
+            field.ResetField();
+            Assert.That(field.Robots.Sum(r => r.CargoPoints + r.FoulsGiven), Is.Zero);
+        }
+
+        [UnityTest]
         public IEnumerator HubReturnsCargoThroughEveryExit([Values(Goal.Upper, Goal.Lower)] Goal goal)
         {
             ClearCargo();

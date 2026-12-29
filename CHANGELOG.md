@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2
+
+### Leaderboard
+
+- **Every robot's own score** is listed on the results screen, best first: cargo points, hang points and the total. It shows who drove each robot, or what kind of AI.
+- **Fouls** have a column too: the points a robot gave away. They do not lower its score or its place.
+- It works in every match with two or more robots, also online.
+
 ## 1.1 (2026-12-28)
 
 ### Online multiplayer

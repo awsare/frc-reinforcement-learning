@@ -18,6 +18,7 @@ namespace FrcRl.Online
             public float yaw, spin, twist;
             public RobotCommand command;
             public int first, second;
+            public int cargo, fouls; // for the leaderboard
             public Climber.Memory climb;
         }
 
@@ -53,7 +54,7 @@ namespace FrcRl.Online
                 var m = new Machine
                 {
                     position = ground.InverseTransformPoint(r.Body.position), yaw = r.Body.rotation.eulerAngles.y,
-                    command = r.Command, climb = r.Climber.Save(),
+                    command = r.Command, climb = r.Climber.Save(), cargo = r.CargoPoints, fouls = r.FoulsGiven,
                     first = r.Held.Count > 0 ? IndexOf(field, r.Held[0]) : NoBall, second = r.Held.Count > 1 ? IndexOf(field, r.Held[1]) : NoBall,
                 };
                 if (!r.Climber.OffFloor)
@@ -102,6 +103,8 @@ namespace FrcRl.Online
                 Commands.Write(p, m.command);
                 p.Byte(m.first);
                 p.Byte(m.second);
+                p.Short(m.cargo);
+                p.Short(m.fouls);
                 p.Vector(m.position, Room);
                 p.Angle(m.yaw);
                 Climber.Memory c = m.climb;
@@ -149,7 +152,7 @@ namespace FrcRl.Online
             robots.Clear();
             for (int left = p.Below(7); left > 0; left--)
             {
-                var m = new Machine { command = Commands.Read(p), first = p.Byte(), second = p.Byte(), position = p.Vector(Room), yaw = p.Angle() };
+                var m = new Machine { command = Commands.Read(p), first = p.Byte(), second = p.Byte(), cargo = p.Short(), fouls = p.Short(), position = p.Vector(Room), yaw = p.Angle() };
                 int bits = p.Byte();
                 m.climb = new Climber.Memory { state = (ClimbState)(bits & 3), rung = (Rung)(bits >> 2 & 7), awarded = (bits & 32) != 0 };
                 if (m.climb.state != ClimbState.Idle)
@@ -214,6 +217,7 @@ namespace FrcRl.Online
                 r.Place(ground.TransformPoint(m.position), Quaternion.Euler(0f, m.yaw, 0f), m.velocity, m.spin);
                 r.Leaning = (m.push, m.twist);
                 r.Command = m.command;
+                (r.CargoPoints, r.FoulsGiven) = (m.cargo, m.fouls);
                 Cargo Held(int index) => index == NoBall ? null : index < balls.Count && balls[index].state == Ball.Stored ? field.Cargo[index] : throw new BadPacketException("no such ball");
                 r.SetHeld(Held(m.first), Held(m.second));
             }

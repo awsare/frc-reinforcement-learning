@@ -64,6 +64,10 @@ namespace FrcRl
         public event Action<Robot, Cargo> Shot;
         /// <summary>Raised when the robot drops a ball back onto the floor.</summary>
         public event Action<Robot, Cargo> Ejected;
+        /// <summary>Points this robot has scored with cargo for its alliance.</summary>
+        public int CargoPoints { get; set; }
+        /// <summary>Points its fouls have given the opponents. They do not count against it on the leaderboard.</summary>
+        public int FoulsGiven { get; set; }
         /// <summary>Position in the field's robot list.</summary>
         public int Index { get; private set; }
 
@@ -111,6 +115,7 @@ namespace FrcRl
         {
             Climber.ResetClimber();
             held.Clear();
+            CargoPoints = FoulsGiven = 0;
             Command = default;
             ForgetContacts();
             nextIntake = nextShot = 0f;
