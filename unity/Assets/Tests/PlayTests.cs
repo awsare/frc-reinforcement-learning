@@ -138,6 +138,23 @@ namespace FrcRl.Tests
             // Holding the climb button at the stage takes the robot up a chain, with a skill check on the way.
             field.Match.SkipTo(29f);
             foreach (Robot r in field.Robots.Where(r => r != me).ToArray()) field.RemoveRobot(r);
+
+            // A note from the other alliance's source stays where it is, and the robot's card says why.
+            foreach (Cargo c in field.Cargo) c.HoldInHub(Vector3.zero);
+            me.SetHeld(null, null);
+            me.Teleport(field.transform.position, Quaternion.identity);
+            Cargo note = field.Cargo[0];
+            note.Release(me.transform.position + new Vector3(0f, 0.05f, me.Spec.HalfWidthWithBumpers + 0.1f), Vector3.zero);
+            note.KeptFor = Alliance.Red;
+            bool Says(string words) => Object.FindObjectsByType<UIDocument>().Any(d => d.rootVisualElement.Query<Label>().ToList().Any(l => l.text == words));
+            Hold(intake: 1f);
+            yield return Seconds(0.5f);
+            Assert.That(me.Held, Is.Empty);
+            Assert.That(Says("That note is for red"), Is.True);
+            note.KeptFor = null;
+            yield return Seconds(0.5f);
+            Assert.That(me.Held, Has.Count.EqualTo(1));
+            Hold();
             me.Teleport(field.transform.TransformPoint(me.Climber.Site.Middle + Vector3.right * 1.5f), Quaternion.Euler(0f, 80f, 0f));
             bool check = false;
             for (float until = Time.time + 14f; Time.time < until && me.Climber.State != ClimbState.Hanging;)

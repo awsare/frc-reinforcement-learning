@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3
+
+### Crescendo
+
+- **Robots cross the field now.** Notes that come out of a source are only for that alliance, so robots have to fetch them at the far end. Before, most robots stayed at home and took the notes meant for the other side.
+- **A glowing ring** in blue or red shows whose note it is, on the field and on the small map. Notes without a ring, such as missed shots, are for anybody. If you try to take one that is not yours, your robot's card says so.
+- **AI robots keep to the right** on their way across, so they rarely meet head-on, and they no longer get boxed in under a stage while others climb.
+- **Scores are lower,** about 100 to 150 points a side, because every note takes a longer trip.
+
+### Good to know
+
+- Everyone needs version 1.3 to play together.
+
 ## 1.2
 
 ### Crescendo

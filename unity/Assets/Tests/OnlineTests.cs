@@ -143,8 +143,10 @@ namespace FrcRl.Tests
                 }
             }
             Vector3 last = copyCast[Spot].transform.position;
+            bool blueKept = false, redKept = false;
             yield return Seconds(145f, () =>
             {
+                foreach (Cargo c in copy.Cargo) { blueKept |= c.KeptFor == Alliance.Blue; redKept |= c.KeptFor == Alliance.Red; }
                 Vector3 here = copyCast[Spot].transform.position;
                 if (copy.enabled) jumps.Add((here - last).magnitude / Time.deltaTime);
                 last = here;
@@ -166,6 +168,8 @@ namespace FrcRl.Tests
             Debug.Log("RESULT leaderboard " + Board(real));
             Assert.That(Board(copy), Is.EqualTo(Board(real)));
             Assert.That(real.Robots.Sum(r => r.CargoPoints), Is.InRange(0.9f * (real.Match.CargoPoints(Alliance.Blue) + real.Match.CargoPoints(Alliance.Red)), real.Match.CargoPoints(Alliance.Blue) + real.Match.CargoPoints(Alliance.Red)));
+            Assert.That(copy.Cargo.Select(c => c.KeptFor), Is.EqualTo(real.Cargo.Select(c => c.KeptFor)));
+            Assert.That((blueKept, redKept), Is.EqualTo(setup.game == Game.Crescendo ? (true, true) : (false, false)), "a guest should see whose notes they are");
             if (setup.game == Game.Crescendo)
             {
                 Debug.Log($"RESULT online amplified: host {counts.GetValueOrDefault("host loud")}, guest {counts.GetValueOrDefault("guest loud")}");

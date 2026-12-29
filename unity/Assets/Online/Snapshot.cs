@@ -29,6 +29,7 @@ namespace FrcRl.Online
             public Ball state;
             public Vector3 position, velocity, spin;
             public float peak, rise;
+            public Alliance? keptFor; // only in Crescendo
         }
 
         /// <summary>The step this was taken just before.</summary>
@@ -75,6 +76,7 @@ namespace FrcRl.Online
                 if (c.State == CargoState.Free)
                 {
                     b.position = ground.InverseTransformPoint(c.Body.position);
+                    b.keptFor = c.KeptFor;
                     if (b.state == Ball.Moving)
                     {
                         b.velocity = c.Body.linearVelocity;
@@ -143,7 +145,9 @@ namespace FrcRl.Online
             }
             foreach (Sphere b in balls)
             {
-                if (b.state == Ball.Resting || b.state == Ball.Moving) p.Vector(b.position, Room);
+                if (b.state != Ball.Resting && b.state != Ball.Moving) continue;
+                p.Vector(b.position, Room);
+                if (crescendo) p.Byte(b.keptFor is Alliance side ? 1 + (int)side : 0);
                 if (b.state != Ball.Moving) continue;
                 p.Vector(b.velocity, Fast);
                 p.Tiny(b.spin.x, BallSpin); p.Tiny(b.spin.y, BallSpin); p.Tiny(b.spin.z, BallSpin);
@@ -226,7 +230,12 @@ namespace FrcRl.Online
             for (int i = 0; i < count; i++)
             {
                 Sphere b = balls[i];
-                if (b.state == Ball.Resting || b.state == Ball.Moving) b.position = p.Vector(Room);
+                if (b.state == Ball.Resting || b.state == Ball.Moving)
+                {
+                    b.position = p.Vector(Room);
+                    int side = crescendo ? p.Below(3) : 0;
+                    if (side > 0) b.keptFor = (Alliance)(side - 1);
+                }
                 if (b.state == Ball.Moving)
                 {
                     b.velocity = p.Vector(Fast);
@@ -270,9 +279,12 @@ namespace FrcRl.Online
                 {
                     Vector3 at = ground.TransformPoint(b.position);
                     // Leaving a ball that is already lying there alone saves waking it up.
-                    if (b.state == Ball.Resting && c.State == CargoState.Free && c.Body.IsSleeping() && (c.Body.position - at).sqrMagnitude < 1e-6f) continue;
-                    c.Restore(at, b.velocity, b.spin, b.state == Ball.Moving ? (b.peak, b.rise) : (at.y, 0f));
-                    if (b.state == Ball.Resting) c.Body.Sleep();
+                    if (b.state != Ball.Resting || c.State != CargoState.Free || !c.Body.IsSleeping() || (c.Body.position - at).sqrMagnitude >= 1e-6f)
+                    {
+                        c.Restore(at, b.velocity, b.spin, b.state == Ball.Moving ? (b.peak, b.rise) : (at.y, 0f));
+                        if (b.state == Ball.Resting) c.Body.Sleep();
+                    }
+                    c.KeptFor = b.keptFor;
                 }
             }
         }

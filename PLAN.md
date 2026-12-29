@@ -437,7 +437,7 @@ The 2024 game, as a second game in the main menu and the online lobby.
 | Speaker | 2 points, 5 while loud | The same |
 | Amp | 1 point. The second note turns the speaker up by itself, for 10 s or 4 notes | A person presses a button |
 | Chains | 3 points for each robot hanging | The same, plus points for sharing a chain (harmony) and for a spotlight |
-| Notes | 15, one per robot. Scored notes come out of the source of the alliance that scored them | People hand out about 50 notes |
+| Notes | 15, one per robot. Scored notes come out of the source of the alliance that scored them, and only that alliance may pick them up there | People hand out about 50 notes. Anybody may take one that lies on the floor |
 | Left out | | Autonomous, fouls, the trap, coopertition, human players |
 
 Field sizes come from the 2024 game manual. Robot numbers are guesses again, in `Assets/Config/CrescendoRobotSpec`: *(assumed)* a 13 m/s shot, a chain climb of 3.5 s once lined up, and a robot low enough to drive under the stage.
@@ -446,9 +446,9 @@ Field sizes come from the 2024 game manual. Robot numbers are guesses again, in 
 
 - **The same match code runs both games.** `Field`, `Robot`, `Climber`, `Match` and the online code ask what differs from three things: where notes and cargo go (`Goals`: `Hub` or `CrescendoGoals`), where robots climb (`ClimbSite`: `Hangar` or `ChainStage`), and what they carry (`Cargo` or `Note`). Rapid React takes the same steps with the same numbers as before.
 - **Each game has its own scenes,** `Match` and `Play`, or `Crescendo Match` and `Crescendo Play`. Changing the game in the menu loads the other one. Everything a player reads about a game is in `GameWords`.
-- **Notes** fly as flat discs and lie flat on the floor. A note belongs to nobody until a robot picks it up.
-- **Scripted robots** (`CrescendoDriver`) take the nearest note from the floor or their source and shoot from a good spot. They go to the amp when the detour is short and partners can use the loud speaker, never more robots than it takes. They leave for a chain in time to climb it.
-- **Online:** snapshots also carry both amps' notes and times. The host's lobby choice moves everybody to the right scene. Copies from before this do not connect, and are told why.
+- **Notes** fly as flat discs and lie flat on the floor. A note belongs to nobody until a robot picks it up, except that one from a source is kept for that alliance until one of its robots has had it (`Cargo.KeptFor`). A source keeps two notes ready on the floor and hands out more to robots that come for them. An alliance that is running out of notes gets some of the other's.
+- **Scripted robots** (`CrescendoDriver`) take the nearest note they may have, from the floor or their source, and shoot from a good spot. They go to the amp when the detour is short and partners can use the loud speaker, never more robots than it takes. They leave for a chain in time to climb it.
+- **Online:** snapshots also carry both amps' notes and times, and whom each note is kept for. The host's lobby choice moves everybody to the right scene. Copies from before this do not connect, and are told why.
 - **Nothing was trained for it.** The trained robots only know Rapid React's field. Training would need new observations, since the hub, cargo colors and hangar rungs are built into them.
 
 | Code | What it does |
@@ -462,14 +462,19 @@ Field sizes come from the 2024 game manual. Robot numbers are guesses again, in 
 
 | What | Result (2026-12-29) |
 |---|---|
-| Whole 3v3 matches of the script against itself | 8 of 8 ended with all six robots on the chains. 190 to 280 points a side, and no robot was stuck for more than 2.1 s |
-| One robot alone | 53 to 56 points from notes, and it climbed every time |
+| Whole 3v3 matches of the script against itself | 8 of 8 ended with all six robots on the chains. 84 to 160 points a side, and no robot was stuck for more than 2.0 s |
+| Trips across the middle of the field | 26 for each robot in a match of three scorers a side |
+| One robot alone | 46 to 48 points from notes, and it climbed every time |
 | Shots at the speaker | All went in up to 3.2 m away, 77% from 4.2 m and 40% from 5.5 m |
 | Climbing from beside the stage | At most 4.4 s |
-| Online, 10 ms each way | Your own robot corrected 0.2 mm usually and 7 mm 1 time in 20, others 2 and 23 mm |
-| Online, 80 ms each way | Your own robot 0.4 and 46 mm, others 2 and 126 mm |
-| Two copies of the built game through Unity Relay | Both saw the same scores in two matches, at about 85 frames a second each |
+| Online, 10 ms each way | Your own robot corrected 0.2 mm usually and 8 mm 1 time in 20, others 2 and 21 mm |
+| Online, 80 ms each way | Your own robot 0.2 and 30 mm, others 2 and 39 mm |
+| Two copies of the built game through Unity Relay | Both saw the same scores in two matches, at about 80 frames a second each |
 | Frame rate at 1080p on this PC: Fast, Balanced, High, Ultra | 161, 130, 96 and 66 a second, with nothing else running |
+
+**Making robots cross the field.** At first anybody could take any note. An alliance's source is at the other end, right beside the opponents' speaker, so 86% of all pickups were notes meant for the other side, and a robot crossed the middle only 5 times a match. Keeping those notes for their alliance made it 22 times. Handing notes out only to robots that are there worked as well, but opponents still got 6% of them and there was less to see on the floor.
+
+That put everybody on the same straight line between source and speaker, where robots met head-on. Now they keep right, 2.2 m from the middle of the field, and go around the other alliance's stage in the last 16 seconds. That halved the time robots spend held up, from about 120 to 58 robot seconds a match, and brought 135 points a side instead of 113. In 144 endgames and 32 whole matches, 991 of 992 robots that should climb did, and the longest anybody was stuck was 3.5 s.
 
 **Not getting in each other's way.** A robot on a chain, or lining up for one, blocks the way under its stage. At first a partner could end up pushing against it for up to 17 s, which a person would have noticed most. Now the scripted robots plan their way around it and step aside for whoever is lining up. Among partners, the one stuck for longest goes first, and a robot that is wedged in backs out the way it came. In 135 replays of a match where a robot parks at a chain and climbs as early as allowed, the longest anybody was stuck was 3.4 s, and usually it is 1 to 2 s.
 

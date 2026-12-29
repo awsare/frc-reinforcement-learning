@@ -208,7 +208,7 @@ namespace FrcRl.Show
             bool amp = field.Speakers && field.Speakers.IsAtAmp(r) && !field.Speakers.IsLoud(r.Alliance);
             bool ready = look.OnTarget;
             bool canHang = climb.CanClimb(ClimbCommand.Up) || climb.CanClimb(ClimbCommand.Low);
-            status.text = climb.OffFloor ? "Off the floor" : !field.Match.RobotsEnabled ? "Disabled" : canHang ? words.ready : r.Held.Count == 0 ? words.collect : amp ? "At the amp" : ready ? $"On target from {distance:0.0} m" : $"{distance:0.0} m {words.from}";
+            status.text = climb.OffFloor ? "Off the floor" : !field.Match.RobotsEnabled ? "Disabled" : canHang ? words.ready : r.Held.Count == 0 ? IsAtTheirs(r) ? r.Alliance == Alliance.Blue ? "That note is for red" : "That note is for blue" : words.collect : amp ? "At the amp" : ready ? $"On target from {distance:0.0} m" : $"{distance:0.0} m {words.from}";
             status.style.color = ready && r.Held.Count > 0 && !climb.OffFloor ? Ui.Green : canHang ? Ui.Amber : Ui.Dim;
             bool locked = ready && r.Held.Count > 0 && !climb.OffFloor;
             card.Paint(Ui.PanelTop, Ui.Panel, locked ? new Color(0.35f, 1f, 0.55f, 0.9f) : new Color(0.55f, 0.75f, 1f, 0.35f), locked ? new Color(0.2f, 1f, 0.45f, 0.55f) : default);
@@ -222,6 +222,18 @@ namespace FrcRl.Show
             else if (amp) Hints(c.AimName, "hold to face the amp", c.LowerName, "put it in the amp");
             else if (r.Held.Count < r.Spec.capacity) Hints(c.AimName, "hold to aim", c.UpperName, "shoot", c.IntakeName, "collect");
             else Hints(c.AimName, "hold to aim", c.UpperName, "shoot");
+        }
+
+        /// <summary>True for a robot right in front of a note that is kept for its opponents.</summary>
+        bool IsAtTheirs(Robot r)
+        {
+            foreach (Cargo c in field.Cargo)
+            {
+                if (c.State != CargoState.Free || c.MayTake(r.Alliance)) continue;
+                Vector3 p = r.transform.InverseTransformPoint(c.transform.position);
+                if (p.z > 0f && p.z < r.Spec.HalfWidthWithBumpers + 0.5f && Mathf.Abs(p.x) < r.Spec.HalfWidthWithBumpers) return true;
+            }
+            return false;
         }
 
         static string NameOf(Rung rung) => rung == Rung.Chain ? "the chain" : rung.ToString().ToLower();
@@ -297,7 +309,11 @@ namespace FrcRl.Show
                 else Dot(area.center, FieldSpec.UpperRimRadius * scale * 1.3f, new Color(1f, 1f, 1f, 0.30f));
 
                 foreach (Cargo c in field.Cargo)
-                    if (c.State == CargoState.Free) Dot(At(c.transform.position), 3.6f, c.IsAnyones ? new Color(1f, 0.55f, 0.15f) : Color.Lerp(Ui.Of(c.Alliance), Color.white, 0.25f));
+                {
+                    if (c.State != CargoState.Free) continue;
+                    if (c.KeptFor is Alliance owner) Dot(At(c.transform.position), 5.6f, Ui.Of(owner));
+                    Dot(At(c.transform.position), c.KeptFor == null ? 3.6f : 3f, c.IsAnyones ? new Color(1f, 0.55f, 0.15f) : Color.Lerp(Ui.Of(c.Alliance), Color.white, 0.25f));
+                }
                 foreach (Robot r in field.Robots)
                 {
                     Vector2 at = At(r.transform.position);

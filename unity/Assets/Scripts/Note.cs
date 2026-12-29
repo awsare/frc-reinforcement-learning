@@ -4,7 +4,8 @@ namespace FrcRl
 {
     /// <summary>
     /// A foam ring from Crescendo. It flies edge first like a thrown disc and lies flat on the floor, where robots drive
-    /// over it. It belongs to whoever picked it up last.
+    /// over it. It belongs to whoever picked it up last. One that comes out of a source is kept for that alliance until one
+    /// of its robots has had it.
     /// </summary>
     public class Note : Cargo
     {

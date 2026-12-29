@@ -33,7 +33,7 @@ namespace FrcRl.Show
 
         static readonly GameWords Crescendo = new GameWords
         {
-            scene = "Crescendo Play", name = "Crescendo", about = "The 2024 game. Two notes in the amp make every note in the speaker worth 5 points for a while.",
+            scene = "Crescendo Play", name = "Crescendo", about = "The 2024 game. Two notes in the amp make the speaker worth more. Notes with a glowing ring are only for that alliance.",
             pieces = "NOTES", collect = "Collect a note", from = "from the speaker", ready = "At the stage, ready to climb", aiming = "hold to aim",
             clock = "2:15 on the clock. Climb the chains in the last 30 seconds.", solo = "The whole field to yourself. Score as much as you can.",
             endgame = "ENDGAME: climb the chains", screen = "TURN UP THE VOLUME", screenEndgame = "TAKE THE STAGE",

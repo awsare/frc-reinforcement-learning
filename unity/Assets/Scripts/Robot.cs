@@ -301,7 +301,7 @@ namespace FrcRl
             float front = spec.HalfWidthWithBumpers;
             foreach (Cargo c in field.Cargo)
             {
-                if (c.State != CargoState.Free) continue;
+                if (c.State != CargoState.Free || !c.MayTake(alliance)) continue;
                 if (c.ReleasedBy == this && Time.fixedTime - c.ReleasedAt < RegrabDelay) continue;
                 Vector3 p = toLocal * (c.Body.position - body.position);
                 if (p.y > IntakeMaxBallHeight || Mathf.Abs(p.x) > spec.intakeWidth * 0.5f) continue;

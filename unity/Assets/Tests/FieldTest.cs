@@ -62,8 +62,9 @@ namespace FrcRl.Tests
                 bool isOut = c.State == CargoState.Free && !(outside <= 0f); // written this way so NaN counts as out
                 stepsOutside[i] = isOut ? stepsOutside[i] + 1 : 0;
                 deepest = Mathf.Max(deepest, isOut ? outside : 0f);
-                // A hard hit can press the centre just past a surface, but it must come straight back.
-                if (stepsOutside[i] > 3 || (isOut && !(outside < 0.2f))) Assert.Fail($"{c.name} left the field at {p}");
+                // A hard hit can press the centre just past a surface, but it must come straight back. A note that flies into
+                // a speaker is a little farther out when it is counted, one step later.
+                if (stepsOutside[i] > 3 || (isOut && !(outside < (c is Note ? 0.4f : 0.2f)))) Assert.Fail($"{c.name} left the field at {p}");
             }
             foreach (Robot r in field.Robots)
             {

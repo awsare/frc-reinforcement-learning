@@ -4,8 +4,8 @@ using C = FrcRl.CrescendoSpec;
 namespace FrcRl
 {
     /// <summary>
-    /// The scripted robot for Crescendo. It fetches the nearest note, from the floor or its source, and brings it to the
-    /// speaker, or to the amp when that will pay off for the whole alliance. It leaves in time to climb a chain.
+    /// The scripted robot for Crescendo. It fetches the nearest note it may take, from the floor or its source, and brings
+    /// it to the speaker, or to the amp when that will pay off for the whole alliance. It leaves in time to climb a chain.
     /// </summary>
     [DefaultExecutionOrder(-5)]
     public class CrescendoDriver : ScriptedDriver
@@ -15,13 +15,17 @@ namespace FrcRl
         const float WidestAngle = 50f;      // from straight in front of the speaker, in degrees
         const float ShootTime = 0.9f, AmpTime = 1.2f, SourceTime = 0.8f;
         const float LineUpTime = 2f, ClimbMargin = 2f;
+        const float Traffic = 1.25f;        // how much longer the way to the stage takes when everybody is on it
+        const float Rush = 16f;             // when most robots climb. The way home is around the other stage then, not under it
+        const float Lane = 2.2f;            // from the middle of the field, for robots on their way across it
         const float DetourWithPartners = 3.5f, DetourAlone = 1f; // seconds the way to the amp may cost
 
         bool atSource;
         int chain = -1;       // the one this robot is going to climb
+        bool swapped;
         float backOutUntil, alignedSince;
         Vector3 wants, stuckAt, cameBy, clear;
-        float stuckSince, roomUntil, detourUntil;
+        float stuckSince, roomUntil, noRoomUntil, wedgedUntil, detourUntil;
         NavGrid detour;
 
         /// <summary>True while this robot is taking its note to the amp.</summary>
@@ -31,7 +35,8 @@ namespace FrcRl
         float StuckFor => Now - stuckSince;
 
         // Nobody calls fouls here, so there is no place to stay away from.
-        protected override NavGrid Map => Now < detourUntil ? detour : field.MapAroundClimbers(robot);
+        protected override NavGrid Map => Now < detourUntil ? detour : AroundClimbers;
+        NavGrid AroundClimbers => field.MapAroundClimbers(robot, TimeLeft < Rush);
         protected override bool IsProtected(Robot other) => other.Climber.OffFloor;
         /// <summary>A robot on a chain hangs low enough to run into.</summary>
         protected override bool IsInTheWay(Robot other) => true;
@@ -39,9 +44,9 @@ namespace FrcRl
         protected override void Forget()
         {
             base.Forget();
-            GoesToAmp = atSource = false;
+            GoesToAmp = atSource = swapped = false;
             chain = -1;
-            backOutUntil = roomUntil = detourUntil = 0f;
+            backOutUntil = roomUntil = noRoomUntil = wedgedUntil = detourUntil = 0f;
             stuckSince = Now;
         }
 
@@ -53,8 +58,9 @@ namespace FrcRl
                 Activity = "hanging";
                 return default;
             }
-            if (climber.State == ClimbState.Idle && IsInTheWayOfSomebody())
+            if (climber.State == ClimbState.Idle && (Now < wedgedUntil || Now >= noRoomUntil && IsInTheWayOfSomebody()))
             {
+                if (Now >= wedgedUntil && StuckFor > 1.5f) noRoomUntil = Now + 2f; // it cannot get away, so it goes on as before
                 Activity = "making room";
                 return Unstick(new RobotCommand { velocity = Flat(clear * 3f) });
             }
@@ -65,6 +71,22 @@ namespace FrcRl
             return Unstick(command);
         }
 
+        // ---- Crossing the field ----
+
+        /// <summary>
+        /// Every way between a source and a speaker leads through the middle, so robots would keep meeting head-on there.
+        /// On the way to the other end they keep right instead, and drive straight on once they are past the middle.
+        /// </summary>
+        bool IsCrossing(Vector3 goal, out Vector3 lane)
+        {
+            float x = Here.x, way = Mathf.Sign(goal.x - x);
+            lane = new Vector3(0f, 0f, -way * Lane);
+            return x * way < -1.2f && goal.x * way > 1.2f;
+        }
+
+        RobotCommand Travel(Vector3 goal, Vector3 face, float arriveSpeed = 0f) =>
+            IsCrossing(goal, out Vector3 lane) ? Drive(lane, Vector3.zero, robot.Spec.maxSpeed) : Drive(goal, face, arriveSpeed);
+
         // ---- Notes ----
 
         RobotCommand Collect()
@@ -74,7 +96,7 @@ namespace FrcRl
             float bestCost = float.MaxValue;
             foreach (Cargo c in field.Cargo)
             {
-                if (c.State != CargoState.Free || Ignores(c)) continue;
+                if (c.State != CargoState.Free || !c.MayTake(robot.Alliance) || Ignores(c)) continue;
                 Vector3 p = field.transform.InverseTransformPoint(c.Body.position);
                 if (p.y > 0.5f) continue; // still in the air
                 float way = Map.Distance(Here, p), cost = way - (c == target ? 0.6f : 0f);
@@ -96,7 +118,7 @@ namespace FrcRl
             // A note that slides out in front of the robot is an ordinary loose note, and the nearest one.
             Vector3 toWall = -C.SourceOut(robot.Alliance);
             float distance = Vector3.ProjectOnPlane(spot - Here, Vector3.up).magnitude;
-            RobotCommand command = Drive(spot, distance < 2.5f ? toWall : Vector3.zero, distance < 1.2f ? 0f : 1f);
+            RobotCommand command = Travel(spot, distance < 2.5f ? toWall : Vector3.zero, distance < 1.2f ? 0f : 1f);
             command.intake = distance < 2f;
             return command;
         }
@@ -110,6 +132,11 @@ namespace FrcRl
             Vector3 note = field.transform.InverseTransformPoint(c.Body.position), here = Here;
             note.y = here.y = 0f;
             Vector3 way = note - here;
+            if (IsCrossing(note, out Vector3 lane))
+            {
+                Activity = "collecting";
+                return Drive(lane, Vector3.zero, robot.Spec.maxSpeed);
+            }
             if (way.magnitude < half + 0.15f || Map.IsClear(here, note - way.normalized * (half + 0.1f))) return Chase(c);
 
             float reach = half + robot.Spec.intakeReach - 0.08f, bestCost = float.MaxValue;
@@ -181,7 +208,7 @@ namespace FrcRl
             float distance = new Vector2(way.x, way.z).magnitude, angle = Mathf.Abs(Mathf.Atan2(way.z, way.x * C.Out(robot.Alliance)) * Mathf.Rad2Deg);
             planted = distance > RangeNear && distance < (planted ? RangePlanted : RangeFar) && angle < WidestAngle + 5f;
             if (planted) return TakeAim(3.5f);
-            return Drive(ShootingSpot(Here), distance < 5f ? -way : Vector3.zero, 1.2f); // it stops when it gets into range, so there is no need to slow down
+            return Travel(ShootingSpot(Here), distance < 5f ? -way : Vector3.zero, 1.2f); // it stops when it gets into range, so there is no need to slow down
         }
 
         RobotCommand Toss()
@@ -189,7 +216,7 @@ namespace FrcRl
             Activity = "going to the amp";
             Vector3 way = AmpSpot - Here;
             way.y = 0f;
-            if (way.magnitude > 0.9f) return Drive(AmpSpot, way.magnitude < 2.5f ? Vector3.forward : Vector3.zero, 1f);
+            if (way.magnitude > 0.9f) return Travel(AmpSpot, way.magnitude < 2.5f ? Vector3.forward : Vector3.zero, 1f);
             RobotCommand command = new RobotCommand { velocity = Vector2.ClampMagnitude(Flat(way * 5f), 2f), yawRate = TurnTo(Vector3.forward) };
             float off = Vector3.Angle(robot.Body.rotation * Vector3.forward, field.transform.forward);
             if (Mathf.Abs(way.x) < 0.15f && way.z < 0.15f && off < 8f && robot.Body.linearVelocity.magnitude < 0.6f) command.shooter = ShooterAction.ShootLower;
@@ -244,6 +271,24 @@ namespace FrcRl
             return chain;
         }
 
+        /// <summary>Two partners on their way to chains exchange them if that is shorter, so that they do not have to pass each other.</summary>
+        void SwapChains()
+        {
+            if (climber.State != ClimbState.Idle || swapped) return; // once is enough, or they might go back and forth
+            foreach (Robot r in field.Robots)
+            {
+                if (r == robot || r.Alliance != robot.Alliance || r.Climber.State != ClimbState.Idle || !(r.Driver is CrescendoDriver d) || !d.enabled || !d.hanging || d.chain < 0) continue;
+                WayAround(Here, chain, out float mine);
+                WayAround(Local(r), d.chain, out float its);
+                WayAround(Here, d.chain, out float mineThen);
+                WayAround(Local(r), chain, out float itsThen);
+                if (mineThen + itsThen > mine + its - 1f) continue;
+                (chain, d.chain) = (d.chain, chain);
+                swapped = d.swapped = true;
+                return;
+            }
+        }
+
         /// <summary>True once there would be no time left to climb after delivering the note the robot has, if any.</summary>
         bool ShouldClimb(bool loaded)
         {
@@ -254,7 +299,7 @@ namespace FrcRl
             if (hanging) return true;
             float busy = loaded ? DriveTime(Here, from) + ShootTime : 0f;
             WayAround(from, chain, out float distance);
-            float needed = distance / CruiseSpeed + LineUpTime + robot.Spec.chainTime + ClimbMargin;
+            float needed = distance / CruiseSpeed * Traffic + LineUpTime + robot.Spec.chainTime + ClimbMargin;
             return hanging = TimeLeft - busy < needed + (loaded ? 0f : 3f); // without a note, there has to be time for more than the way
         }
 
@@ -263,6 +308,7 @@ namespace FrcRl
             Activity = "going to climb";
             GoesToAmp = atSource = false;
             SetTarget(null);
+            SwapChains();
             RobotCommand up = new RobotCommand { climb = ClimbCommand.Up };
             Vector3 way = Stage.Way(chain), next = WayAround(Here, chain, out _);
             if (climber.State == ClimbState.Aligning)
@@ -275,7 +321,7 @@ namespace FrcRl
             bool isOutside = Vector3.Dot(from, way) > 0.7f && Mathf.Abs(Vector3.Dot(from, Vector3.Cross(Vector3.up, way))) < 0.7f;
             if (isOutside && Now >= backOutUntil && climber.CanClimb(ClimbCommand.Up)) return up;
             bool there = next == Outside(chain);
-            return Drive(next, there ? -way : Vector3.zero, there ? 1.5f : 3.5f);
+            return Travel(next, there ? -way : Vector3.zero, there ? 1.5f : 3.5f);
         }
 
         // ---- Giving way ----
@@ -292,14 +338,14 @@ namespace FrcRl
                 stuckSince = Now;
                 cameBy = wants.normalized;
             }
-            else if (StuckFor > 2f && Now > roomUntil + 1f && robot.Touching.Count > 0)
+            else if (StuckFor > 2f && Now > wedgedUntil + 1f && robot.Touching.Count > 0)
             {
                 clear = -cameBy;
-                roomUntil = Now + 1f;
+                wedgedUntil = Now + 1f;
             }
             else if (StuckFor > 1f && Now >= detourUntil && robot.Touching.Count > 0)
             {
-                detour = new NavGrid(field.MapAroundClimbers(robot), p =>
+                detour = new NavGrid(AroundClimbers, p =>
                 {
                     foreach (Robot r in robot.Touching) if (Vector3.ProjectOnPlane(Local(r) - p, Vector3.up).magnitude < Around) return true;
                     return false;
@@ -318,6 +364,11 @@ namespace FrcRl
             foreach (Robot r in field.Robots)
             {
                 if (r == robot) continue;
+                if (r.Climber.State == ClimbState.Aligning && IsUnder((ChainStage)r.Climber.Site))
+                {
+                    roomUntil = Now + 0.4f;
+                    return true;
+                }
                 Vector3 start = Local(r), way;
                 bool stuck = false;
                 if (r.Climber.State == ClimbState.Aligning && (Role != BotRole.Defender || r.Alliance == robot.Alliance)) way = r.Climber.Site.Grip(r.Climber.Lane, Rung.Chain) - start;
@@ -329,6 +380,24 @@ namespace FrcRl
                 return true;
             }
             return Now < roomUntil;
+        }
+
+        /// <summary>
+        /// True if this robot is under a stage that somebody is about to climb. It would soon be shut in there, so it has to
+        /// leave through a chain that is still free. Sets the direction to the nearest one.
+        /// </summary>
+        bool IsUnder(ChainStage stage)
+        {
+            Vector3 out1 = Here - stage.Middle;
+            if (!stage.Contains(Here, 1.5f - C.StageRadius)) return false;
+            int exit = -1;
+            for (int lane = 0; lane < stage.Lanes; lane++)
+                if (stage.IsFree(lane, Rung.Chain, robot) && (exit < 0 || Vector3.Dot(stage.Way(lane), out1) > Vector3.Dot(stage.Way(exit), out1))) exit = lane;
+            if (exit < 0) return false;
+            Vector3 here = Here;
+            here.y = 0f;
+            clear = (field.Map.Next(here, stage.Middle + stage.Way(exit) * 2.8f) - here).normalized;
+            return true;
         }
 
         /// <summary>True if this robot stands on the way of another one, and sets how to clear it. One that is stuck against
@@ -344,11 +413,14 @@ namespace FrcRl
             float now = Off(here), best = now + 0.15f;
             if (!stuck && (behind || now > Room)) return false;
             clear = (here - start - way * 0.5f).normalized; // if there is no way out, at least pull away
+            Vector3 stage = field.SiteFor(Opponent).Middle; // no place to hide: robots come in from every side
+            float toStage = Vector3.Distance(here, stage);
             for (int angle = 0; angle < 360; angle += 15)
             {
                 Vector3 d = FieldSpec.Direction(angle), to = here + d * 0.8f;
                 float off = Off(to);
                 if (off <= best || Off(here + d * 0.3f) < now - 0.05f || !field.Map.IsClear(here, to)) continue;
+                if (toStage < C.StageRadius + 1f && Vector3.Distance(to, stage) < toStage) continue;
                 best = off;
                 clear = d;
             }

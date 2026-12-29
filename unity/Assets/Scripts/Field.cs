@@ -55,10 +55,11 @@ namespace FrcRl
         public NavGrid Map => map ??= new NavGrid(this);
 
         /// <summary>For Crescendo: the same, but leading around robots that hang from a chain or line up for one, other than
-        /// the robot that asks. They block the way under their stage.</summary>
-        public NavGrid MapAroundClimbers(Robot asking)
+        /// the robot that asks. They block the way under their stage. It can also lead around the opponents' whole stage.</summary>
+        public NavGrid MapAroundClimbers(Robot asking, bool clearOfOpponents = false)
         {
-            int taken = 0; // one bit for each chain
+            const int all = (1 << ChainStage.LaneCount) - 1;
+            int taken = clearOfOpponents ? all << (asking.Alliance == Alliance.Blue ? ChainStage.LaneCount : 0) : 0; // one bit for each chain
             foreach (Robot r in robots) if (r != asking && r.Climber.State != ClimbState.Idle) taken |= 1 << (int)r.Alliance * ChainStage.LaneCount + r.Climber.Lane;
             if (taken == 0) return Map;
             if (!mapsAroundChains.TryGetValue(taken, out NavGrid around)) mapsAroundChains[taken] = around = new NavGrid(Map, p => IsByTakenChain(p, taken));
@@ -67,10 +68,11 @@ namespace FrcRl
 
         bool IsByTakenChain(Vector3 p, int taken)
         {
+            const int all = (1 << ChainStage.LaneCount) - 1;
             const float middle = 1.1f, nextTo = 1f; // metres from the middle of the stage, and from a robot that hangs there
             for (int i = 0; i < 2; i++)
             {
-                int here = taken >> i * ChainStage.LaneCount & (1 << ChainStage.LaneCount) - 1;
+                int here = taken >> i * ChainStage.LaneCount & all;
                 if (here == 0) continue;
                 if (stages[i].Contains(p, middle - CrescendoSpec.StageRadius)) return true;
                 for (int lane = 0; lane < ChainStage.LaneCount; lane++) if ((here >> lane & 1) != 0 && stages[i].ToLane(p, lane) < nextTo) return true;
@@ -231,7 +233,7 @@ namespace FrcRl
                 r.Teleport(transform.TransformPoint(spot), Quaternion.Euler(0f, 360f * Random01(), 0f));
                 r.Load(Next());
             }
-            for (int i = 0; i < 4; i++) Speakers.SendToSource(Next(), (Alliance)(i % 2), 0f);
+            for (int i = 0; i < 4; i++) Speakers.SendToSource(Next(), Speakers.Supplied((Alliance)(i % 2), this), 0f);
             for (int i = 0; loose.Count > 0; i++)
             {
                 Vector3 spot = FreeSpot(0f, FieldSpec.HalfLength, i % 2 == 0 ? -1f : 1f, robotSpots, 0.85f, noteSpots, 0.8f); // as many on either half

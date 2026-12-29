@@ -180,7 +180,7 @@ If it stutters, lower **Graphics** in the settings.
 
 Change **Game** at the top of the main menu to play *Crescendo*, the 2024 game, in every mode, also online.
 
-- **Notes:** robots carry one foam ring at a time, from the floor or from their source in the far corner.
+- **Notes:** robots carry one foam ring at a time, from the floor or from their source in the far corner. A note that comes out of a source has a glowing ring in blue or red, and only that alliance may pick it up.
 - **Speaker and amp:** a note in the speaker is worth 2 points and one in the amp 1. Two notes in the amp turn the speaker up: for 10 seconds, or until four more notes go in, each is worth 5.
 - **Stage:** in the last 30 seconds, robots can climb a chain for 3 points, with the same skill checks. Each stage has three chains.
 - **Simpler than the real game:** there are no fouls, trap, spotlight, harmony or human players, and the speaker turns up by itself.
@@ -188,7 +188,7 @@ Change **Game** at the top of the main menu to play *Crescendo*, the 2024 game, 
 
 | | |
 |---|---|
-| ![A note going into the amp](docs/images/crescendo-match.jpg)<br>A partner putting a note in the amp, on the left | ![Climbing a chain](docs/images/crescendo-climb.jpg)<br>A skill check while climbing a chain |
+| ![Notes with a blue ring next to three red robots](docs/images/crescendo-match.jpg)<br>Notes with a blue ring are only for blue. Red has to fetch its own at the other end | ![Climbing a chain](docs/images/crescendo-climb.jpg)<br>A skill check while climbing a chain |
 
 ### Play online
 

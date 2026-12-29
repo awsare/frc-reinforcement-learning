@@ -28,6 +28,8 @@ namespace FrcRl
         public virtual float RestHeight => FieldSpec.CargoRadius;
         /// <summary>True if both alliances may use it. It then belongs to the one that had it last.</summary>
         public virtual bool IsAnyones => false;
+        /// <summary>The only alliance that may pick it up: the one whose source put it out. Null if anybody may.</summary>
+        public Alliance? KeptFor { get; set; }
         /// <summary>Points it was worth the last time it was scored.</summary>
         public int Worth { get; set; }
         public CargoState State { get; private set; } = CargoState.Free;
@@ -50,6 +52,8 @@ namespace FrcRl
 
         public void SetAlliance(Alliance value) => alliance = value;
 
+        public bool MayTake(Alliance side) => KeptFor == null || KeptFor == side;
+
         /// <summary>Puts the ball in play at a position and velocity.</summary>
         public virtual void Release(Vector3 position, Vector3 velocity, Robot releasedBy = null)
         {
@@ -64,6 +68,7 @@ namespace FrcRl
             body.linearVelocity = velocity;
             body.angularVelocity = Vector3.zero;
             State = CargoState.Free;
+            KeptFor = null;
             PreviousPosition = position;
             peak = position.y;
             lastRise = velocity.y;
@@ -113,6 +118,7 @@ namespace FrcRl
             shape.enabled = false;
             if (visual) visual.enabled = visible;
             State = state;
+            KeptFor = null;
         }
 
         public virtual void Step(float dt, float floorHeight)

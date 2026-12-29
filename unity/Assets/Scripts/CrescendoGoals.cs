@@ -6,7 +6,8 @@ namespace FrcRl
 {
     /// <summary>
     /// The speakers, amps and sources of Crescendo. Two notes in an alliance's amp make its speaker worth more for a while,
-    /// without anyone having to ask for it. Scored notes come back out of that alliance's source, at the far end.
+    /// without anyone having to ask for it. Scored notes come back out of that alliance's source, at the far end. Its
+    /// opponents may not pick those up, or they would never have to leave their own end.
     /// </summary>
     public class CrescendoGoals : Goals
     {
@@ -17,7 +18,7 @@ namespace FrcRl
         const float NearAmp = 1.5f;         // from the amp to the middle of a robot
         const float SeesRobot = 2.4f;       // the source gives a note to a robot this close
         const float HandsOver = 0.85f;      // or straight into its intake from here, measured to the robot's middle
-        const int FewLoose = 4;             // with fewer notes than this on the floor, the sources throw some in
+        const int LaidOut = 2;              // a source keeps this many of its notes ready on the floor in front of it
         const float StuckAfter = 2.5f;      // seconds a note may lie on top of something
 
         /// <summary>One alliance's amplifier.</summary>
@@ -95,7 +96,34 @@ namespace FrcRl
             return C.LoudPoints;
         }
 
-        public override void Take(Cargo note, Goal goal, Field field) => SendToSource(note, note.Alliance, returnDelay);
+        public override void Take(Cargo note, Goal goal, Field field) => SendToSource(note, Supplied(note.Alliance, field), returnDelay);
+
+        /// <summary>
+        /// The alliance to give a note to: usually the one it is meant for. An alliance without robots needs none, and one
+        /// that has no more than a spare note left gets it instead.
+        /// </summary>
+        public Alliance Supplied(Alliance side, Field field)
+        {
+            Alliance other = side == Alliance.Blue ? Alliance.Red : Alliance.Blue;
+            (int notes, int robots) = Share(side, field);
+            (int otherNotes, int otherRobots) = Share(other, field);
+            return robots == 0 || otherRobots > 0 && otherNotes <= otherRobots + 1 && notes > robots + 1 ? other : side;
+        }
+
+        /// <summary>How many notes only this alliance can use now, and how many robots it has.</summary>
+        (int notes, int robots) Share(Alliance side, Field field)
+        {
+            int notes = 0, robots = 0;
+            foreach (Waiting w in waiting) if (w.side == side) notes++;
+            foreach (Cargo c in field.Cargo) if (c.State == CargoState.Free && c.KeptFor == side) notes++;
+            foreach (Robot r in field.Robots)
+            {
+                if (r.Alliance != side) continue;
+                robots++;
+                notes += r.Held.Count;
+            }
+            return (notes, robots);
+        }
 
         /// <summary>Puts a note in an alliance's source, to come out after some time.</summary>
         public void SendToSource(Cargo note, Alliance side, float delay)
@@ -111,13 +139,7 @@ namespace FrcRl
         public override void Step(float dt, Field field)
         {
             StepCopy(dt);
-            int loose = 0;
-            foreach (Cargo c in field.Cargo)
-            {
-                if (c.State != CargoState.Free) continue;
-                loose++;
-                FreeIfPerched(c, dt);
-            }
+            foreach (Cargo c in field.Cargo) if (c.State == CargoState.Free) FreeIfPerched(c, dt, field);
             for (int i = waiting.Count - 1; i >= 0; i--)
             {
                 Waiting w = waiting[i];
@@ -130,7 +152,7 @@ namespace FrcRl
             {
                 if ((sourceRests[(int)side] -= dt) > 0f) continue;
                 int next = waiting.FindIndex(w => w.side == side && w.left <= 0f);
-                if (next < 0 || !Give(waiting[next].note, side, loose, field)) continue;
+                if (next < 0 || !Give(waiting[next].note, side, field)) continue;
                 waiting.RemoveAt(next);
                 sourceRests[(int)side] = sourceInterval;
             }
@@ -148,9 +170,9 @@ namespace FrcRl
 
         /// <summary>
         /// Hands a note to a robot that is waiting with its intake running, or slides one out in front of a robot that is
-        /// close. Returns false while nobody wants one.
+        /// close. While nobody is there, it only puts out a few. Returns false if the note stays in.
         /// </summary>
-        bool Give(Cargo note, Alliance side, int loose, Field field)
+        bool Give(Cargo note, Alliance side, Field field)
         {
             Vector3 face = C.Source(side), outward = C.SourceOut(side), along = Vector3.Cross(Vector3.up, outward);
             bool wanted = false;
@@ -168,11 +190,17 @@ namespace FrcRl
                 }
                 wanted = true;
             }
-            if (!wanted && loose >= FewLoose) return false;
+            if (!wanted)
+            {
+                int ready = 0;
+                foreach (Cargo c in field.Cargo) if (c.State == CargoState.Free && c.KeptFor == side) ready++;
+                if (ready >= LaidOut) return false;
+            }
             Vector3 from = field.transform.TransformPoint(face + outward * 0.25f + along * (C.ChuteWidth * 0.5f - 0.3f) * (2f * field.Random01() - 1f) + Vector3.up * C.ChuteHeight);
             if (!field.IsClear(from, C.NoteRadius) || IsNoteAt(face + outward * 0.9f, 0.7f, field)) return false;
             float speed = wanted ? 1.3f : 3.5f; // farther out when nobody is there to take it
             note.Release(from, field.transform.rotation * (outward * speed + Vector3.down * 0.4f));
+            note.KeptFor = side;
             return true;
         }
 
@@ -183,14 +211,14 @@ namespace FrcRl
             return false;
         }
 
-        /// <summary>A note that came to rest on top of something goes back to the source at that end.</summary>
-        void FreeIfPerched(Cargo c, float dt)
+        /// <summary>A note that came to rest on top of something goes back to the source it is from, or the one at that end.</summary>
+        void FreeIfPerched(Cargo c, float dt, Field field)
         {
             if (c.Body.position.y - transform.position.y < c.RestHeight + 0.08f || c.Body.linearVelocity.sqrMagnitude > 0.04f) { perched.Remove(c); return; }
             perched.TryGetValue(c, out float time);
             if ((perched[c] = time + dt) < StuckAfter) return;
             Alliance end = transform.InverseTransformPoint(c.Body.position).x > 0f ? Alliance.Blue : Alliance.Red;
-            SendToSource(c, end, returnDelay);
+            SendToSource(c, Supplied(c.KeptFor ?? end, field), returnDelay);
         }
 
         public override void Clear()

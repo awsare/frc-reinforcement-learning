@@ -68,7 +68,21 @@ namespace FrcRl.EditorTools
             body.angularDamping = 0.05f;
             body.collisionDetectionMode = CollisionDetectionMode.Continuous;
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            go.AddComponent<Note>();
+            var note = go.AddComponent<Note>();
+            Mesh around = Keep(Shapes.Tube(C.NoteRadius + 0.075f, C.NoteRadius + 0.02f, 0.012f, 40));
+            Renderer Ring(string name, Material glow)
+            {
+                var ringObject = new GameObject(name);
+                ringObject.transform.SetParent(go.transform, false);
+                ringObject.transform.localPosition = new Vector3(0f, 0.008f - tube, 0f); // just above the carpet
+                ringObject.AddComponent<MeshFilter>().sharedMesh = around;
+                var r = ringObject.AddComponent<MeshRenderer>();
+                r.sharedMaterial = glow;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.enabled = false;
+                return r;
+            }
+            go.AddComponent<NoteRing>().Configure(note, Ring("Kept for blue", Look.BlueGlow), Ring("Kept for red", Look.RedGlow));
             return SavePrefab(go);
         }
 
