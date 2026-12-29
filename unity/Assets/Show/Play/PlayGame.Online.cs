@@ -17,6 +17,8 @@ namespace FrcRl.Show
 
         /// <summary>Something to tell the player once the menu is back.</summary>
         static string notice;
+        /// <summary>The host is choosing the size of each alliance.</summary>
+        static bool custom;
 
         Session session;
         HostMatch hosting;
@@ -151,6 +153,7 @@ namespace FrcRl.Show
                 JoinSession();
                 if (session != null && session.IsHost)
                 {
+                    custom = false;
                     session.Change(new Setup { blueLevel = PlayOptions.Teammates, redLevel = PlayOptions.Opponents, blueDefends = PlayOptions.TeammateDefends && levels.Defender, redDefends = PlayOptions.OpponentDefends && levels.Defender });
                     ShowLobby();
                 }
@@ -175,11 +178,24 @@ namespace FrcRl.Show
             if (session.Stage == FrcRl.Online.Stage.Connecting) { ShowConnecting("Connecting"); return; }
             menu.Begin("LOBBY", "Code " + session.Code, AskToLeave);
             if (session.IsHost) menu.Button("Start match", () => session.Waiting ?? "Starts for everyone. AI robots take the empty spots.", () => { if (session.Waiting == null) session.StartMatch(); });
-            menu.Choice("Your robot", () => session.Mine.spot < 0 ? "There is no room for you in a 1v1." : "Left and right move you to a free spot.", () => session.Mine.spot < 0 ? "None" : LookOf(session.Mine.spot).Nickname, way => session.WantSpot(session.NextSpot(session.Mine.spot, way)));
+            menu.Choice("Your robot", () => session.Mine.spot < 0 ? $"There is no room for you in a {session.Setup.Size}." : "Left and right move you to a free spot.", () => session.Mine.spot < 0 ? "None" : LookOf(session.Mine.spot).Nickname, way => session.WantSpot(session.NextSpot(session.Mine.spot, way)));
             if (session.IsHost)
             {
                 void Choose(string name, Func<string> hint, Func<string> read, Func<Setup, int, Setup> change) => menu.Choice(name, hint, read, way => session.Change(change(session.Setup, way)));
-                Choose("Match", () => session.Setup.duel ? "Two robots, for two players or one and the AI." : "Six robots.", () => session.Setup.duel ? "1v1" : "3v3", (s, _) => { s.duel = !s.duel; return s; });
+                int matchRow = menu.Rows;
+                menu.Choice("Match", () => custom ? "Choose how many robots each alliance has." : session.Setup.Duel ? "Two robots, for two players or one and the AI." : "Six robots.", () => custom ? $"Custom {session.Setup.Size}" : session.Setup.Size, way =>
+                {
+                    ChooseMatch(way);
+                    ShowLobby();
+                    menu.Return(matchRow);
+                });
+                if (custom)
+                {
+                    const string sizes = "One to three. AI robots take the spots nobody picks.";
+                    int Size(int now, int way) => (now - 1 + way + Session.PerSide) % Session.PerSide + 1;
+                    Choose("Blue team size", () => sizes, () => session.Setup.Robots(Alliance.Blue).ToString(), (s, way) => { s.blueRobots = Size(s.Robots(Alliance.Blue), way); return s; });
+                    Choose("Red team size", () => sizes, () => session.Setup.Robots(Alliance.Red).ToString(), (s, way) => { s.redRobots = Size(s.Robots(Alliance.Red), way); return s; });
+                }
                 Choose("Blue AI robots", () => LevelOf(Alliance.Blue).about, () => LevelOf(Alliance.Blue).name, (s, way) => { s.blueLevel = Next(s.blueLevel, way); return s; });
                 Choose("Red AI robots", () => LevelOf(Alliance.Red).about, () => LevelOf(Alliance.Red).name, (s, way) => { s.redLevel = Next(s.redLevel, way); return s; });
                 if (levels.Defender)
@@ -194,6 +210,17 @@ namespace FrcRl.Show
             menu.Button("Leave", session.IsHost ? "Ends the game for everyone." : "", AskToLeave);
             lobbySide = Ui.Box(menu.Side);
             FillLobby();
+        }
+
+        /// <summary>Goes through 3v3, custom and 1v1. Custom starts as a 2v1, or larger if more people are already on a side.</summary>
+        void ChooseMatch(int way)
+        {
+            int kind = ((custom ? 1 : session.Setup.Duel ? 2 : 0) + way + 3) % 3;
+            int People(Alliance side) => session.Players.Count(p => p.spot >= 0 && Session.SideOf(p.spot) == side);
+            custom = kind == 1;
+            Setup s = session.Setup;
+            (s.blueRobots, s.redRobots) = kind switch { 0 => (3, 3), 1 => (Mathf.Max(2, People(Alliance.Blue)), Mathf.Max(1, People(Alliance.Red))), _ => (1, 1) };
+            session.Change(s);
         }
 
         void AskToLeave()
@@ -245,7 +272,7 @@ namespace FrcRl.Show
                 }
             }
             string[] out_ = session.Players.Where(p => p.spot < 0).Select(p => p.name).ToArray();
-            if (out_.Length > 0) news = $"No room for {string.Join(" and ", out_)} in a 1v1.";
+            if (out_.Length > 0) news = $"No room for {string.Join(" and ", out_)} in a {session.Setup.Size}.";
             var foot = new Plate { Corner = 16f }.Paint(new Color(0.07f, 0.10f, 0.22f, 0.92f), new Color(0.03f, 0.05f, 0.12f, 0.94f)).Pad(34f, 12f);
             lobbySide.Add(foot);
             if (session.IsHost) Ui.Text(foot, session.Code, session.Code.Length > 8 ? 52f : 76f, Ui.Amber, false, TextAnchor.MiddleCenter).Use(Ui.Face.BlackItalic);
@@ -269,10 +296,10 @@ namespace FrcRl.Show
         IEnumerator BeginOnline()
         {
             Stage = GameStage.Intro;
-            bool duel = session.Setup.duel;
-            PlayOptions.Kind = duel ? MatchKind.Duel : MatchKind.Team;
+            Setup setup = session.Setup;
+            PlayOptions.Kind = setup.Duel ? MatchKind.Duel : MatchKind.Team;
             foreach (Robot r in field.Robots) ai.Release(r);
-            cast = MatchCast.Prepare(field, duel);
+            cast = MatchCast.Prepare(field, setup);
             int spot = session.SpotOf(session.Me);
             Robot mine = spot < 0 ? null : cast[spot];
             if (mine) PlayOptions.Side = mine.Alliance;
@@ -302,7 +329,7 @@ namespace FrcRl.Show
             }
 
             // The host's introductions decide when it starts. Everyone else stops theirs in time.
-            if (!Called) yield return Speak(Welcome(PlayOptions.Kind), 1.5f, () => Called);
+            if (!Called) yield return Speak(Welcome(PlayOptions.Kind), 1.5f, () => Called, line => field.Robots.Count == Session.Spots || !line.text.Contains("Six robots"));
             view.Target = watched;
             Ui.Show(display.Root, true);
             if (!Called) yield return Speak("intro." + watched.GetComponent<RobotLook>().Nickname, 0.5f, () => Called);
@@ -342,7 +369,7 @@ namespace FrcRl.Show
             AiLevels.Level level = LevelOf(robot.Alliance);
             bool taken = field.Robots.Any(r => r.Alliance == robot.Alliance && r.Defends);
             if (levels.Defender && !taken && session.Setup.Defends(robot.Alliance) && (hosting.Running || spot == LastAiSpot(robot.Alliance))) ai.Defend(robot, levels.Defender);
-            else if (level.Model(session.Setup.duel)) ai.Play(robot, level, session.Setup.duel);
+            else if (level.Model(session.Setup.Duel)) ai.Play(robot, level, session.Setup.Duel);
             else if (hosting.Running) ai.Script(robot); // otherwise it starts with the match
         }
 
@@ -409,7 +436,7 @@ namespace FrcRl.Show
             string score = $"Blue {field.Match.Total(Alliance.Blue)}, red {field.Match.Total(Alliance.Red)}";
             if (session.IsHost)
                 menu.Begin(heading, score, null)
-                    .Button("Play again", "Same robots and settings, new layout.", session.StartMatch)
+                    .Button("Play again", () => session.Waiting ?? "Same robots and settings, new layout.", session.StartMatch)
                     .Button("Back to the lobby", "Everyone can choose another robot.", session.ReturnToLobby)
                     .Button("Leave", "Ends the game for everyone.", LeaveOnline);
             else menu.Begin(heading, score, null).Button("Leave", "Stay here to play again. The host starts the next match.", LeaveOnline);

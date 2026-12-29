@@ -38,7 +38,7 @@ namespace FrcRl.Tests
         CopyMatch following;
         Scene second;
 
-        IEnumerator Open(float delay, float jitter, float loss, bool duel = false, float frame = 1f / 60f)
+        IEnumerator Open(float delay, float jitter, float loss, Setup setup = default, float frame = 1f / 60f)
         {
             Time.captureDeltaTime = frame;
             const string path = "Assets/Generated/Match.unity";
@@ -57,14 +57,14 @@ namespace FrcRl.Tests
             pump.sessions.Add(host);
             pump.sessions.Add(guest);
             yield return Seconds(1f);
-            if (duel) host.Change(new Setup { duel = true });
+            host.Change(setup);
             host.StartMatch();
             yield return Seconds(1f);
-            realCast = MatchCast.Prepare(real, duel);
+            realCast = MatchCast.Prepare(real, setup);
             real.Seed(5);
             real.ResetField();
             hosting = HostMatch.Begin(host, real, realCast);
-            copyCast = MatchCast.Prepare(copy, duel);
+            copyCast = MatchCast.Prepare(copy, setup);
             following = CopyMatch.Begin(guest, copy, copyCast[Spot]);
             yield return Seconds(1f);
         }
@@ -244,9 +244,26 @@ namespace FrcRl.Tests
         [UnityTest, Timeout(300000)]
         public IEnumerator AOneOnOneWorksToo()
         {
-            yield return Open(0.04f, 0.01f, 0.02f, duel: true);
+            yield return Open(0.04f, 0.01f, 0.02f, new Setup { blueRobots = 1, redRobots = 1 });
             Assert.That(real.Robots.Count, Is.EqualTo(2));
             Assert.That(copy.Robots.Count, Is.EqualTo(2));
+            Go();
+            yield return Seconds(25f);
+            Assert.That(real.Match.CargoPoints(Alliance.Blue), Is.GreaterThan(0));
+            Assert.That(real.Match.CargoPoints(Alliance.Red), Is.GreaterThan(0), "the guest's robot should score");
+            yield return Settle();
+            AssertSame(0.02f, "after 25 seconds");
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator UnevenAlliancesWorkToo()
+        {
+            yield return Open(0.04f, 0.01f, 0.02f, new Setup { blueRobots = 2, redRobots = 1 });
+            foreach (Field f in new[] { real, copy })
+            {
+                Assert.That(f.Robots.Count(r => r.Alliance == Alliance.Blue), Is.EqualTo(2));
+                Assert.That(f.Robots.Count(r => r.Alliance == Alliance.Red), Is.EqualTo(1));
+            }
             Go();
             yield return Seconds(25f);
             Assert.That(real.Match.CargoPoints(Alliance.Blue), Is.GreaterThan(0));

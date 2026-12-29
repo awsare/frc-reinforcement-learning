@@ -14,7 +14,7 @@ namespace FrcRl.Show
     ///   "Rapid React.exe" -trial C:\some\folder -as Bo -profile bo
     /// The first makes a code (use "network" for an address instead) and leaves it in the folder for the others. A script
     /// drives everyone's robot. Each copy writes a report and pictures, then closes. With -quits, a player leaves during
-    /// the match and comes back. With -quality High, the pictures look better.
+    /// the match and comes back. With -size 2v1 on the host, the alliances have those sizes. With -quality High, the pictures look better.
     /// Matches are cut short, except with -full, which also waits longer for the others.
     /// </summary>
     public class OnlineTrial : MonoBehaviour
@@ -136,6 +136,14 @@ namespace FrcRl.Show
                 File.Move(codeFile + ".new", codeFile);
                 int players = int.Parse(Argument("-players") ?? "2");
                 yield return Until(() => game.Session.Players.Count == players, $"{players} players");
+                if (Argument("-size") is string size)
+                {
+                    game.SendMessage("ChooseMatch", 1);
+                    Setup setup = game.Session.Setup;
+                    (setup.blueRobots, setup.redRobots) = (size[0] - '0', size[2] - '0');
+                    game.Session.Change(setup);
+                    game.SendMessage("ShowLobby");
+                }
             }
             else
             {

@@ -455,9 +455,9 @@ namespace FrcRl.Show
         }
 
         /// <summary>Says a line and waits for it, or until the player skips.</summary>
-        IEnumerator Speak(string key, float otherwise, Func<bool> enough = null)
+        IEnumerator Speak(string key, float otherwise, Func<bool> enough = null, Func<AnnouncerLines.Line, bool> fits = null)
         {
-            AnnouncerLines.Line line = announcer.SayNow(key);
+            AnnouncerLines.Line line = announcer.SayNow(key, fits);
             float until = Time.time + (line.clip ? line.clip.length + 0.2f : otherwise);
             yield return null;
             // In an online match only the host can skip, because that starts it for everyone.

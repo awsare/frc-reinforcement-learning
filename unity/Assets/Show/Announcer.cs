@@ -106,10 +106,10 @@ namespace FrcRl.Show
         // ---- Talking ----
 
         /// <summary>Says a line right now, over anything else. Returns it, or an empty line if there is none.</summary>
-        public AnnouncerLines.Line SayNow(string key)
+        public AnnouncerLines.Line SayNow(string key, Func<AnnouncerLines.Line, bool> fits = null)
         {
             if (Amount == Talk.Off || lines == null || !lines.Has(key)) return default;
-            return Speak(key, Result);
+            return Speak(key, Result, fits);
         }
 
         void Want(string key, int weight, float freshFor, float every = 0f)
@@ -121,9 +121,9 @@ namespace FrcRl.Show
             wishes.Add(new Wish { key = key, weight = weight, expires = Time.time + freshFor });
         }
 
-        AnnouncerLines.Line Speak(string key, int weight)
+        AnnouncerLines.Line Speak(string key, int weight, Func<AnnouncerLines.Line, bool> fits = null)
         {
-            AnnouncerLines.Line line = lines.Pick(key);
+            AnnouncerLines.Line line = lines.Pick(key, fits);
             source.Stop();
             source.clip = line.clip;
             source.volume = Volume;

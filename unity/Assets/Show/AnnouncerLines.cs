@@ -34,12 +34,13 @@ namespace FrcRl.Show
 
         /// <summary>
         /// A line for this key. Chosen from the wordings heard longest ago, for any robot, so the same sentence does not come
-        /// back with only the name changed.
+        /// back with only the name changed. Some can be ruled out, unless that leaves none.
         /// </summary>
-        public Line Pick(string key)
+        public Line Pick(string key, Func<Line, bool> fits = null)
         {
             Index();
             var order = new List<int>(byKey[key]);
+            if (fits != null && order.Exists(i => fits(lines[i]))) order.RemoveAll(i => !fits(lines[i]));
             for (int i = order.Count - 1; i > 0; i--)
             {
                 int j = UnityEngine.Random.Range(0, i + 1);

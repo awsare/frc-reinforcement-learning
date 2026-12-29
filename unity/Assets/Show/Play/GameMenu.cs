@@ -16,7 +16,7 @@ namespace FrcRl.Show
             public Action<string> write; public Func<char, bool> allows; public int most;
         }
 
-        const float RowWidth = 640f, RowHeight = 58f, Margin = 92f;
+        const float RowWidth = 640f, RowHeight = 58f, RowGap = 8f, RoomForRows = 10f * (RowHeight + RowGap), Margin = 92f;
 
         readonly VisualElement root, column, side, help;
         readonly Label title, subtitle, about;
@@ -106,8 +106,6 @@ namespace FrcRl.Show
             row.box.style.justifyContent = Justify.SpaceBetween;
             row.box.style.alignItems = Align.Center;
             row.box.style.width = RowWidth;
-            row.box.style.height = RowHeight;
-            row.box.style.marginBottom = 8f;
             row.box.style.paddingLeft = 34f;
             row.box.style.paddingRight = 30f;
             column.Add(row.box);
@@ -115,8 +113,24 @@ namespace FrcRl.Show
             row.value = Ui.Text(row.box, "", 28f, null, true, TextAnchor.MiddleRight);
             row.lit = rows.Count == 0 ? 1f : 0f;
             rows.Add(row);
+            // Long menus get lower rows, so that they still fit on the screen.
+            float share = Mathf.Min(1f, RoomForRows / (rows.Count * (RowHeight + RowGap)));
+            foreach (Row r in rows)
+            {
+                r.box.style.height = RowHeight * share;
+                r.box.style.marginBottom = RowGap * share;
+            }
             Refresh();
             return this;
+        }
+
+        /// <summary>Goes straight to a row, for a menu that is shown again because its rows changed.</summary>
+        public void Return(int row)
+        {
+            Selected = Mathf.Clamp(row, 0, rows.Count - 1);
+            opened = float.NegativeInfinity;
+            for (int i = 0; i < rows.Count; i++) rows[i].lit = i == Selected ? 1f : 0f;
+            Refresh();
         }
 
         public void Close()

@@ -202,6 +202,42 @@ namespace FrcRl.Tests
         }
 
         [UnityTest, Timeout(300000)]
+        public IEnumerator ACustomMatchThroughTheMenus()
+        {
+            yield return Pick(2);
+            yield return Pick(0);
+            yield return Until(() => game.Menu.Title == "LOBBY", "the lobby");
+            int usual = game.Menu.Rows;
+            yield return Pick(2);
+            Assert.That(game.Session.Setup.Size, Is.EqualTo("2v1"));
+            Assert.That(game.Menu.Rows, Is.EqualTo(usual + 2), "rows for the two sizes");
+            Assert.That(game.Menu.Selected, Is.EqualTo(2), "still on the same row");
+            yield return Pick(3);
+            Assert.That(game.Session.Setup.Size, Is.EqualTo("3v1"));
+            yield return Pick(4);
+            Assert.That(game.Session.Setup.Size, Is.EqualTo("3v2"));
+            yield return Pick(2);
+            Assert.That(game.Session.Setup.Size, Is.EqualTo("1v1"));
+            Assert.That(game.Menu.Rows, Is.EqualTo(usual));
+            yield return Pick(2);
+            Assert.That(game.Session.Setup.Size, Is.EqualTo("3v3"));
+            yield return Pick(2);
+            yield return Pick(0);
+            yield return Until(() => game != null && game.Stage == GameStage.Intro && game.Hosting != null, "the match loading");
+            for (int i = 0; i < 100 && game.Stage != GameStage.Playing; i++) yield return Press(GamepadButton.South);
+            yield return Until(() => game.Stage == GameStage.Playing, "the start");
+            Field field = game.Hosting.GetComponent<Field>();
+            Assert.That(field.Robots.Select(r => r.Alliance), Is.EquivalentTo(new[] { Alliance.Blue, Alliance.Blue, Alliance.Red }));
+            Assert.That(field.Robots.Where(r => r != game.Player).All(r => r.PlayedByPolicy || r.Driver.enabled), "the AI has the rest");
+            yield return Seconds(20f);
+            Assert.That(field.Match.CargoPoints(Alliance.Blue) + field.Match.CargoPoints(Alliance.Red), Is.GreaterThan(0));
+            game.Session.ReturnToLobby();
+            yield return Until(() => game != null && game.Stage == GameStage.Menu && game.Menu.Title == "LOBBY", "going back to the lobby");
+            Assert.That(game.Session.Setup.Size, Is.EqualTo("2v1"));
+            Assert.That(game.Menu.Rows, Is.EqualTo(usual + 2), "the sizes can still be changed");
+        }
+
+        [UnityTest, Timeout(300000)]
         public IEnumerator JoiningThroughTheMenus()
         {
             TransportLink link = TransportLink.Host(0);
@@ -228,7 +264,7 @@ namespace FrcRl.Tests
                 if (o.TryGetComponent(out Field f)) real = f;
             }
             foreach (Robot r in real.Robots) r.Driver.enabled = false;
-            Robot[] cast = MatchCast.Prepare(real, false);
+            Robot[] cast = MatchCast.Prepare(real, other.Setup);
             real.ResetField();
             HostMatch hosting = HostMatch.Begin(other, real, cast);
             real.gameObject.AddComponent<Stepper>();

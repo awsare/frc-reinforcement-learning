@@ -64,7 +64,7 @@ namespace FrcRl.Tests
         {
             Session a = Join("Ann"), b = Join("Bo");
             Pass(a, b);
-            host.Change(new Setup { duel = true });
+            host.Change(new Setup { blueRobots = 1, redRobots = 1 });
             Pass(a, b);
             Assert.That(Seats(a), Is.EqualTo("Bo:-1 Host:0 Ann:3"));
             Assert.That(host.Waiting, Is.Not.Null);
@@ -74,6 +74,53 @@ namespace FrcRl.Tests
             Pass(a, b);
             Assert.That(host.Waiting, Is.Null);
             Assert.That(b.Mine.spot, Is.GreaterThanOrEqualTo(0));
+        }
+
+        [Test]
+        public void AlliancesCanHaveDifferentSizes()
+        {
+            Session a = Join("Ann"), b = Join("Bo");
+            Pass(a);
+            Pass(a, b);
+            Assert.That(Seats(host), Is.EqualTo("Host:0 Ann:3 Bo:4"));
+            host.WantSpot(2);
+            host.Change(new Setup { blueRobots = 2, redRobots = 1 });
+            Pass(a, b);
+            Assert.That(Seats(b), Is.EqualTo("Host:0 Bo:1 Ann:3"), "whoever does not fit changes sides, and nobody else does");
+            Assert.That(b.Setup.Size, Is.EqualTo("2v1"));
+            Assert.That(Enumerable.Range(0, 6).Where(b.IsOpen), Is.EqualTo(new[] { 0, 1, 3 }));
+            Assert.That(host.Waiting, Is.Null);
+            a.WantSpot(4); // not in this match
+            Pass(a, b);
+            Assert.That(a.Mine.spot, Is.EqualTo(3));
+
+            Session c = Join("Cy");
+            Pass(a, b, c);
+            Assert.That(c.Mine.spot, Is.EqualTo(-1));
+            Assert.That(host.Waiting, Does.Contain("2v1").And.Contain("3 players"));
+            host.StartMatch();
+            Assert.That(host.Playing, Is.False);
+            b.Leave();
+            Pass(a, c);
+            Assert.That(c.Mine.spot, Is.EqualTo(1), "a robot that comes free goes to whoever is waiting");
+            host.StartMatch();
+            Pass(a, c);
+            Assert.That(a.Stage, Is.EqualTo(Stage.Match));
+            Assert.That(a.DriverOf(1).name, Is.EqualTo("Cy"));
+        }
+
+        [Test]
+        public void EverySizeSeatsAsManyPeopleAsFit([Values(1, 2, 3)] int blue, [Values(1, 2, 3)] int red)
+        {
+            Session[] five = Enumerable.Range(1, 5).Select(i => Join("P" + i)).ToArray();
+            Pass(five);
+            host.Change(new Setup { blueRobots = blue, redRobots = red });
+            Pass(five);
+            Assert.That(host.Mine.spot, Is.Not.Negative, "the host always plays");
+            Assert.That(five[4].Players.Where(p => p.spot >= 0).Select(p => p.spot).OrderBy(s => s), Is.EqualTo(Enumerable.Range(0, 6).Where(host.IsOpen)));
+            Assert.That(host.Waiting == null, Is.EqualTo(blue + red == 6));
+            host.Change(new Setup());
+            Assert.That(host.Players.Select(p => p.spot).Distinct().Count(s => s >= 0), Is.EqualTo(6));
         }
 
         [Test]

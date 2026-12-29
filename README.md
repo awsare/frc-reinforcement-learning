@@ -176,7 +176,7 @@ If it stutters, lower **Graphics** in the settings.
 
 ### Play online
 
-One to six people can play a 3v3, on either alliance, or two people a 1v1. AI robots take the empty spots. Robots that people drive have a name above them, and AI robots do not. You do not see your own name.
+One to six people can play on either alliance, in a 3v3, a 1v1, or a custom match with one to three robots on each side, such as 2v1. AI robots take the empty spots. Robots that people drive have a name above them, and AI robots do not. You do not see your own name.
 
 | | |
 |---|---|
@@ -184,7 +184,7 @@ One to six people can play a 3v3, on either alliance, or two people a 1v1. AI ro
 
 1. One player chooses **Play online > Host a game** and sends the code to the others.
 2. They choose **Play online > Join a game** and type or paste it.
-3. In the lobby, everyone picks a robot. The host sets the match type and AI levels, and starts.
+3. In the lobby, everyone picks a robot. The host sets the match type and AI levels, and starts. For uneven teams, set **Match** to *Custom* and choose the two team sizes.
 
 - **Who should host:** whoever has the fastest computer, because it runs the whole match. The host also has no delay.
 - **Everyone needs the same version of the game.** The game says so if they differ.

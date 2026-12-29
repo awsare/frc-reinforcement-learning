@@ -362,7 +362,7 @@ New layouts, not used to choose it. "Without" is the same match with one more Ei
 
 ## 9. Online multiplayer
 
-One to six people in a 3v3, on either alliance, or two in a 1v1. AI robots fill the empty spots.
+One to six people on either alliance, in a 3v3, a 1v1, or a custom match with one to three robots on each side. AI robots fill the empty spots.
 
 **Your choices:** friends join with a code, AI fills the gaps, names float above the robots people drive, Unity Relay makes the connection, and your own robot must react at once. You also accepted these: nobody sees their own name tag, there is no watching or chat, only the host picks the AI levels and starts matches, and friends get the game as a Windows zip.
 
@@ -373,6 +373,7 @@ One to six people in a 3v3, on either alliance, or two in a 1v1. AI robots fill 
 - **What only the host decides:** pickups, shots, goals, fouls and crashes. The others hear about each one once and in order, so sounds, effects and the announcer work for everyone.
 - **Losing a player:** the AI takes the robot, after 3 seconds of silence or at once if they leave. Joining again with the same name gives it back. If the host leaves, the game ends for everyone.
 - **Connection:** Unity Transport, through Unity Relay with a 6-character code. Hosting for the same network uses the host's address instead and needs no online service.
+- **Custom sizes:** when the host changes a size, people stay on their alliance if there is room, earliest first, then move to the other one, then wait without a robot. The match cannot start while somebody waits. The 1v1 AI models are used only in a real 1v1. Uneven matches use the 3v3 models, which also trained on some 1v1, but how strong they are in uneven matches has not been measured.
 - **Changed from the first plan:** no Netcode for GameObjects. On this Unity version it brings in Unity's whole Entities system, and its main feature, keeping separate objects in step, does not fit a field that has to be replayed as one.
 
 | Code | What it does |

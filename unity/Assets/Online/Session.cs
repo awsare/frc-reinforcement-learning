@@ -16,10 +16,20 @@ namespace FrcRl.Online
     /// <summary>What the host chose for the match.</summary>
     public struct Setup
     {
-        public bool duel;
+        /// <summary>How many robots each alliance has, 1 to 3. Left at 0 it is 3.</summary>
+        public int blueRobots, redRobots;
         public int blueLevel, redLevel;
         public bool blueDefends, redDefends;
 
+        public int Robots(Alliance side)
+        {
+            int n = side == Alliance.Blue ? blueRobots : redRobots;
+            return n <= 0 ? Session.PerSide : Math.Min(n, Session.PerSide);
+        }
+
+        public bool Duel => Robots(Alliance.Blue) == 1 && Robots(Alliance.Red) == 1;
+        /// <summary>Such as "2v1", blue first.</summary>
+        public string Size => $"{Robots(Alliance.Blue)}v{Robots(Alliance.Red)}";
         public int Level(Alliance side) => side == Alliance.Blue ? blueLevel : redLevel;
         public bool Defends(Alliance side) => side == Alliance.Blue ? blueDefends : redDefends;
     }
@@ -34,8 +44,8 @@ namespace FrcRl.Online
     public class Session : IDisposable
     {
         /// <summary>Raise this whenever packets change, so different versions refuse each other politely.</summary>
-        public const int Protocol = 1;
-        public const int Spots = 6, LongestName = 14;
+        public const int Protocol = 2;
+        public const int Spots = 6, PerSide = Spots / 2, LongestName = 14;
         const int Magic = 0x52523232;
         const float PatienceForHello = 5f, Gone = 2.5f;
 
@@ -106,12 +116,12 @@ namespace FrcRl.Online
         /// <summary>The robot this player drives in the match being played, or -1.</summary>
         public int SpotOf(int id) => Array.IndexOf(roster, id);
 
-        public static Alliance SideOf(int spot) => spot < Spots / 2 ? Alliance.Blue : Alliance.Red;
+        public static Alliance SideOf(int spot) => spot < PerSide ? Alliance.Blue : Alliance.Red;
 
-        public bool IsOpen(int spot) => spot >= 0 && spot < Spots && (!setup.duel || spot % (Spots / 2) == 0);
+        public bool IsOpen(int spot) => spot >= 0 && spot < Spots && spot % PerSide < setup.Robots(SideOf(spot));
 
         /// <summary>Why the host cannot start yet, or null.</summary>
-        public string Waiting => players.Any(p => p.spot < 0) ? "A 1v1 has room for two players." : null;
+        public string Waiting => players.Any(p => p.spot < 0) ? $"A {setup.Size} has room for {setup.Robots(Alliance.Blue) + setup.Robots(Alliance.Red)} players." : null;
 
         public bool HasLoaded(int id) => id == 0 || loaded.Contains(id);
         public bool EveryoneLoaded => players.All(p => SpotOf(p.id) < 0 || HasLoaded(p.id));
@@ -165,18 +175,37 @@ namespace FrcRl.Online
         public void Change(Setup to)
         {
             if (!IsHost) return;
-            bool resized = to.duel != setup.duel;
+            bool resized = to.Size != setup.Size;
             setup = to;
-            if (resized)
-            {
-                // Everyone keeps an alliance if there is room, earliest first.
-                Player[] before = players.ToArray();
-                int[] had = players.Select(p => p.spot).ToArray();
-                foreach (Player p in players) p.spot = -1;
-                for (int i = 0; i < before.Length; i++)
-                    before[i].spot = had[i] < 0 ? FreeSpot() : IsFree(had[i]) ? had[i] : IsFree(had[i] / 3 * 3) ? had[i] / 3 * 3 : FreeSpot();
-            }
+            if (resized) Reseat();
             Announce();
+        }
+
+        /// <summary>
+        /// After the alliances changed size. Everyone stays on their alliance if there is room, earliest first, and in
+        /// the same robot if it is still there. The rest go to the other alliance, or wait.
+        /// </summary>
+        void Reseat()
+        {
+            var room = new[] { setup.Robots(Alliance.Blue), setup.Robots(Alliance.Red) };
+            var moving = new List<(Player who, int side)>();
+            foreach (Player p in players.Where(p => p.spot >= 0))
+            {
+                int side = p.spot / PerSide;
+                if (room[side] == 0) side = 1 - side;
+                if (room[side] > 0) room[side]--;
+                else side = -1;
+                if (side != p.spot / PerSide || !IsOpen(p.spot)) moving.Add((p, side));
+            }
+            foreach (var m in moving) m.who.spot = -1;
+            foreach (var m in moving) if (m.side >= 0) m.who.spot = FreeSpot(m.side);
+            SeatWaiting();
+        }
+
+        /// <summary>Gives robots to people who have none, as far as there are any left.</summary>
+        void SeatWaiting()
+        {
+            foreach (Player p in players) if (p.spot < 0) p.spot = FreeSpot();
         }
 
         bool IsFree(int spot) => IsOpen(spot) && players.All(p => p.spot != spot);
@@ -184,10 +213,15 @@ namespace FrcRl.Online
         /// <summary>A spot on the side with fewer people, or -1 when it is full.</summary>
         int FreeSpot()
         {
-            int People(int side) => players.Count(p => p.spot >= 0 && p.spot / 3 == side);
+            int People(int side) => players.Count(p => p.spot >= 0 && p.spot / PerSide == side);
             int fewer = People(1) <= People(0) ? 1 : 0;
-            foreach (int side in new[] { fewer, 1 - fewer })
-                for (int i = 0; i < 3; i++) if (IsFree(side * 3 + i)) return side * 3 + i;
+            int spot = FreeSpot(fewer);
+            return spot >= 0 ? spot : FreeSpot(1 - fewer);
+        }
+
+        int FreeSpot(int side)
+        {
+            for (int i = 0; i < PerSide; i++) if (IsFree(side * PerSide + i)) return side * PerSide + i;
             return -1;
         }
 
@@ -201,7 +235,9 @@ namespace FrcRl.Online
         /// <summary>Starts a match with everyone who is here.</summary>
         public void StartMatch()
         {
-            if (!IsHost || Waiting != null) return;
+            if (!IsHost) return;
+            SeatWaiting();
+            if (Waiting != null) return;
             for (int i = 0; i < Spots; i++) roster[i] = -1;
             foreach (Player p in players) if (p.spot >= 0) roster[p.spot] = p.id;
             MatchNumber = MatchNumber % 250 + 1;
@@ -225,6 +261,7 @@ namespace FrcRl.Online
         {
             if (!IsHost || !Playing) return;
             EndMatch();
+            SeatWaiting();
             foreach (Player p in players)
             {
                 if (p.id == 0) continue;
@@ -319,6 +356,7 @@ namespace FrcRl.Online
                 roster[spot] = -1;
                 lost[p.name] = spot;
             }
+            if (!Playing) SeatWaiting(); // during a match the player may come back
             Announce();
             if (spot >= 0) PlayerLeft?.Invoke(spot);
         }
@@ -414,7 +452,8 @@ namespace FrcRl.Online
                     outgoing.Byte(p.spot + 1);
                     outgoing.Text(p.name, 60);
                 }
-                outgoing.Bool(setup.duel);
+                outgoing.Byte(setup.Robots(Alliance.Blue));
+                outgoing.Byte(setup.Robots(Alliance.Red));
                 outgoing.Byte(setup.blueLevel);
                 outgoing.Byte(setup.redLevel);
                 outgoing.Bool(setup.blueDefends);
@@ -466,7 +505,7 @@ namespace FrcRl.Online
             var read = new List<Player>();
             for (int left = incoming.Below(Spots + 1); left > 0; left--)
                 read.Add(new Player { id = incoming.Byte(), spot = incoming.Below(Spots + 1) - 1, name = CleanName(incoming.Text()) });
-            var chosen = new Setup { duel = incoming.Bool(), blueLevel = incoming.Byte(), redLevel = incoming.Byte(), blueDefends = incoming.Bool(), redDefends = incoming.Bool() };
+            var chosen = new Setup { blueRobots = incoming.Below(PerSide + 1), redRobots = incoming.Below(PerSide + 1), blueLevel = incoming.Byte(), redLevel = incoming.Byte(), blueDefends = incoming.Bool(), redDefends = incoming.Bool() };
             bool playing = incoming.Bool();
             var drivers = new int[Spots];
             for (int i = 0; i < Spots; i++) drivers[i] = incoming.Byte() - 1;
