@@ -1,0 +1,23 @@
+# Changelog
+
+## 1.1 (2026-12-28)
+
+### Online multiplayer
+
+- **Play with friends:** one player hosts and shares a 6-character code. Up to six people can play, on either alliance, without making an account.
+- **Match types:** 3v3, 1v1, or a custom match with one to three robots on each side, such as 2v1. AI robots take the empty spots.
+- **Lobby:** everyone picks a robot. The host chooses the match type, AI levels and defense robots, and starts the match.
+- **Name tags:** names float above the robots other people drive. AI robots have none.
+- **Instant driving:** your own robot reacts right away, even when you are not the host.
+- **Leaving and rejoining:** if someone leaves, the AI drives their robot. They get it back by joining again with the same name and code.
+- **Rematches:** the host can play again right away, or take everyone back to the lobby.
+- **Same network:** friends on one network can play without internet.
+
+### Good to know
+
+- Everyone needs version 1.1 to play together.
+- The match runs on the host's computer, so the fastest one should host. If the host leaves, the game ends for everyone.
+- Pausing does not stop an online match.
+- Robots close to yours can shift slightly on a slow connection.
+- Online play has been tested with several copies on one PC over the internet, but not yet between different homes.
+- Windows may warn that the app is from an unknown publisher, because it is not signed.
