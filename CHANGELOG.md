@@ -15,7 +15,7 @@
 ### Leaderboard
 
 - **Every robot's own score** is listed on the results screen, best first: cargo or note points, hang points and the total. It shows who drove each robot, or what kind of AI.
-- **Fouls** have a column too: the points a robot gave away. They do not lower its score or its place.
+- **Fouls** have a column too in *Rapid React*: the points a robot gave away. They do not lower its score or its place.
 - It works in every match with two or more robots, also online.
 
 ### Climbing skill checks
